@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { gen, property } from "@anomaly/tear/pbt";
+import { propTest } from "@anomaly/tear/pbt/vitest";
 import type { Rarity } from "@/lib/packs/composition";
 import { checkPackComposition } from "@/lib/packs/composition";
 
@@ -25,6 +27,14 @@ function rarities(mix: ReadonlyArray<Rarity>, padTo = 0): Array<Rarity> {
   return out;
 }
 
+const ALL: ReadonlyArray<Rarity> = [
+  "common",
+  "uncommon",
+  "rare",
+  "foil",
+  "legendary",
+];
+
 describe("checkPackComposition", () => {
   it("passes on a minimal legal pack (exactly at every threshold)", () => {
     // 10 books, 3 uncommon+, 1 rare+ — all thresholds met at equality.
@@ -41,94 +51,48 @@ describe("checkPackComposition", () => {
     });
   });
 
-  it("flags an empty pack with a too_few_books error only if no rarity buckets are met", () => {
-    // Empty pack fails every threshold; surface all three errors so the
-    // builder UI can show the full checklist rather than a first-error
-    // drip feed.
-    const result = checkPackComposition([], RULES);
-    expect(result.ok).toBe(false);
-    const codes = result.errors.map((e) => e.code).sort();
-    expect(codes).toEqual([
-      "too_few_books",
-      "too_few_rare_or_above",
-      "too_few_uncommon_or_above",
-    ]);
-  });
+  propTest(
+    "checkPackComposition flags exactly the unmet thresholds, with have/need",
+    property(
+      gen.array(gen.constantFrom(...ALL), { maxLength: 12 }),
+      gen.record({
+        minBooks: gen.int({ min: 0, max: 12 }),
+        minUncommonOrAbove: gen.int({ min: 0, max: 5 }),
+        minRareOrAbove: gen.int({ min: 0, max: 5 }),
+      }),
+      (mix, rules, cx) => {
+        const result = checkPackComposition(mix, rules);
+        const { total, uncommonOrAbove, rareOrAbove } = result.counts;
+        cx.collect(result.ok ? "ok" : `${result.errors.length}-errors`);
 
-  it("counts higher rarities as satisfying lower thresholds (no double-counting the bucket, but transitive)", () => {
-    // Ten legendaries: satisfies total, uncommon+, rare+ all via the
-    // same books. Validator uses `count(rarity >= threshold)` which is
-    // what we want.
-    const result = checkPackComposition(
-      Array<Rarity>(10).fill("legendary"),
-      RULES,
-    );
-    expect(result.ok).toBe(true);
-    expect(result.counts).toEqual({
-      total: 10,
-      uncommonOrAbove: 10,
-      rareOrAbove: 10,
-    });
-  });
+        // Thresholds are cumulative: X-or-above.
+        expect(total, "total").toBe(mix.length);
+        expect(uncommonOrAbove, "uncommon-or-above").toBe(
+          mix.filter((r) => r !== "common").length,
+        );
+        expect(rareOrAbove, "rare-or-above").toBe(
+          mix.filter((r) => r !== "common" && r !== "uncommon").length,
+        );
 
-  it("rejects a 10-book pack with only commons (no uncommon+, no rare+)", () => {
-    const result = checkPackComposition(
-      Array<Rarity>(10).fill("common"),
-      RULES,
-    );
-    expect(result.ok).toBe(false);
-    const codes = result.errors.map((e) => e.code).sort();
-    expect(codes).toEqual([
-      "too_few_rare_or_above",
-      "too_few_uncommon_or_above",
-    ]);
-  });
-
-  it("reports have/need on each error for UI progress meters", () => {
-    // 8 books, 2 uncommon+, 0 rare+. All three thresholds fail and we
-    // expect the structured have/need numbers to be accurate.
-    const result = checkPackComposition(
-      rarities(["uncommon", "uncommon"], 8),
-      RULES,
-    );
-    const byCode = Object.fromEntries(result.errors.map((e) => [e.code, e]));
-    expect(byCode.too_few_books).toMatchObject({ have: 8, need: 10 });
-    expect(byCode.too_few_uncommon_or_above).toMatchObject({
-      have: 2,
-      need: 3,
-    });
-    expect(byCode.too_few_rare_or_above).toMatchObject({ have: 0, need: 1 });
-  });
-
-  it("treats foil and legendary as satisfying the rare-or-above gate", () => {
-    // Rare-or-above is satisfied by anything at rank >= rare (rare,
-    // foil, legendary). Tested explicitly because the rank table is
-    // duplicated from the pg enum and a drift would silently weaken
-    // the gate.
-    const foilPack = checkPackComposition(
-      rarities(["foil", "uncommon", "uncommon"], 10),
-      RULES,
-    );
-    expect(foilPack.ok).toBe(true);
-    expect(foilPack.counts.rareOrAbove).toBe(1);
-
-    const legPack = checkPackComposition(
-      rarities(["legendary", "uncommon", "uncommon"], 10),
-      RULES,
-    );
-    expect(legPack.ok).toBe(true);
-    expect(legPack.counts.rareOrAbove).toBe(1);
-  });
-
-  it("does not flag a pack with >minBooks as over-sized", () => {
-    // Thresholds are minimums; there is no upper bound enforced here
-    // (storage limits would be a separate concern). A 30-book pack
-    // with plenty of rarity variety should pass cleanly.
-    const result = checkPackComposition(
-      rarities(["rare", "rare", "uncommon", "uncommon", "uncommon"], 30),
-      RULES,
-    );
-    expect(result.ok).toBe(true);
-    expect(result.counts.total).toBe(30);
-  });
+        const expected = [
+          { code: "too_few_books", have: total, need: rules.minBooks },
+          {
+            code: "too_few_uncommon_or_above",
+            have: uncommonOrAbove,
+            need: rules.minUncommonOrAbove,
+          },
+          {
+            code: "too_few_rare_or_above",
+            have: rareOrAbove,
+            need: rules.minRareOrAbove,
+          },
+        ].filter((e) => e.have < e.need);
+        expect(
+          result.errors.map(({ code, have, need }) => ({ code, have, need })),
+          "errors-are-the-unmet-thresholds",
+        ).toEqual(expected);
+        expect(result.ok, "ok-iff-no-errors").toBe(expected.length === 0);
+      },
+    ),
+  );
 });

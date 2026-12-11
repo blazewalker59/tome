@@ -26,7 +26,7 @@ const getSessionMock = vi.fn();
 const requestMock = { headers: new Headers() };
 
 vi.mock("@/lib/auth/server", () => ({
-  getAuth: async () => ({ api: { getSession: getSessionMock } }),
+  getAuth: () => Promise.resolve({ api: { getSession: getSessionMock } }),
 }));
 
 vi.mock("@tanstack/react-start/server", () => ({

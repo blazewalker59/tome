@@ -24,42 +24,9 @@ import {
  * building blocks here.
  */
 
-// Schema mock: shouldGrantFinish references column objects inside
-// `eq()` / `desc()` calls; the fake query builder ignores what it's
-// passed so any stable placeholder is fine here.
-vi.mock("@/db/schema", () => ({
-  shardEvents: {
-    userId: "user_id",
-    reason: "reason",
-    refBookId: "ref_book_id",
-    createdAt: "created_at",
-  },
-  readingEntries: {},
-  books: {},
-}));
-
-vi.mock("@/db/client", () => ({ getDb: async () => ({}) }));
-
-// Session + economy + hardcover are only touched by the server-fn
-// handlers, which these tests deliberately don't traverse. Mocking
-// them keeps the import graph clean when vitest resolves `reading.ts`.
-vi.mock("@/lib/auth/session", () => ({
-  requireSessionUser: async () => ({ id: "u1" }),
-}));
-vi.mock("@/lib/error-logging", () => ({
-  withErrorLogging: (_name: string, fn: unknown) => fn,
-}));
-vi.mock("@/lib/economy/ledger", () => ({
-  grantShards: async () => ({ applied: true, delta: 0, newBalance: 0 }),
-}));
-vi.mock("@/lib/economy/config", () => ({
-  getEconomy: async () => ({
-    transitions: {
-      startReading: { shards: 5 },
-      finishReading: { shards: 100 },
-    },
-  }),
-}));
+// Only the Hardcover network boundary and TanStack's server-fn factory
+// (whose virtual entry modules exist only in the vite build) are stubbed.
+// Everything else is imported for real.
 vi.mock("@/lib/hardcover/client", () => ({}));
 vi.mock("@/lib/hardcover/ingest", () => ({}));
 vi.mock("@/lib/hardcover/search", () => ({}));
@@ -182,7 +149,7 @@ function makeDb(priorCreatedAt: Date | null) {
     from: () => chain,
     where: () => chain,
     orderBy: () => chain,
-    limit: async () => rows,
+    limit: () => Promise.resolve(rows),
   };
   return chain;
 }
