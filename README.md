@@ -39,14 +39,15 @@ a stub. Dev and production hit the same binding.
 
 ```bash
 bun run dev             # dev server on http://localhost:3000 (real D1 binding)
-bun run test            # watch the unit suite
-bun run test:run        # run it once
-bun run test:integration # run the real-D1 integration suite
-bun run check           # prettier --check + eslint
+bun run test            # unit + tear properties, then the real-D1 integration suite
+bun run test:watch      # watch the unit suite
+bun run test:model      # tear model test of the shard ledger (real local D1)
+bun run fmt:check       # prettier --check
+bun run lint            # eslint, zero warnings
 bun run typecheck       # tsc --noEmit
 bun run build           # production Cloudflare Workers build
 bun run ci              # everything CI runs, in one command
-bun run ship            # ci + deploy
+bun run ship            # ci + migrate:remote + deploy:dist + smoke (production)
 ```
 
 ## Database
@@ -54,7 +55,7 @@ bun run ship            # ci + deploy
 ```bash
 bun run db:generate     # create a migration from schema changes
 bun run db:migrate:local   # apply migrations to the local D1
-bun run db:migrate:remote  # apply migrations to production D1
+bun run migrate:remote     # apply migrations to production D1
 bun run db:studio       # browse the DB in a browser UI
 bun run db:seed-editor-packs  # ingest 5 real-Hardcover editorial starter packs (local)
 bun run db:rebucket     # recompute rarity buckets across the catalog (local)
@@ -82,7 +83,7 @@ Two suites, deliberately separate:
 
 | | runtime | covers |
 | --- | --- | --- |
-| `bun run test:run` | node / jsdom | pure logic, components, server-fn branch behaviour against fakes |
+| `bun run test:unit` | node / jsdom | pure logic, components, server-fn branch behaviour against fakes |
 | `bun run test:integration` | workerd + real D1 | anything that touches the database |
 
 The split exists because two bugs shipped that no amount of unit testing could
