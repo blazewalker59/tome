@@ -87,14 +87,29 @@ export default function Header() {
   );
 }
 
-/** The Tome mark: a tilted holo card tile + Unbounded wordmark. */
+/**
+ * The Tome mark: the same tilted holo card + open book as `public/favicon.svg`
+ * (minus the night tile, since the header already sits on it), then the
+ * Unbounded wordmark.
+ */
 export function Logo() {
   return (
     <>
       <span
         aria-hidden
-        className="inline-block h-7 w-5 -rotate-[8deg] rounded-[5px] bg-[image:var(--holo)] shadow-[0_0_18px_rgba(183,140,255,0.55)]"
-      />
+        className="inline-flex h-7 w-5 -rotate-[10deg] items-center justify-center rounded-[5px] bg-[image:var(--holo)] shadow-[0_0_18px_rgba(183,140,255,0.55)]"
+      >
+        <svg viewBox="160 204 192 120" className="w-[16px]">
+          <path
+            d="M248 318C222 300 194 294 166 298V212C194 208 222 214 248 232Z"
+            fill="#0a0a12"
+          />
+          <path
+            d="M264 318C290 300 318 294 346 298V212C318 208 290 214 264 232Z"
+            fill="#0a0a12"
+          />
+        </svg>
+      </span>
       <span className="font-[family-name:var(--font-display)] text-xl font-black tracking-[-0.03em]">
         TOME
       </span>

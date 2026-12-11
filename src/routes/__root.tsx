@@ -97,22 +97,24 @@ export const Route = createRootRoute({
         rel: "manifest",
         href: "/manifest.json",
       },
-      // SVG favicon (Tome mark). Modern browsers prefer this; the .ico
+      // SVG favicon (Tome mark; `?v=` busts the sticky favicon cache when
+      // the art changes). Modern browsers prefer this; the .ico
       // below is a legacy fallback for older clients and tools that
       // hard-code `/favicon.ico`.
       {
         rel: "icon",
         type: "image/svg+xml",
-        href: "/favicon.svg",
+        href: "/favicon.svg?v=2",
       },
       {
         rel: "icon",
         type: "image/x-icon",
-        href: "/favicon.ico",
+        href: "/favicon.ico?v=2",
       },
       {
         rel: "apple-touch-icon",
-        href: "/logo192.png",
+        sizes: "180x180",
+        href: "/apple-touch-icon.png?v=2",
       },
     ],
   }),

@@ -1,23 +1,53 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <!--
-    Tome mark — "Holo Night". A tilted holo-foil card on the void, with a
-    T cut out of the foil. Drawn from plain shapes (no text, no filters)
-    so every rasterizer renders it identically; `bun run favicons`
-    regenerates the PNG/ICO/maskable icons from this file.
+    Tome mark, "Holo Night": a tilted holo-foil trading card with an open
+    book on its face, on the night void. Hand-drawn from plain shapes and
+    gradients (no text, no filters) so every rasterizer agrees.
+
+    This file is the source of truth. `bun run favicons` derives every
+    raster icon from it: #tile loses its corner radius for full-bleed
+    icons, #art is scaled into the maskable safe zone, and elements with
+    class="detail" are dropped for the 16/32/48 px favicon.ico.
   -->
   <defs>
-    <linearGradient id="holo" x1="0" y1="0" x2="1" y2="1">
+    <linearGradient id="foil" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#7cf5ff"/>
-      <stop offset="0.28" stop-color="#b78cff"/>
-      <stop offset="0.52" stop-color="#ff8ad8"/>
-      <stop offset="0.76" stop-color="#ffe27a"/>
-      <stop offset="1" stop-color="#7cffb2"/>
+      <stop offset="0.24" stop-color="#b78cff"/>
+      <stop offset="0.46" stop-color="#ff8ad8"/>
+      <stop offset="0.68" stop-color="#ffe27a"/>
+      <stop offset="0.86" stop-color="#7cffb2"/>
+      <stop offset="1" stop-color="#7cf5ff"/>
     </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0.28" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="0.40" stop-color="#fff" stop-opacity="0.6"/>
+      <stop offset="0.46" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="0.56" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="0.60" stop-color="#fff" stop-opacity="0.3"/>
+      <stop offset="0.66" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#b78cff" stop-opacity="0.5"/>
+      <stop offset="0.6" stop-color="#b78cff" stop-opacity="0.1"/>
+      <stop offset="1" stop-color="#7cf5ff" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="card"><rect x="140" y="86" width="232" height="340" rx="30"/></clipPath>
   </defs>
-  <rect width="512" height="512" rx="112" fill="#0a0a12"/>
-  <g transform="rotate(-8 256 256)">
-    <rect x="141" y="76" width="230" height="340" rx="34" fill="url(#holo)"/>
-    <rect x="186" y="156" width="140" height="44" rx="8" fill="#0a0a12"/>
-    <rect x="234" y="156" width="44" height="190" rx="8" fill="#0a0a12"/>
+  <rect id="tile" width="512" height="512" rx="112" fill="#0a0a12"/>
+  <g id="art">
+    <circle cx="256" cy="256" r="250" fill="url(#glow)"/>
+    <g transform="rotate(-10 256 256)">
+      <rect x="148" y="100" width="232" height="340" rx="30" fill="#000" opacity="0.45"/>
+      <rect x="140" y="86" width="232" height="340" rx="30" fill="url(#foil)"/>
+      <g clip-path="url(#card)">
+        <rect x="100" y="60" width="312" height="400" fill="url(#sheen)"/>
+      </g>
+      <rect x="158" y="104" width="196" height="304" rx="16" fill="none" stroke="#0a0a12" stroke-opacity="0.22" stroke-width="5"/>
+      <rect x="141.5" y="87.5" width="229" height="337" rx="28.5" fill="none" stroke="#fff" stroke-opacity="0.55" stroke-width="3"/>
+      <path d="M248 318C222 300 194 294 166 298V212C194 208 222 214 248 232Z" fill="#0a0a12"/>
+      <path d="M264 318C290 300 318 294 346 298V212C318 208 290 214 264 232Z" fill="#0a0a12"/>
+      <path class="detail" d="M186 236C204 234 220 238 232 245M186 258C204 256 220 260 232 267M280 245C292 238 308 234 326 236M280 267C292 260 308 256 326 258" fill="none" stroke="url(#foil)" stroke-opacity="0.8" stroke-width="5" stroke-linecap="round"/>
+      <path class="detail" d="M330 120l5 13 13 5-13 5-5 13-5-13-13-5 13-5z" fill="#fff"/>
+    </g>
   </g>
 </svg>
