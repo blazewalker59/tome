@@ -1,203 +1,281 @@
-import { useState } from "react";
-import { motion } from "motion/react";
-import { ArrowUpRight, BookOpen } from "lucide-react";
+import { useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { ArrowUpRight } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import type { CardData } from "@/lib/cards/types";
 import { CoverImage } from "@/components/CoverImage";
-import { RARITY_STYLES, formatGenre } from "@/lib/cards/style";
+import { RARITY_STYLES, formatGenre, genreCode } from "@/lib/cards/style";
+import { useHoloTilt, useReducedMotionPref } from "@/lib/ui/holo-tilt";
 
 export interface CardProps {
   card: CardData;
   /** Defaults to false (front shown). Click flips. */
   startFlipped?: boolean;
   /**
-   * When provided, a "Details" link is rendered on the back face that
-   * navigates to this route. Omitted for the PackRip reveal sequence
-   * where the card isn't yet associated with a navigable detail page.
+   * When provided, a "Details" link appears once the card is flipped to its
+   * back. Omitted during the rip reveal, where the card isn't yet linked.
    */
   detailHref?: string;
   /**
-   * Controls the cover's `loading` attribute. Defaults to `eager`
-   * because most use sites (rip reveal, book detail) render a single
-   * card and want it visible immediately. Large grids (e.g. the
-   * collection page) opt into `lazy` for off-screen cards so we
-   * only eagerly fetch the above-the-fold tiles.
+   * Controls the cover's `loading` attribute. Large grids opt into `lazy`
+   * for off-screen cards so only the above-the-fold covers load eagerly.
    */
   coverLoading?: "eager" | "lazy";
+  /**
+   * Hero mode: animates the foil (Holo Foil / Mythic) and follows the
+   * gyroscope where available. Use on at most one card per screen — the
+   * detail page hero, the card being revealed — never across a grid.
+   */
+  live?: boolean;
+  /** Optional collector number printed in the foot, e.g. "007/020". */
+  serial?: string;
+  /**
+   * When false the card is purely decorative: no flip button, no tilt,
+   * hidden from assistive tech (use for thumbnails next to a real label).
+   */
+  interactive?: boolean;
+  /**
+   * When false the built-in flip button is omitted (the card still tilts).
+   * Used by the rip reveal, which drives its own face-down → face-up flip.
+   */
+  flippable?: boolean;
+  /** Sizing classes. The card fills its width at a fixed 63:88 ratio. */
+  className?: string;
 }
 
 /**
- * A book card. Sized fluidly: full-width up to 320 px on mobile, capped at
- * 280 px on desktop, with a locked 2:3 aspect ratio (the classic TCG ratio).
- * The front is a full-bleed cover — no title/author footer, because every
- * cover already carries that text and the strip cost ~1/5 of the visible
- * area for no information gain. Rarity speaks through the border, never
- * an overlay chip. All detail (synopsis, tags, stats, rarity label) lives
- * on the back face.
+ * A Tome card — an original TCG layout: name bar with rarity gem, art
+ * window, type line (genre · year · set code), a text box with the book's
+ * mood tags as "keywords" and a flavor line from the synopsis, and a
+ * collector foot with the page count.
  *
- * Structure: the root is a plain `<div>` so we can legally nest a real
- * `<a>` (the Details link on the back). A full-bleed overlay `<button>`
- * handles the flip click. When `detailHref` is set, the link sits
- * above the button on the back face with a higher z-index + its own
- * click handler that stops propagation so navigating doesn't also flip.
+ * Rarity speaks through the frame:
+ *   common  → brushed steel        uncommon → mint
+ *   rare    → gold + glitter edge  foil     → prismatic holo (Holo Foil)
+ *   legendary → full-art cover behind an ember frame (Mythic)
+ *
+ * The front face is decorative and `aria-hidden`; the flip button's label
+ * and the back face carry the accessible content, so screen readers get
+ * one clean description instead of every string twice.
+ *
+ * Structure: `.tcg-body` takes the pointer tilt, `.tcg-flip` inside it takes
+ * the flip — separate elements so the two transforms never fight, and so the
+ * reduced-motion rule can pin the tilt without breaking the flip.
  */
 export function Card({
   card,
   startFlipped = false,
   detailHref,
   coverLoading = "eager",
+  live = false,
+  serial,
+  interactive = true,
+  flippable = true,
+  className = "w-full max-w-[300px]",
 }: CardProps) {
   const [flipped, setFlipped] = useState(startFlipped);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const reduceMotion = useReducedMotionPref();
   const rarity = RARITY_STYLES[card.rarity];
   const genreLabel = formatGenre(card.genre);
+  const code = genreCode(card.genre);
+  const authors = card.authors.join(", ");
+  const flavor = firstSentence(card.description);
+  const keywords = card.moodTags.slice(0, 3);
 
-  const glowShadow =
-    rarity.glow >= 3
-      ? "0 0 40px -8px color-mix(in oklab, var(--rarity-legendary) 60%, transparent), 0 30px 60px -20px rgba(0, 0, 0, 0.45)"
-      : rarity.glow >= 2
-        ? "0 0 28px -10px color-mix(in oklab, var(--rarity-rare) 55%, transparent), 0 26px 50px -22px rgba(0, 0, 0, 0.4)"
-        : rarity.glow >= 1
-          ? "0 0 18px -10px color-mix(in oklab, var(--rarity-uncommon) 55%, transparent), 0 22px 44px -22px rgba(0, 0, 0, 0.35)"
-          : "0 22px 44px -22px rgba(0, 0, 0, 0.3)";
+  useHoloTilt(rootRef, { gyro: live, disabled: !interactive });
 
   return (
-    <div className="group relative aspect-[2/3] w-full max-w-[320px] rounded-2xl [perspective:1200px] sm:max-w-[280px]">
-      <motion.div
-        animate={{ rotateY: flipped ? 180 : 0 }}
-        transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-        className="relative h-full w-full [transform-style:preserve-3d]"
-        style={{ boxShadow: glowShadow }}
-      >
-        {/* Front — cover-only. Title and author used to live in a
-            ~19% footer strip below the cover, but every book cover
-            already shows both — the strip was redundant trim that
-            cost ~1/5 of the card's visible area. Going full-bleed
-            lets the artwork (the actual collectible surface) breathe
-            and matches how physical TCG cards read. Metadata still
-            lives on the back face and on the book detail page. */}
-        <div
-          className={`absolute inset-0 overflow-hidden rounded-2xl bg-[var(--foam)] [backface-visibility:hidden] ${rarity.ring}`}
+    <div
+      ref={rootRef}
+      className={`tcg group ${className}`}
+      data-rarity={card.rarity}
+      data-live={live ? "true" : undefined}
+      aria-hidden={interactive ? undefined : true}
+    >
+      <div className="tcg-body">
+        <motion.div
+          className="absolute inset-0 [transform-style:preserve-3d]"
+          initial={false}
+          animate={{ rotateY: flipped ? 180 : 0 }}
+          transition={
+            reduceMotion
+              ? { duration: 0 }
+              : { type: "spring", stiffness: 180, damping: 20, mass: 0.9 }
+          }
         >
-          <div className="relative h-full w-full overflow-hidden bg-[var(--sand)]">
-            <CoverImage
-              src={card.coverUrl}
-              alt=""
-              loading={coverLoading}
-              decoding="async"
-              fetchPriority={coverLoading === "eager" ? "high" : "low"}
-              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-            />
-            {card.rarity === "foil" && (
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-cyan-200/0 via-fuchsia-200/25 to-amber-200/0 mix-blend-overlay" />
-            )}
+          {/* Front */}
+          <div className="tcg-face tcg-frame" aria-hidden="true">
+            <div className="tcg-holo" />
+            <div className="tcg-inner">
+              <div className="tcg-name">
+                <span>{card.title}</span>
+                <span className={rarity.gem} />
+              </div>
+              <div className="tcg-art">
+                <CoverImage
+                  src={card.coverUrl}
+                  alt=""
+                  loading={coverLoading}
+                  decoding="async"
+                  fetchPriority={coverLoading === "eager" ? "high" : "low"}
+                  draggable={false}
+                  fallback={
+                    <div className="grid h-full w-full place-items-center bg-[var(--panel-2)] p-[6cqw] text-center font-[family-name:var(--font-display)] text-[7cqw] text-[var(--text-dim)]">
+                      {card.title}
+                    </div>
+                  }
+                />
+                <div className="tcg-holo" />
+              </div>
+              <div className="tcg-type">
+                <span className="truncate">
+                  {genreLabel}
+                  {card.publishedYear ? ` · ${card.publishedYear}` : ""}
+                </span>
+                <span>{code}</span>
+              </div>
+              <div className="tcg-text">
+                {keywords.length > 0 && (
+                  <strong>{keywords.map(capitalize).join(" · ")}</strong>
+                )}
+                {flavor && <q>{flavor}</q>}
+              </div>
+              <div className="tcg-foot">
+                <span className="truncate">
+                  {code}
+                  {serial ? ` ${serial}` : ""} · {authors}
+                </span>
+                {card.pageCount > 0 && (
+                  <span className="pp">{card.pageCount} pp</span>
+                )}
+              </div>
+            </div>
             {card.rarity === "legendary" && (
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-violet-900/15" />
+              <span className="tcg-serial">MYTHIC · TOP 1%</span>
             )}
+            <div className="tcg-glare" />
           </div>
-        </div>
 
-        {/* Back — all the detail lives here */}
-        <div
-          className={`absolute inset-0 flex flex-col gap-3 overflow-hidden rounded-2xl bg-[var(--foam)] p-5 [backface-visibility:hidden] [transform:rotateY(180deg)] ${rarity.ring}`}
-        >
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <p className="island-kicker">{rarity.label}</p>
-              <h3 className="display-title text-lg font-bold leading-tight text-[var(--sea-ink)]">
-                {card.title}
-              </h3>
-              <p className="text-xs text-[var(--sea-ink-soft)]">
-                {card.authors.join(", ")}
+          {/* Back */}
+          <div className="tcg-face tcg-back">
+            <div className="flex items-center gap-2">
+              <span className={rarity.gem} aria-hidden />
+              <p className="eyebrow !text-[3.2cqw]">{rarity.label}</p>
+            </div>
+            <div>
+              <h3 className="text-[var(--text)]">{card.title}</h3>
+              <p className="mt-[1cqw] text-[4cqw] text-[var(--text-dim)]">
+                {authors}
               </p>
             </div>
-            {/* When a detail route is available, we replace the
-                decorative BookOpen icon with a real link — the link's
-                actual markup lives in the z-index-20 overlay below so
-                it can capture clicks above the flip button. Render
-                BookOpen only when no link is provided so the back
-                doesn't look naked. */}
-            {!detailHref && (
-              <BookOpen className="h-5 w-5 shrink-0 text-[var(--sea-ink-soft)]" />
+            <p className="line-clamp-5 text-[3.9cqw] leading-relaxed text-[var(--text)]/90">
+              {card.description}
+            </p>
+            {keywords.length > 0 && (
+              <div className="flex flex-wrap gap-[1.4cqw]">
+                {keywords.map((tag) => (
+                  <span
+                    key={tag}
+                    className="rounded-full border border-[var(--line-strong)] px-[2.2cqw] py-[0.6cqw] text-[3.1cqw] font-medium text-[var(--text-dim)]"
+                  >
+                    {tag}
+                  </span>
+                ))}
+              </div>
             )}
+            <dl className="mt-auto grid grid-cols-3 gap-[2cqw] font-[family-name:var(--font-mono)] text-[2.9cqw] uppercase text-[var(--text-dim)]">
+              <div>
+                <dt>Pages</dt>
+                <dd className="text-[4cqw] text-[var(--text)]">
+                  {card.pageCount || "—"}
+                </dd>
+              </div>
+              <div>
+                <dt>Year</dt>
+                <dd className="text-[4cqw] text-[var(--text)]">
+                  {card.publishedYear || "—"}
+                </dd>
+              </div>
+              <div>
+                <dt>Genre</dt>
+                <dd className="truncate text-[4cqw] text-[var(--text)]">
+                  {code}
+                </dd>
+              </div>
+            </dl>
           </div>
+        </motion.div>
+      </div>
 
-          <p className="line-clamp-4 text-sm leading-relaxed text-[var(--sea-ink)]/90">
-            {card.description}
-          </p>
-
-          <div className="flex flex-wrap gap-1.5">
-            {card.moodTags.slice(0, 3).map((tag) => (
-              <span
-                key={tag}
-                className="rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-2 py-0.5 text-[10px] font-medium text-[var(--sea-ink-soft)]"
-              >
-                {tag}
-              </span>
-            ))}
-          </div>
-
-          <div className="mt-auto space-y-1 text-[11px] uppercase tracking-[0.14em] text-[var(--sea-ink-soft)]">
-            <div className="flex justify-between">
-              <span>Pages</span>
-              <span className="text-[var(--sea-ink)]">{card.pageCount}</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Published</span>
-              <span className="text-[var(--sea-ink)]">
-                {card.publishedYear}
-              </span>
-            </div>
-            <div className="flex justify-between">
-              <span>Genre</span>
-              <span className="text-[var(--sea-ink)]">{genreLabel}</span>
-            </div>
-          </div>
-        </div>
-      </motion.div>
-
-      {/* Flip surface — full-bleed invisible button covering the card.
-          Sits below the Details link (z-index-wise) so clicks on the
-          link land on the anchor, not the button. Only reachable when
-          the card is mounted; keyboard users can focus it directly to
-          toggle. */}
-      <button
-        type="button"
-        onClick={() => setFlipped((f) => !f)}
-        aria-label={`${card.title} by ${card.authors.join(", ")}. ${rarity.label} ${genreLabel} card. Click to flip.`}
-        className="absolute inset-0 z-10 cursor-pointer rounded-2xl bg-transparent focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lagoon)]"
-      />
-
-      {/* Details link — only rendered on the back face. `[backface-
-          visibility:hidden]` on a rotated wrapper hides it when the
-          card is showing the front, so users can't accidentally
-          navigate before seeing the back. Higher z-index than the
-          flip button so it captures clicks first; stopPropagation
-          belt-and-suspenders against bubbling into the flip. */}
-      {detailHref && (
-        <div
-          className="pointer-events-none absolute inset-0 z-20 [transform-style:preserve-3d]"
-          aria-hidden={!flipped}
-        >
-          <motion.div
-            animate={{ rotateY: flipped ? 180 : 0 }}
-            transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-            className="relative h-full w-full [transform-style:preserve-3d]"
-          >
-            <div className="absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)]">
-              <Link
-                to={detailHref}
-                onClick={(e) => e.stopPropagation()}
-                tabIndex={flipped ? 0 : -1}
-                aria-label="Open book details"
-                title="Open book details"
-                className="pointer-events-auto absolute right-3 top-3 inline-flex h-7 w-7 items-center justify-center rounded-full border border-[var(--line)] bg-[var(--surface)] text-[var(--sea-ink)] shadow-sm transition hover:bg-[var(--foam)]"
-              >
-                <ArrowUpRight aria-hidden className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-          </motion.div>
-        </div>
+      {interactive && flippable && (
+        <button
+          type="button"
+          onClick={() => setFlipped((f) => !f)}
+          aria-pressed={flipped}
+          aria-label={`${card.title} by ${authors}. ${rarity.label} ${genreLabel} card. ${
+            flipped ? "Showing details; click to flip back." : "Click to flip."
+          }`}
+          className="absolute inset-0 z-10 cursor-pointer rounded-[4.6cqw] bg-transparent"
+        />
       )}
+
+      {/* Details link — a sibling of the flip container (not inside the 3D
+          face) so it can sit above the flip button in the stacking order. It
+          only exists while the back is showing. */}
+      <AnimatePresence>
+        {interactive && flippable && detailHref && flipped && (
+          <motion.div
+            className="absolute right-[4cqw] top-[4cqw] z-20"
+            initial={{ opacity: 0 }}
+            animate={{
+              opacity: 1,
+              transition: { delay: reduceMotion ? 0 : 0.25 },
+            }}
+            exit={{ opacity: 0 }}
+          >
+            <Link
+              to={detailHref}
+              onClick={(e) => e.stopPropagation()}
+              aria-label={`Open ${card.title} details`}
+              title="Open details"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--line-strong)] bg-[var(--panel)] text-[var(--text)] shadow-md hover:bg-[var(--panel-2)]"
+            >
+              <ArrowUpRight aria-hidden className="h-4 w-4" />
+            </Link>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
+}
+
+/**
+ * Face-down card (the back pattern) — used while a pack is being opened.
+ */
+export function CardBack({ className = "w-full" }: { className?: string }) {
+  return (
+    <div className={`tcg ${className}`} aria-hidden>
+      <div className="tcg-cardback">
+        <div>
+          <span>T</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function capitalize(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/** First sentence of the synopsis, stripped of markdown emphasis. */
+function firstSentence(text: string): string {
+  const clean = text
+    .replace(/[*_#]+/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!clean) return "";
+  const m = /^(.{20,160}?[.!?])(\s|$)/.exec(clean);
+  return m ? m[1]! : clean.slice(0, 140);
 }

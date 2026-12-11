@@ -58,11 +58,11 @@ function NewPackPage() {
   return (
     <main className="page-wrap py-6 sm:py-12">
       <header className="mb-6 sm:mb-8">
-        <p className="island-kicker">New pack</p>
-        <h1 className="display-title mt-2 text-3xl font-bold text-[var(--sea-ink)] sm:text-4xl">
+        <p className="eyebrow">New pack</p>
+        <h1 className="display mt-2 text-3xl font-bold text-[var(--text)] sm:text-4xl">
           Build a pack
         </h1>
-        <p className="mt-2 max-w-2xl text-sm text-[var(--sea-ink-soft)]">
+        <p className="mt-2 max-w-2xl text-sm text-[var(--text-dim)]">
           Start a draft with a name and optional description. You can add books,
           genre tags, and a cover on the next screen. Drafts are private until
           you publish them.
@@ -71,11 +71,11 @@ function NewPackPage() {
 
       <form
         onSubmit={onSubmit}
-        className="island-shell max-w-xl space-y-5 rounded-3xl p-5"
+        className="panel max-w-xl space-y-5 rounded-3xl p-5"
       >
         <label className="block">
-          <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--sea-ink-soft)]">
-            Name <span className="text-[color:var(--rarity-legendary)]">*</span>
+          <span className="font-mono mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-dim)]">
+            Name <span className="text-[var(--danger)]">*</span>
           </span>
           <input
             type="text"
@@ -88,7 +88,7 @@ function NewPackPage() {
           />
         </label>
         <label className="block">
-          <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--sea-ink-soft)]">
+          <span className="font-mono mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-dim)]">
             Description
           </span>
           <textarea
@@ -104,7 +104,7 @@ function NewPackPage() {
         {error && (
           <p
             role="alert"
-            className="rounded-xl border border-[color:var(--rarity-legendary)]/40 bg-[color:var(--rarity-legendary-soft)] px-3 py-2 text-xs text-[color:var(--rarity-legendary)]"
+            className="rounded-xl border border-[color:var(--danger)]/40 bg-[var(--danger-soft)] px-3 py-2 text-xs text-[var(--danger)]"
           >
             {error}
           </p>
@@ -113,7 +113,7 @@ function NewPackPage() {
         <button
           type="submit"
           disabled={submitting || !name.trim()}
-          className="btn-primary w-full rounded-full px-4 py-2 text-xs uppercase tracking-[0.16em] disabled:cursor-not-allowed disabled:opacity-60"
+          className="btn-primary w-full rounded-2xl px-4 text-xs disabled:cursor-not-allowed disabled:opacity-60"
         >
           {submitting ? "Creating…" : "Create draft"}
         </button>

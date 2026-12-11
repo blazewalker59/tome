@@ -90,14 +90,14 @@ export function FollowButton({
       onClick={onClick}
       disabled={pending}
       // Same visual vocabulary as the existing primary/secondary
-      // pair: filled lagoon for the affirmative state ("Follow"),
+      // pair: filled accent for the affirmative state ("Follow"),
       // outline-on-surface for the engaged state ("Following") so a
       // glance reads both as "primary action available" and "you're
       // already in the relationship."
       className={
         following
-          ? "btn-secondary inline-flex items-center justify-center rounded-full px-5 py-2 text-xs uppercase tracking-[0.16em] disabled:opacity-60"
-          : "btn-primary inline-flex items-center justify-center rounded-full px-5 py-2 text-xs uppercase tracking-[0.16em] disabled:opacity-60"
+          ? "btn-secondary inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-2xl px-5 text-xs disabled:opacity-60"
+          : "btn-primary inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-2xl px-5 text-xs disabled:opacity-60"
       }
       aria-pressed={following}
     >

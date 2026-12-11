@@ -1,34 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <!--
-    Tome favicon. Matches the lucide `BookOpen` icon used in the header
-    wordmark and the Library bottom-tab, so the brand mark is consistent
-    across app chrome and browser tab.
-
-    Paths are copied verbatim from lucide-react's `BookOpen` (MIT,
-    https://lucide.dev/icons/book-open): two mirrored page panels that
-    meet at a central spine.
-
-    Background: a cream rounded square (the light theme's foam token,
-    #f8f2e2) so the icon always reads on light or dark browser chrome.
-    We stop relying on prefers-color-scheme for legibility and instead
-    brand the favicon with the app's light-theme panel color.
-
-    Stroke is the light-theme lagoon (#3d7a4f) so the mark reads as the
-    app's brand green against the cream tile — same color pairing as
-    the in-app light mode for consistency on the installed Home Screen.
+    Tome mark — "Holo Night". A tilted holo-foil card on the void, with a
+    T cut out of the foil. Drawn from plain shapes (no text, no filters)
+    so every rasterizer renders it identically; `bun run favicons`
+    regenerates the PNG/ICO/maskable icons from this file.
   -->
-
-  <!-- Cream panel background, rounded to feel like an app tile. -->
-  <rect x="0" y="0" width="24" height="24" rx="5" ry="5" fill="#f8f2e2" />
-
-  <g
-    stroke="#3d7a4f"
-    fill="none"
-    stroke-width="2"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  >
-    <path d="M12 7v14" />
-    <path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z" />
+  <defs>
+    <linearGradient id="holo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7cf5ff"/>
+      <stop offset="0.28" stop-color="#b78cff"/>
+      <stop offset="0.52" stop-color="#ff8ad8"/>
+      <stop offset="0.76" stop-color="#ffe27a"/>
+      <stop offset="1" stop-color="#7cffb2"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#0a0a12"/>
+  <g transform="rotate(-8 256 256)">
+    <rect x="141" y="76" width="230" height="340" rx="34" fill="url(#holo)"/>
+    <rect x="186" y="156" width="140" height="44" rx="8" fill="#0a0a12"/>
+    <rect x="234" y="156" width="44" height="190" rx="8" fill="#0a0a12"/>
   </g>
 </svg>

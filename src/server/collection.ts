@@ -12,9 +12,10 @@
  */
 
 import { createServerFn } from "@tanstack/react-start";
-import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 
 import { withErrorLogging } from "./_shared";
+import { loadPreviewCovers } from "./pack-previews";
 import type { BookRow } from "@/lib/cards/book-to-card";
 import type { BatchItem } from "drizzle-orm/batch";
 import { getDb } from "@/db/client";
@@ -87,6 +88,8 @@ export interface PackSummary {
    *  pack-tile gradient on /rip and the home grid. */
   genreTags: ReadonlyArray<string>;
   bookCount: number;
+  /** Up to three covers (by pack position) for the booster wrapper art. */
+  previewCovers: ReadonlyArray<string>;
 }
 
 export interface AcquisitionEntry {
@@ -361,6 +364,78 @@ export interface PackManifestEntry {
 export type PackManifestMap = ReadonlyMap<string, PackManifestEntry>;
 
 /**
+ * Manifests (full book lists) for a set of packs, keyed by pack id, books in
+ * pack-position order. Exported for the D1 integration suite, which runs the
+ * real query rather than a copy of it.
+ */
+export async function loadPackManifests(
+  database: Awaited<ReturnType<typeof getDb>>,
+  packIds: ReadonlyArray<string>,
+): Promise<Record<string, PackManifestEntry>> {
+  if (packIds.length === 0) return {};
+  // One query that pulls every (pack, book) pair. Filtering by
+  // `isPublic = true OR creator_id IS NULL` permits editorial
+  // packs (no creator) alongside published user packs while
+  // excluding unpublished drafts.
+  const rows = await database
+    .select({
+      packId: packBooks.packId,
+      packName: packs.name,
+      id: books.id,
+      title: books.title,
+      authors: books.authors,
+      coverUrl: books.coverUrl,
+      description: books.description,
+      pageCount: books.pageCount,
+      publishedYear: books.publishedYear,
+      genre: books.genre,
+      rarity: books.rarity,
+      moodTags: books.moodTags,
+    })
+    .from(packBooks)
+    .innerJoin(books, eq(packBooks.bookId, books.id))
+    .innerJoin(packs, eq(packBooks.packId, packs.id))
+    .where(
+      and(
+        inArray(packBooks.packId, [...packIds]),
+        // Editorial (null creator) or explicitly published. Built
+        // with `or()` so it is parenthesised: the raw
+        // `sql\`a is null or b = true\`` this replaces was spliced
+        // into the AND unwrapped, which parsed as
+        // `(id in … and a is null) or b = true` and returned the
+        // books of every public pack, not just the requested ones.
+        or(isNull(packs.creatorId), eq(packs.isPublic, true)),
+      ),
+    )
+    .orderBy(asc(packBooks.packId), asc(packBooks.position));
+
+  // Bucket by packId. We keep the pack's name alongside the
+  // books so the sheet can render its header without a separate
+  // lookup.
+  const out: Record<string, PackManifestEntry> = {};
+  for (const r of rows) {
+    let entry = out[r.packId];
+    if (!entry) {
+      entry = { name: r.packName, books: [] };
+      out[r.packId] = entry;
+    }
+    (entry.books as Array<BookRow>).push({
+      id: r.id,
+      title: r.title,
+      authors: r.authors,
+      coverUrl: r.coverUrl,
+      description: r.description,
+      pageCount: r.pageCount,
+      publishedYear: r.publishedYear,
+      genre: r.genre,
+      rarity: r.rarity,
+      moodTags: r.moodTags,
+    });
+  }
+  return out;
+}
+
+/**
  * Batch-fetch the book manifests for a set of packs. Used by
  * `/collection` so the per-pack "in this pack" bottom sheet can
  * render the full contents (not just what the user owns) identically
@@ -403,62 +478,7 @@ export const getPackBooksByIdsFn = createServerFn({ method: "GET" })
         // error. Also saves a round-trip.
         if (packIds.length === 0) return {};
 
-        const database = await getDb();
-
-        // One query that pulls every (pack, book) pair. Filtering by
-        // `isPublic = true OR creator_id IS NULL` permits editorial
-        // packs (no creator) alongside published user packs while
-        // excluding unpublished drafts.
-        const rows = await database
-          .select({
-            packId: packBooks.packId,
-            packName: packs.name,
-            id: books.id,
-            title: books.title,
-            authors: books.authors,
-            coverUrl: books.coverUrl,
-            description: books.description,
-            pageCount: books.pageCount,
-            publishedYear: books.publishedYear,
-            genre: books.genre,
-            rarity: books.rarity,
-            moodTags: books.moodTags,
-          })
-          .from(packBooks)
-          .innerJoin(books, eq(packBooks.bookId, books.id))
-          .innerJoin(packs, eq(packBooks.packId, packs.id))
-          .where(
-            and(
-              inArray(packBooks.packId, packIds),
-              // Editorial (null creator) or explicitly published.
-              sql`${packs.creatorId} is null or ${packs.isPublic} = true`,
-            ),
-          );
-
-        // Bucket by packId. We keep the pack's name alongside the
-        // books so the sheet can render its header without a separate
-        // lookup.
-        const out: Record<string, PackManifestEntry> = {};
-        for (const r of rows) {
-          let entry = out[r.packId];
-          if (!entry) {
-            entry = { name: r.packName, books: [] };
-            out[r.packId] = entry;
-          }
-          (entry.books as Array<BookRow>).push({
-            id: r.id,
-            title: r.title,
-            authors: r.authors,
-            coverUrl: r.coverUrl,
-            description: r.description,
-            pageCount: r.pageCount,
-            publishedYear: r.publishedYear,
-            genre: r.genre,
-            rarity: r.rarity,
-            moodTags: r.moodTags,
-          });
-        }
-        return out;
+        return loadPackManifests(await getDb(), packIds);
       },
     ),
   );
@@ -529,7 +549,15 @@ export const getRipPacksFn = createServerFn({ method: "GET" }).handler(
         .where(and(isNull(packs.creatorId), eq(packs.isPublic, true)))
         .orderBy(desc(packs.createdAt));
 
-      return rows.map((r) => ({ ...r, genreTags: r.genreTags ?? [] }));
+      const covers = await loadPreviewCovers(
+        database,
+        rows.map((r) => r.id),
+      );
+      return rows.map((r) => ({
+        ...r,
+        genreTags: r.genreTags ?? [],
+        previewCovers: covers[r.id] ?? [],
+      }));
     },
   ),
 );

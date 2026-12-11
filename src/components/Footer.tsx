@@ -1,11 +1,45 @@
+import { Link } from "@tanstack/react-router";
+import { Logo } from "./Header";
+
+/**
+ * Desktop footer. Hidden on phones (the bottom tab bar is the chrome
+ * there) and hidden whenever a full-screen `.viewport-stage` route is
+ * mounted — see the `body:has(.viewport-stage)` rule in styles.css.
+ */
 export default function Footer() {
-  const year = new Date().getFullYear();
+  const year = new Date().getUTCFullYear();
 
   return (
-    <footer className="mt-20 hidden border-t border-[var(--line)] px-4 pb-14 pt-10 text-[var(--sea-ink-soft)] sm:block">
-      <div className="page-wrap flex flex-col items-center justify-between gap-4 text-center sm:flex-row sm:text-left">
-        <p className="m-0 text-sm">&copy; {year} Tome.</p>
-        <p className="island-kicker m-0">Read. Collect. Share.</p>
+    <footer className="site-footer mt-24 hidden px-4 pb-14 pt-10 text-[var(--text-dim)] sm:block">
+      <div className="page-wrap flex items-center justify-between gap-6">
+        <div className="flex items-center gap-4">
+          <span className="inline-flex items-center gap-2.5 text-[var(--text)]">
+            <Logo />
+          </span>
+          <p className="m-0 font-mono text-xs">
+            &copy; {year} · Read. Rip. Collect.
+          </p>
+        </div>
+        <nav aria-label="Footer" className="flex gap-5 text-sm">
+          <Link
+            to="/rip"
+            className="text-[var(--text-dim)] no-underline hover:text-[var(--text)]"
+          >
+            Packs
+          </Link>
+          <Link
+            to="/feed"
+            className="text-[var(--text-dim)] no-underline hover:text-[var(--text)]"
+          >
+            Feed
+          </Link>
+          <Link
+            to="/packs/new"
+            className="text-[var(--text-dim)] no-underline hover:text-[var(--text)]"
+          >
+            Build a pack
+          </Link>
+        </nav>
       </div>
     </footer>
   );

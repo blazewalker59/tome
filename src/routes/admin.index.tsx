@@ -29,11 +29,11 @@ function AdminHubPage() {
   return (
     <main className="page-wrap py-6 sm:py-12">
       <header className="mb-6 sm:mb-8">
-        <p className="island-kicker">Admin</p>
-        <h1 className="display-title mt-2 text-3xl font-bold text-[var(--sea-ink)] sm:text-4xl">
+        <p className="eyebrow">Admin</p>
+        <h1 className="display mt-2 text-3xl font-bold text-[var(--text)] sm:text-4xl">
           Catalog operations
         </h1>
-        <p className="mt-3 max-w-2xl text-sm text-[var(--sea-ink-soft)]">
+        <p className="mt-3 max-w-2xl text-sm text-[var(--text-dim)]">
           Ingest books from Hardcover, curate their editorial metadata, and
           assemble them into packs.
         </p>
@@ -82,17 +82,15 @@ function HubCard({
   return (
     <Link
       to={to}
-      className="island-shell group flex flex-col gap-3 rounded-3xl p-5 text-left no-underline transition hover:-translate-y-0.5"
+      className="panel group flex flex-col gap-3 rounded-3xl p-5 text-left no-underline transition hover:-translate-y-0.5"
     >
-      <div className="flex items-center gap-2 text-[var(--lagoon)]">
+      <div className="flex items-center gap-2 text-[var(--accent)]">
         {icon}
-        <span className="island-kicker">{kicker}</span>
+        <span className="eyebrow">{kicker}</span>
       </div>
-      <h2 className="display-title text-xl font-bold text-[var(--sea-ink)]">
-        {title}
-      </h2>
-      <p className="text-sm text-[var(--sea-ink-soft)]">{description}</p>
-      <span className="mt-auto text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--lagoon)]">
+      <h2 className="display text-xl font-bold text-[var(--text)]">{title}</h2>
+      <p className="text-sm text-[var(--text-dim)]">{description}</p>
+      <span className="font-mono mt-auto text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--accent)]">
         Open →
       </span>
     </Link>

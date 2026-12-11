@@ -20,8 +20,16 @@ See **[SPEC.md](./SPEC.md)** for the full v1 product specification.
 bun install
 cp .dev.vars.example .dev.vars   # fill in BETTER_AUTH_*, GOOGLE_*, HARDCOVER_*
 bun run db:migrate:local         # create the local D1 database
-bun run db:seed-editor-packs     # ingest the editorial starter packs
+bun run db:seed-editor-packs     # ingest the editorial starter packs (LOCAL D1)
 ```
+
+> **Scripts default to your local database.** Every `db:*` script that
+> writes rows (`db:seed-editor-packs`, `db:rebucket`, `db:reset-my-collection`,
+> `db:delete-booker-pack`) targets the local D1 under `.wrangler/state/` unless
+> you pass `--remote` (alias `--prod`). A remote run prints a red
+> **REMOTE PRODUCTION D1** banner and refuses to send a single query until you
+> type the database name (`tome-db`) at the prompt; non-interactive runs must
+> also pass `--yes`. See [Scripts and production](#scripts-and-production).
 
 `bun run dev` runs inside workerd via `@cloudflare/vite-plugin`, so it gets a
 real local D1 (miniflare-backed, stored under `.wrangler/state/`) rather than
@@ -48,9 +56,21 @@ bun run db:generate     # create a migration from schema changes
 bun run db:migrate:local   # apply migrations to the local D1
 bun run db:migrate:remote  # apply migrations to production D1
 bun run db:studio       # browse the DB in a browser UI
-bun run db:seed-editor-packs  # ingest 5 real-Hardcover editorial starter packs
-bun run db:rebucket     # recompute rarity buckets across the catalog
+bun run db:seed-editor-packs  # ingest 5 real-Hardcover editorial starter packs (local)
+bun run db:rebucket     # recompute rarity buckets across the catalog (local)
 ```
+
+### Scripts and production
+
+```bash
+bun run db:seed-editor-packs                 # local D1 (default)
+bun run db:seed-editor-packs -- --remote     # PRODUCTION: banner + type "tome-db" to confirm
+bun run db:seed-editor-packs -- --remote --yes  # PRODUCTION, no prompt (deliberate CI-style runs only)
+```
+
+Production runs need `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_DATABASE_ID` and
+`CLOUDFLARE_D1_TOKEN` in `.env.local`; local runs need none of them.
+`db:seed-editor-packs` also needs `HARDCOVER_API_TOKEN` either way.
 
 Schema lives at [`src/db/schema.ts`](./src/db/schema.ts). Migrations are SQL
 files in `drizzle/`, applied by wrangler (which tracks what it has run in D1's
@@ -95,10 +115,12 @@ The app moved off Neon Postgres, and three differences shape the code:
   flattened copy for search. Both are written through one helper —
   [`src/db/authors.ts`](./src/db/authors.ts) — and never separately.
 
-Node scripts in `scripts/` cannot use the binding (it only exists inside a
-Worker), so they reach D1 over its HTTP API via `scripts/_db.ts`. That is what
-the `CLOUDFLARE_*` variables in `.env.example` are for; the app itself needs
-none of them.
+Node scripts in `scripts/` cannot use the Worker binding directly, so
+`scripts/_db.ts` picks a target: by default the local D1 (through wrangler's
+`getPlatformProxy`, the same `.wrangler/state` the dev server uses), or — only
+with `--remote` plus confirmation — production over D1's HTTP API. The
+`CLOUDFLARE_*` variables in `.env.example` are for those remote runs; the app
+itself needs none of them.
 
 ## Auth
 

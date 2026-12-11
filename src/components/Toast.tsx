@@ -137,12 +137,12 @@ function ToastViewport({
 
   return createPortal(
     <div
-      // Positioned at the bottom so toasts don't collide with the
-      // top header/back-button area. `pointer-events: none` on the
-      // container means the page behind still accepts clicks; each
-      // toast re-enables pointer events on itself so hover-to-pause
-      // and close-button still work.
-      className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+4.5rem)] z-[60] flex flex-col items-center gap-2 px-4 sm:bottom-6"
+      // Anchored just under the sticky header. The bottom of the screen
+      // is where the primary CTAs live (Rip another, Tear it open, the
+      // tab bar), and a toast there covered them. `pointer-events: none`
+      // on the container keeps the page clickable; each toast re-enables
+      // pointer events on itself for hover-to-pause.
+      className="pointer-events-none fixed inset-x-0 top-[calc(var(--header-h,64px)+0.75rem)] z-[60] flex flex-col items-center gap-2 px-4"
       role="region"
       aria-label="Notifications"
     >
@@ -207,13 +207,13 @@ function ToastItem({
   // means "currency" in the UI).
   const accent =
     toast.tone === "shard"
-      ? "var(--rarity-legendary)"
+      ? "var(--accent)"
       : toast.tone === "success"
         ? "var(--rarity-uncommon)"
-        : "var(--sea-ink)";
+        : "var(--text)";
   const accentSoft =
     toast.tone === "shard"
-      ? "var(--rarity-legendary-soft)"
+      ? "color-mix(in oklab, var(--accent) 16%, transparent)"
       : toast.tone === "success"
         ? "var(--rarity-uncommon-soft)"
         : "var(--chip-bg)";
@@ -221,9 +221,9 @@ function ToastItem({
   return (
     <motion.div
       layout
-      initial={{ opacity: 0, y: 16, scale: 0.98 }}
+      initial={{ opacity: 0, y: -16, scale: 0.98 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: 8, scale: 0.98, transition: { duration: 0.18 } }}
+      exit={{ opacity: 0, y: -8, scale: 0.98, transition: { duration: 0.18 } }}
       transition={{ type: "spring", stiffness: 420, damping: 32 }}
       onPointerEnter={pause}
       onPointerLeave={resume}
@@ -232,14 +232,14 @@ function ToastItem({
       // Background is intentionally solid (not `--surface`, which is
       // ~0.78 alpha across themes). A toast overlays arbitrary page
       // content, so any transparency means the text competes with
-      // whatever card / image happens to sit behind it. `--sand` is
+      // whatever card / image happens to sit behind it. `--panel-2` is
       // the theme's solid panel token; the subtle inner tint comes
       // from mixing `--surface-strong` on top, which keeps the look
       // consistent with the rest of the app's surfaces without
       // leaking through.
-      className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl border border-[var(--chip-line)] px-4 py-3 shadow-[0_8px_24px_-8px_rgba(0,0,0,0.25)]"
+      className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl border px-4 py-3 shadow-[0_18px_40px_-12px_rgba(0,0,0,0.9)]"
       style={{
-        background: "var(--sand)",
+        background: "var(--panel-2)",
         borderColor: `color-mix(in srgb, ${accent} 30%, var(--chip-line))`,
       }}
       role="status"
@@ -260,18 +260,18 @@ function ToastItem({
         </span>
       ) : null}
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold text-[var(--sea-ink)]">
+        <p className="truncate text-sm font-semibold text-[var(--text)]">
           {toast.title}
         </p>
         {toast.description ? (
-          <p className="mt-0.5 truncate text-xs text-[var(--sea-ink-soft)]">
+          <p className="mt-0.5 truncate text-xs text-[var(--text-dim)]">
             {toast.description}
           </p>
         ) : null}
       </div>
       {toast.amount > 0 ? (
         <span
-          className="shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums"
+          className="shrink-0 rounded-full px-2.5 py-1 font-mono text-xs font-semibold tabular-nums"
           style={{ background: accentSoft, color: accent }}
         >
           +{toast.amount}

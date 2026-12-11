@@ -50,4 +50,13 @@ describe("parseCollectionSearch", () => {
       parseCollectionSearch({ view: "rarity", sort: "title", q: "oliver" }),
     ).toEqual({ view: "rarity", sort: "title", q: "oliver" });
   });
+
+  it("accepts a well-formed set id and rejects junk", () => {
+    expect(parseCollectionSearch({ set: "4f1c-pack_ID" })).toEqual({
+      set: "4f1c-pack_ID",
+    });
+    expect(parseCollectionSearch({ set: "../../etc" })).toEqual({});
+    expect(parseCollectionSearch({ set: "x".repeat(65) })).toEqual({});
+    expect(parseCollectionSearch({ set: 7 })).toEqual({});
+  });
 });

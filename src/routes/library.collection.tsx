@@ -7,9 +7,12 @@ import {
 } from "@tanstack/react-router";
 import { ChevronDown, Info } from "lucide-react";
 import type { CardData } from "@/lib/cards/types";
+import type { BookRow } from "@/lib/cards/book-to-card";
 import type { PackManifestEntry } from "@/server/collection";
 import type { GroupBy } from "@/lib/cards/filter";
 import { Card } from "@/components/cards/Card";
+import { boosterTitle } from "@/components/Booster";
+import { RARITY_STYLES } from "@/lib/cards/style";
 import { CoverImage } from "@/components/CoverImage";
 import { PackContentsSheet } from "@/components/PackContentsSheet";
 import { RarityGemRow } from "@/components/RarityGemRow";
@@ -61,6 +64,8 @@ interface CollectionSearch {
   /** Case-insensitive search query. Omitted when empty. We use `q`
    *  (not `search`) to keep URLs compact and match convention. */
   q?: string;
+  /** Selected set (pack id) in the binder view. Omitted → the first set. */
+  set?: string;
 }
 
 /**
@@ -99,6 +104,11 @@ function parseCollectionSearch(raw: Record<string, unknown>): CollectionSearch {
     // don't want an attacker to stuff a 100kB string into a URL that
     // then ends up in server logs.
     out.q = q.slice(0, 200);
+  }
+
+  const set = raw.set;
+  if (typeof set === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(set)) {
+    out.set = set;
   }
 
   return out;
@@ -147,8 +157,8 @@ export const Route = createFileRoute("/library/collection")({
 });
 
 const VIEW_OPTIONS: Array<{ value: GroupBy; label: string }> = [
+  { value: "pack", label: "Sets" },
   { value: "all", label: "All" },
-  { value: "pack", label: "Pack" },
   { value: "author", label: "Author" },
   { value: "rarity", label: "Rarity" },
   { value: "genre", label: "Genre" },
@@ -301,57 +311,64 @@ function CollectionPage() {
           further chrome (breadcrumbs, etc.) without the child
           having to coordinate. */}
 
-      {/* Toolbar — search + group-by. Sort was removed: grouping
-          already provides the meaningful re-pivots (by rarity, author,
-          pack) and within each group "newest first" is the only order
-          that carries information. Fewer controls = less toolbar
-          noise on mobile. */}
-      <div className="sticky top-[var(--header-h,64px)] z-30 -mx-4 mt-4 mb-4 border-y border-[var(--line)] bg-[var(--header-bg)] px-4 py-3 backdrop-blur sm:relative sm:top-auto sm:mx-0 sm:rounded-2xl sm:border sm:border-[var(--line)] sm:bg-[var(--surface)] sm:px-4 sm:py-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <input
-            type="search"
-            value={searchDraft}
-            onChange={(e) => setSearchDraft(e.target.value)}
-            // Commit to URL on blur (tab-away / tap elsewhere) and on
-            // Enter. Both are natural "I'm done typing" signals and
-            // avoid writing to the URL on every keystroke.
-            onBlur={() =>
-              searchDraft !== search &&
-              updateSearch({ q: searchDraft || undefined }, { replace: true })
-            }
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.currentTarget.blur();
+      {/* Toolbar — search + view pivot. Sticky on phones so the pivot is
+          always a thumb away while scrolling a long binder. */}
+      <div className="sticky top-[var(--header-h,64px)] z-30 -mx-4 mb-5 border-b border-[var(--line)] bg-[var(--header-bg)] px-4 py-3 backdrop-blur-xl sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <label className="relative min-w-0 flex-1">
+            <span className="sr-only">Search your binder</span>
+            <input
+              type="search"
+              value={searchDraft}
+              onChange={(e) => setSearchDraft(e.target.value)}
+              // Commit to the URL on blur and on Enter — natural "done
+              // typing" signals that keep history free of keystrokes.
+              onBlur={() =>
+                searchDraft !== search &&
+                updateSearch({ q: searchDraft || undefined }, { replace: true })
               }
-            }}
-            placeholder="Search title or author"
-            className="input-field min-h-[44px] flex-1 rounded-full px-4 text-sm"
-          />
-          <label className="flex shrink-0 items-center gap-2 text-xs uppercase tracking-[0.14em] text-[var(--sea-ink-soft)]">
-            <span className="hidden sm:inline">Group</span>
-            <select
-              value={view}
-              onChange={(e) =>
-                updateSearch({ view: e.target.value as GroupBy })
-              }
-              className="input-field min-h-[44px] rounded-full px-3 text-xs font-semibold"
-              aria-label="Group by"
-            >
-              {VIEW_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
+              onKeyDown={(e) => {
+                if (e.key === "Enter") e.currentTarget.blur();
+              }}
+              placeholder="Search title or author"
+              className="input-field min-h-[44px] w-full rounded-2xl px-4 text-sm"
+            />
           </label>
+          <div
+            role="tablist"
+            aria-label="Binder view"
+            className="view-tabs flex gap-1.5 overflow-x-auto"
+          >
+            {VIEW_OPTIONS.map((o) => (
+              <button
+                key={o.value}
+                type="button"
+                role="tab"
+                aria-selected={view === o.value}
+                onClick={() => updateSearch({ view: o.value })}
+                className={`view-tab ${view === o.value ? "is-active" : ""}`}
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
       {sorted.length === 0 ? (
-        <p className="py-16 text-center text-sm text-[var(--sea-ink-soft)]">
-          No books match your search.
+        <p className="rounded-3xl border border-dashed border-[var(--line-strong)] py-16 text-center text-sm text-[var(--text-dim)]">
+          No cards match &ldquo;{search}&rdquo;.
         </p>
-      ) : view === "all" ? (
+      ) : view === "pack" &&
+        !search &&
+        Object.keys(packManifests).length > 0 ? (
+        <BinderView
+          manifests={packManifests}
+          ownedBookIds={collection.ownedBookIds}
+          selectedSet={searchParams.set}
+          onSelectSet={(id) => updateSearch({ set: id }, { replace: true })}
+        />
+      ) : view === "all" || (view === "pack" && search) ? (
         <CardGrid cards={sorted} cardById={cardById} />
       ) : (
         <GroupedView
@@ -363,6 +380,170 @@ function CollectionPage() {
         />
       )}
     </>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Binder (default "Sets" view)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * One set at a time, as a ringed binder: every card in the pack gets a
+ * pocket in pack-position order, owned cards fill theirs, missing ones show
+ * their collector number and rarity so the gap is something to chase.
+ * Desktop splits the set across two facing pages; phones get one page.
+ */
+function BinderView({
+  manifests,
+  ownedBookIds,
+  selectedSet,
+  onSelectSet,
+}: {
+  manifests: Record<string, PackManifestEntry>;
+  ownedBookIds: ReadonlyArray<string>;
+  selectedSet: string | undefined;
+  onSelectSet: (id: string) => void;
+}) {
+  const owned = useMemo(() => new Set(ownedBookIds), [ownedBookIds]);
+  const sets = useMemo(
+    () =>
+      Object.entries(manifests)
+        .map(([id, m]) => ({
+          id,
+          name: m.name,
+          books: m.books,
+          have: m.books.filter((b) => owned.has(b.id)).length,
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    [manifests, owned],
+  );
+  const active = sets.find((s) => s.id === selectedSet) ?? sets[0]!;
+  const [contentsOpen, setContentsOpen] = useState(false);
+  const total = active.books.length;
+  const half = Math.ceil(total / 2);
+  const pad = String(total).length < 3 ? 3 : String(total).length;
+  const pocket = (b: BookRow, i: number) => {
+    const no = `${String(i + 1).padStart(pad, "0")}/${String(total).padStart(pad, "0")}`;
+    if (!owned.has(b.id)) {
+      return (
+        <li
+          key={b.id}
+          className="pocket pocket-empty"
+          aria-label={`Card ${no}, ${RARITY_STYLES[b.rarity].label}, not collected`}
+        >
+          <div>
+            <b>{String(i + 1).padStart(pad, "0")}</b>
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                className={`${RARITY_STYLES[b.rarity].gem} !h-2 !w-2`}
+                aria-hidden
+              />
+              {RARITY_STYLES[b.rarity].label}
+            </span>
+          </div>
+        </li>
+      );
+    }
+    return (
+      <li key={b.id} className="pocket border-transparent bg-transparent">
+        <Card
+          card={bookRowToCardData(b)}
+          detailHref={`/book/${b.id}`}
+          serial={no}
+          coverLoading={i < 9 ? "eager" : "lazy"}
+          className="w-full"
+        />
+      </li>
+    );
+  };
+
+  return (
+    <section aria-labelledby="binder-set-heading">
+      {/* Set bar: every set you've pulled from, with completion. */}
+      <ul className="view-tabs -mx-4 mb-5 flex gap-2.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+        {sets.map((s) => {
+          const on = s.id === active.id;
+          return (
+            <li key={s.id} className="shrink-0">
+              <button
+                type="button"
+                aria-pressed={on}
+                onClick={() => onSelectSet(s.id)}
+                className={`w-44 rounded-2xl border bg-[var(--panel)] px-3.5 py-3 text-left ${
+                  on
+                    ? "border-[var(--accent)] shadow-[0_0_0_3px_rgba(198,255,61,0.12)]"
+                    : "border-[var(--line)] hover:border-[var(--line-strong)]"
+                }`}
+              >
+                <span className="flex items-baseline justify-between gap-2 text-sm font-semibold text-[var(--text)]">
+                  <span className="truncate">{boosterTitle(s.name)}</span>
+                  <span className="font-mono text-xs text-[var(--text-dim)]">
+                    {s.have}/{s.books.length}
+                  </span>
+                </span>
+                <span className="mt-2.5 block h-1.5 overflow-hidden rounded-full bg-[var(--track-bg)]">
+                  <span
+                    className="block h-full rounded-full bg-[image:var(--holo)]"
+                    style={{
+                      width: `${(s.have / Math.max(1, s.books.length)) * 100}%`,
+                    }}
+                  />
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2
+            id="binder-set-heading"
+            className="display text-2xl font-bold text-[var(--text)] sm:text-3xl"
+          >
+            {active.name}
+          </h2>
+          <p className="mt-1 font-mono text-xs text-[var(--text-dim)]">
+            {active.have} of {total} collected
+            {active.have === total && total > 0 ? " · set complete ✦" : ""}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setContentsOpen(true)}
+          className="btn-secondary rounded-2xl px-4 text-sm"
+        >
+          <Info aria-hidden className="h-4 w-4" />
+          Set list
+        </button>
+      </div>
+
+      <div className="binder">
+        <ol className="binder-page" aria-label={`${active.name}, page 1`}>
+          {active.books.slice(0, half).map((b, i) => pocket(b, i))}
+        </ol>
+        <div className="binder-rings" aria-hidden>
+          <i />
+          <i />
+          <i />
+        </div>
+        <ol
+          className="binder-page"
+          aria-label={`${active.name}, page 2`}
+          start={half + 1}
+        >
+          {active.books.slice(half).map((b, i) => pocket(b, i + half))}
+        </ol>
+      </div>
+
+      <PackContentsSheet
+        open={contentsOpen}
+        onClose={() => setContentsOpen(false)}
+        packName={active.name}
+        books={active.books}
+        ownedIds={owned}
+      />
+    </section>
   );
 }
 
@@ -492,7 +673,7 @@ function CollapsibleGroup({
   const showContentsChip = view === "pack" && !!packManifest;
 
   return (
-    <section className="rounded-2xl border border-[var(--line)] bg-[var(--surface)]">
+    <section className="panel rounded-3xl">
       {/* Header row — split into the toggle button (flex-1, covers
           most of the row) and the contents Info chip (sibling, not
           nested, so we don't break HTML by putting a button inside
@@ -503,20 +684,20 @@ function CollapsibleGroup({
           type="button"
           onClick={onToggle}
           aria-expanded={expanded}
-          className="group flex min-w-0 flex-1 items-center gap-3 rounded-2xl px-3 py-3 text-left sm:px-4"
+          className="group flex min-h-[52px] min-w-0 flex-1 items-center gap-3 rounded-3xl px-4 py-3 text-left sm:px-5"
         >
           <ChevronDown
             aria-hidden
-            className={`h-4 w-4 shrink-0 text-[var(--sea-ink-soft)] transition-transform ${
+            className={`h-4 w-4 shrink-0 text-[var(--text-dim)] transition-transform ${
               expanded ? "rotate-0" : "-rotate-90"
             }`}
           />
           <div className="min-w-0 flex-1">
             <div className="flex items-baseline gap-2">
-              <h2 className="truncate text-sm font-semibold text-[var(--sea-ink)] sm:text-base">
+              <h2 className="display truncate text-base font-bold text-[var(--text)] sm:text-lg">
                 {group.label}
               </h2>
-              <span className="shrink-0 text-xs uppercase tracking-[0.14em] text-[var(--sea-ink-soft)]">
+              <span className="shrink-0 font-mono text-xs text-[var(--text-dim)]">
                 {group.cards.length}
               </span>
             </div>
@@ -557,7 +738,7 @@ function CollapsibleGroup({
             type="button"
             onClick={() => setContentsOpen(true)}
             aria-label={`See what's in ${packManifest!.name}`}
-            className="shrink-0 inline-flex items-center gap-1 rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-2 py-1 text-[10px] uppercase tracking-[0.14em] text-[var(--sea-ink-soft)] hover:text-[var(--sea-ink)] sm:px-3 sm:py-1.5"
+            className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border border-[var(--line)] bg-[var(--panel)] px-2.5 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--text-dim)] hover:text-[var(--text)] sm:px-3"
           >
             <Info aria-hidden className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Contents</span>
@@ -629,7 +810,7 @@ function CardGrid({
   // the request errors).
   const ready = useImagesReady(preloadUrls, 15000);
   return (
-    <div className="grid grid-cols-2 gap-4 justify-items-center sm:grid-cols-3 sm:gap-6 md:grid-cols-4 lg:grid-cols-5">
+    <div className="grid grid-cols-2 justify-items-center gap-4 sm:grid-cols-3 sm:gap-6 md:grid-cols-4 lg:grid-cols-5">
       {cards.map((c, i) => {
         const card = cardById.get(c.id);
         if (!card) return null;
@@ -645,6 +826,7 @@ function CardGrid({
           <div key={c.id} className="flex w-full flex-col items-center gap-2">
             <Card
               card={card}
+              className="w-full max-w-[260px]"
               detailHref={`/book/${c.id}`}
               // Pass lazy to off-fold cards so we only eagerly load
               // the first ten. `i` maps to grid position because the
@@ -671,7 +853,7 @@ function CardSkeleton() {
     <div className="flex w-full flex-col items-center gap-2">
       <div
         aria-hidden
-        className="skeleton aspect-[2/3] w-full max-w-[320px] rounded-2xl sm:max-w-[280px]"
+        className="skeleton aspect-[63/88] w-full max-w-[260px] rounded-[1.1rem]"
       />
     </div>
   );
@@ -750,24 +932,32 @@ function useImagesReady(
 
 function EmptyState() {
   return (
-    // No <main> wrapper: we render inside the /library parent's
-    // <main>, so this is a plain section. The extra vertical
-    // padding keeps the empty state from hugging the tab row.
+    // Renders inside the /library parent's <main>.
     <section className="py-12 sm:py-20">
       <div className="mx-auto max-w-md text-center">
-        <p className="island-kicker">Empty shelf</p>
-        <h1 className="display-title mt-2 text-3xl font-bold text-[var(--sea-ink)]">
-          Your collection is empty
+        <div
+          className="binder mx-auto mb-8 max-w-[260px] !grid-cols-1 !p-3"
+          aria-hidden
+        >
+          <div className="binder-page">
+            {Array.from({ length: 9 }, (_, i) => (
+              <div key={i} className="pocket pocket-empty" />
+            ))}
+          </div>
+        </div>
+        <p className="eyebrow">Empty binder</p>
+        <h1 className="display mt-3 text-3xl font-bold text-[var(--text)]">
+          Every pocket&rsquo;s waiting
         </h1>
-        <p className="mt-4 text-sm text-[var(--sea-ink-soft)]">
-          Rip your first pack to start building a library. Common books fill the
-          shelf; legendaries are vanishingly rare.
+        <p className="mt-4 text-sm text-[var(--text-dim)]">
+          Rip your first booster to start filling it. Commons fill the pages;
+          Mythics are the top 1% of the whole catalog.
         </p>
         <Link
           to="/rip"
-          className="btn-primary mt-8 inline-flex rounded-full px-6 text-sm uppercase tracking-[0.16em]"
+          className="btn-primary mt-8 inline-flex rounded-2xl px-8 text-sm"
         >
-          Open a pack
+          Open a booster
         </Link>
       </div>
     </section>

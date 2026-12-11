@@ -5,6 +5,7 @@ import type {
   HardcoverSearchResult,
 } from "@/server/hardcover";
 import type { IngestBookResult } from "@/server/ingest";
+import { formatNumber } from "@/lib/format/date";
 import { CoverImage } from "@/components/CoverImage";
 import { demoteReasonLabel } from "@/lib/hardcover/rank";
 import { checkAdminFn, ingestBookFn, searchHardcoverFn } from "@/server/ingest";
@@ -48,12 +49,12 @@ function AdminIngestPage() {
   if (!status.isAdmin) {
     return (
       <main className="page-wrap flex min-h-[60vh] items-center justify-center px-4 py-10 sm:py-16">
-        <div className="island-shell w-full max-w-md rounded-3xl p-8 text-center">
-          <p className="island-kicker">403 · not your shelf</p>
-          <h1 className="display-title mt-2 text-3xl font-bold text-[var(--sea-ink)]">
+        <div className="panel w-full max-w-md rounded-3xl p-8 text-center">
+          <p className="eyebrow">403 · not your shelf</p>
+          <h1 className="display mt-2 text-3xl font-bold text-[var(--text)]">
             Admin access required
           </h1>
-          <p className="mt-3 text-sm text-[var(--sea-ink-soft)]">
+          <p className="mt-3 text-sm text-[var(--text-dim)]">
             Your account{status.email ? ` (${status.email})` : ""} isn&rsquo;t
             on the admin allowlist. If that&rsquo;s a mistake, ping the operator
             to add you to
@@ -62,8 +63,8 @@ function AdminIngestPage() {
             </code>
             .
           </p>
-          <p className="mt-8 text-[11px] uppercase tracking-[0.16em] text-[var(--sea-ink-soft)]">
-            <Link to="/" className="hover:text-[var(--sea-ink)]">
+          <p className="font-mono mt-8 text-[11px] uppercase tracking-[0.12em] text-[var(--text-dim)]">
+            <Link to="/" className="hover:text-[var(--text)]">
               ← Back to home
             </Link>
           </p>
@@ -278,11 +279,11 @@ function IngestWorkspace() {
   return (
     <main className="page-wrap py-6 sm:py-12">
       <header className="mb-6 sm:mb-8">
-        <p className="island-kicker">Admin · catalog</p>
-        <h1 className="display-title mt-2 text-3xl font-bold text-[var(--sea-ink)] sm:text-4xl">
+        <p className="eyebrow">Admin · catalog</p>
+        <h1 className="display mt-2 text-3xl font-bold text-[var(--text)] sm:text-4xl">
           Ingest from Hardcover
         </h1>
-        <p className="mt-3 max-w-2xl text-sm text-[var(--sea-ink-soft)]">
+        <p className="mt-3 max-w-2xl text-sm text-[var(--text-dim)]">
           Search Hardcover, queue books, then bulk-ingest. Re-ingesting a book
           updates editorial fields (genre, moods) and refreshes metadata; rarity
           is untouched. Run{" "}
@@ -296,7 +297,7 @@ function IngestWorkspace() {
       {/* Shared defaults — applied to entries added to the queue AFTER
           the defaults were set. Existing entries aren't retroactively
           rewritten because the operator may have hand-tuned them. */}
-      <section className="island-shell mb-6 grid gap-4 rounded-3xl p-5 sm:grid-cols-2">
+      <section className="panel mb-6 grid gap-4 rounded-3xl p-5 sm:grid-cols-2">
         <Field label="Default genre" hint="Auto-filled on new queue entries.">
           <input
             type="text"
@@ -364,7 +365,7 @@ function SearchPane({
 }) {
   return (
     <section>
-      <h2 className="island-kicker mb-3">Search Hardcover</h2>
+      <h2 className="eyebrow mb-3">Search Hardcover</h2>
       <input
         type="search"
         value={value}
@@ -373,32 +374,32 @@ function SearchPane({
         className="input-field min-h-[44px] w-full rounded-full px-4 text-sm"
         aria-label="Search Hardcover"
       />
-      <p className="mt-2 text-[11px] text-[var(--sea-ink-soft)]">
+      <p className="mt-2 text-[11px] text-[var(--text-dim)]">
         3+ characters; debounced 400ms. Each search consumes a Hardcover
         rate-limit slot.
       </p>
 
       <div className="mt-4">
         {state.kind === "idle" && (
-          <p className="rounded-2xl border border-dashed border-[var(--line)] p-6 text-center text-xs text-[var(--sea-ink-soft)]">
+          <p className="rounded-2xl border border-dashed border-[var(--line)] p-6 text-center text-xs text-[var(--text-dim)]">
             Start typing to search.
           </p>
         )}
         {state.kind === "loading" && (
-          <p className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 text-center text-xs text-[var(--sea-ink-soft)]">
+          <p className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 text-center text-xs text-[var(--text-dim)]">
             Searching…
           </p>
         )}
         {state.kind === "error" && (
           <p
             role="alert"
-            className="rounded-xl border border-[color:var(--rarity-legendary)]/40 bg-[color:var(--rarity-legendary-soft)] px-3 py-2 text-xs text-[color:var(--rarity-legendary)]"
+            className="rounded-xl border border-[color:var(--danger)]/40 bg-[var(--danger-soft)] px-3 py-2 text-xs text-[var(--danger)]"
           >
             {state.message}
           </p>
         )}
         {state.kind === "ready" && state.result.hits.length === 0 && (
-          <p className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 text-center text-xs text-[var(--sea-ink-soft)]">
+          <p className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 text-center text-xs text-[var(--text-dim)]">
             No results.
           </p>
         )}
@@ -422,10 +423,10 @@ function SearchPane({
                     }
                   />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-[var(--sea-ink)]">
+                    <p className="truncate text-sm font-semibold text-[var(--text)]">
                       {hit.title}
                       {hit.releaseYear && (
-                        <span className="ml-1 text-xs font-normal text-[var(--sea-ink-soft)]">
+                        <span className="ml-1 text-xs font-normal text-[var(--text-dim)]">
                           ({hit.releaseYear})
                         </span>
                       )}
@@ -434,36 +435,36 @@ function SearchPane({
                         // the operator's mental model aligned with what
                         // the public UI surfaces, and warns them off
                         // ingesting summaries by accident.
-                        <span className="ml-2 inline-block rounded-sm bg-[var(--surface-muted)] px-1.5 py-0.5 align-middle text-[9px] font-medium uppercase tracking-[0.06em] text-[var(--sea-ink-soft)]">
+                        <span className="ml-2 inline-block rounded-sm bg-[var(--surface-muted)] px-1.5 py-0.5 align-middle text-[9px] font-medium uppercase tracking-[0.06em] text-[var(--text-dim)]">
                           {demoteReasonLabel(hit.demoteReason)}
                         </span>
                       )}
                     </p>
-                    <p className="mt-0.5 truncate text-xs text-[var(--sea-ink-soft)]">
+                    <p className="mt-0.5 truncate text-xs text-[var(--text-dim)]">
                       {hit.authorNames.join(", ") || "Unknown author"}
                     </p>
-                    <p className="mt-1 text-[11px] uppercase tracking-[0.14em] text-[var(--sea-ink-soft)]">
+                    <p className="font-mono mt-1 text-[11px] uppercase tracking-[0.12em] text-[var(--text-dim)]">
                       {hit.rating != null ? `★ ${hit.rating.toFixed(2)}` : "—"}
                       {hit.ratingsCount != null &&
-                        ` · ${hit.ratingsCount.toLocaleString()} ratings`}
+                        ` · ${formatNumber(hit.ratingsCount)} ratings`}
                       {" · hc#"}
                       {hit.id}
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center">
                     {alreadyIngested ? (
-                      <span className="rounded-full border border-[color:var(--rarity-rare)]/40 bg-[color:var(--rarity-rare-soft)] px-3 py-1 text-[10px] uppercase tracking-[0.14em] text-[color:var(--rarity-rare)]">
+                      <span className="font-mono rounded-full border border-[color:var(--rarity-rare)]/40 bg-[color:var(--rarity-rare-soft)] px-3 py-1 text-[10px] uppercase tracking-[0.12em] text-[color:var(--rarity-rare)]">
                         In catalog
                       </span>
                     ) : inQueue ? (
-                      <span className="rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-3 py-1 text-[10px] uppercase tracking-[0.14em] text-[var(--sea-ink-soft)]">
+                      <span className="font-mono rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-3 py-1 text-[10px] uppercase tracking-[0.12em] text-[var(--text-dim)]">
                         Queued
                       </span>
                     ) : (
                       <button
                         type="button"
                         onClick={() => onAdd(hit)}
-                        className="btn-secondary rounded-full px-3 py-1 text-[10px] uppercase tracking-[0.14em]"
+                        className="btn-secondary rounded-2xl px-3 py-1 text-[10px]"
                       >
                         + Queue
                       </button>
@@ -508,13 +509,13 @@ function QueuePane({
   return (
     <section>
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="island-kicker">Queue · {queue.length}</h2>
+        <h2 className="eyebrow">Queue · {queue.length}</h2>
         <div className="flex items-center gap-2">
           {doneCount > 0 && (
             <button
               type="button"
               onClick={onClearDone}
-              className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--sea-ink-soft)] hover:text-[var(--sea-ink)]"
+              className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-[var(--text-dim)] hover:text-[var(--text)]"
             >
               Clear {doneCount} done
             </button>
@@ -523,7 +524,7 @@ function QueuePane({
             type="button"
             onClick={onRunBulk}
             disabled={bulkRunning || pendingCount === 0}
-            className="btn-primary rounded-full px-4 py-2 text-xs uppercase tracking-[0.16em] disabled:cursor-not-allowed disabled:opacity-60"
+            className="btn-primary rounded-2xl px-4 text-xs disabled:cursor-not-allowed disabled:opacity-60"
           >
             {bulkRunning ? "Ingesting…" : `Ingest ${pendingCount || "all"}`}
           </button>
@@ -531,7 +532,7 @@ function QueuePane({
       </div>
 
       {queue.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-[var(--line)] p-6 text-center text-xs text-[var(--sea-ink-soft)]">
+        <p className="rounded-2xl border border-dashed border-[var(--line)] p-6 text-center text-xs text-[var(--text-dim)]">
           Add books from search to build a batch.
         </p>
       ) : (
@@ -582,10 +583,10 @@ function QueueRow({
           }
         />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-[var(--sea-ink)]">
+          <p className="truncate text-sm font-semibold text-[var(--text)]">
             {entry.hit.title}
           </p>
-          <p className="mt-0.5 truncate text-xs text-[var(--sea-ink-soft)]">
+          <p className="mt-0.5 truncate text-xs text-[var(--text-dim)]">
             {entry.hit.authorNames.join(", ") || "Unknown author"} · hc#
             {entry.hardcoverId}
           </p>
@@ -596,7 +597,7 @@ function QueueRow({
             type="button"
             onClick={() => onRemove(entry.hardcoverId)}
             disabled={bulkRunning && entry.state.kind === "pending"}
-            className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--sea-ink-soft)] hover:text-[var(--sea-ink)] disabled:cursor-not-allowed disabled:opacity-40"
+            className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-[var(--text-dim)] hover:text-[var(--text)] disabled:cursor-not-allowed disabled:opacity-40"
             aria-label={`Remove ${entry.hit.title} from queue`}
           >
             Remove
@@ -647,13 +648,13 @@ function QueueRow({
       {entry.state.kind === "error" && (
         <p
           role="alert"
-          className="mt-3 rounded-xl border border-[color:var(--rarity-legendary)]/40 bg-[color:var(--rarity-legendary-soft)] px-3 py-2 text-xs text-[color:var(--rarity-legendary)]"
+          className="mt-3 rounded-xl border border-[color:var(--danger)]/40 bg-[var(--danger-soft)] px-3 py-2 text-xs text-[var(--danger)]"
         >
           {entry.state.message}
         </p>
       )}
       {entry.state.kind === "done" && entry.state.result.linkedToPackId && (
-        <p className="mt-2 text-[11px] uppercase tracking-[0.14em] text-[var(--sea-ink-soft)]">
+        <p className="font-mono mt-2 text-[11px] uppercase tracking-[0.12em] text-[var(--text-dim)]">
           Linked to pack
         </p>
       )}
@@ -664,7 +665,7 @@ function QueueRow({
 function StatusBadge({ state }: { state: QueueEntry["state"] }) {
   if (state.kind === "pending") {
     return (
-      <span className="rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-2.5 py-1 text-[10px] uppercase tracking-[0.14em] text-[var(--sea-ink-soft)]">
+      <span className="font-mono rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-2.5 py-1 text-[10px] uppercase tracking-[0.12em] text-[var(--text-dim)]">
         Pending
       </span>
     );
@@ -673,7 +674,7 @@ function StatusBadge({ state }: { state: QueueEntry["state"] }) {
     return (
       <span
         className={
-          "rounded-full px-2.5 py-1 text-[10px] uppercase tracking-[0.14em] " +
+          "font-mono rounded-full px-2.5 py-1 text-[10px] uppercase tracking-[0.12em]" +
           (state.result.created
             ? "border border-[color:var(--rarity-uncommon)]/40 bg-[color:var(--rarity-uncommon-soft)] text-[color:var(--rarity-uncommon)]"
             : "border border-[color:var(--rarity-rare)]/40 bg-[color:var(--rarity-rare-soft)] text-[color:var(--rarity-rare)]")
@@ -685,7 +686,7 @@ function StatusBadge({ state }: { state: QueueEntry["state"] }) {
   }
   if (state.kind === "error") {
     return (
-      <span className="rounded-full border border-[color:var(--rarity-legendary)]/40 bg-[color:var(--rarity-legendary-soft)] px-2.5 py-1 text-[10px] uppercase tracking-[0.14em] text-[color:var(--rarity-legendary)]">
+      <span className="font-mono rounded-full border border-[color:var(--danger)]/40 bg-[var(--danger-soft)] px-2.5 py-1 text-[10px] uppercase tracking-[0.12em] text-[var(--danger)]">
         Failed
       </span>
     );
@@ -713,14 +714,14 @@ function Field({
       <span
         className={
           (compact ? "mb-1" : "mb-1.5") +
-          " block text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--sea-ink-soft)]"
+          "font-mono block text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-dim)]"
         }
       >
         {label}
       </span>
       {children}
       {hint && (
-        <span className="mt-1.5 block text-[11px] text-[var(--sea-ink-soft)]">
+        <span className="mt-1.5 block text-[11px] text-[var(--text-dim)]">
           {hint}
         </span>
       )}

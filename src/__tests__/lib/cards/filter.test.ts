@@ -203,8 +203,8 @@ describe("groupCards", () => {
     // in the canonical order.
     const result = groupCards(cards, "rarity");
     expect(result.map((g) => g.label)).toEqual([
-      "Legendary",
-      "Foil",
+      "Mythic",
+      "Holo Foil",
       "Rare",
       "Uncommon",
       "Common",
@@ -214,7 +214,7 @@ describe("groupCards", () => {
       (c) => c.rarity === "common" || c.rarity === "legendary",
     );
     const trimmed = groupCards(subset, "rarity");
-    expect(trimmed.map((g) => g.label)).toEqual(["Legendary", "Common"]);
+    expect(trimmed.map((g) => g.label)).toEqual(["Mythic", "Common"]);
   });
 
   it("groups by genre with count-desc ordering and Title-Case labels", () => {

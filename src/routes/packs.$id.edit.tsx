@@ -90,7 +90,7 @@ function BuilderWorkspace({
       <main className="page-wrap py-12">
         <p
           role="alert"
-          className="rounded-xl border border-[color:var(--rarity-legendary)]/40 bg-[color:var(--rarity-legendary-soft)] px-3 py-2 text-xs text-[color:var(--rarity-legendary)]"
+          className="rounded-xl border border-[color:var(--danger)]/40 bg-[var(--danger-soft)] px-3 py-2 text-xs text-[var(--danger)]"
         >
           {loadError}
         </p>
@@ -101,7 +101,7 @@ function BuilderWorkspace({
   if (!pack) {
     return (
       <main className="page-wrap py-12">
-        <p className="text-sm text-[var(--sea-ink-soft)]">Loading…</p>
+        <p className="text-sm text-[var(--text-dim)]">Loading…</p>
       </main>
     );
   }
@@ -110,10 +110,10 @@ function BuilderWorkspace({
     <main className="page-wrap py-6 sm:py-12">
       <header className="mb-6 sm:mb-8 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="island-kicker">
+          <p className="eyebrow">
             {pack.isPublic ? "Published pack" : "Draft"}
           </p>
-          <h1 className="display-title mt-2 text-3xl font-bold text-[var(--sea-ink)] sm:text-4xl">
+          <h1 className="display mt-2 text-3xl font-bold text-[var(--text)] sm:text-4xl">
             {pack.name}
           </h1>
           {pack.isPublic && myUsername && (
@@ -125,7 +125,7 @@ function BuilderWorkspace({
                   params: { username: myUsername, slug: pack.slug },
                 })
               }
-              className="mt-1 text-xs text-[var(--lagoon)] underline"
+              className="mt-1 text-xs text-[var(--accent)] underline"
             >
               /u/{myUsername}/{pack.slug}
             </button>
@@ -227,13 +227,10 @@ function MetadataForm({
   };
 
   return (
-    <form
-      onSubmit={onSubmit}
-      className="island-shell space-y-4 rounded-3xl p-5"
-    >
-      <h2 className="island-kicker">Details</h2>
+    <form onSubmit={onSubmit} className="panel space-y-4 rounded-3xl p-5">
+      <h2 className="eyebrow">Details</h2>
       <label className="block">
-        <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--sea-ink-soft)]">
+        <span className="font-mono mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-dim)]">
           Name
         </span>
         <input
@@ -245,7 +242,7 @@ function MetadataForm({
         />
       </label>
       <label className="block">
-        <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--sea-ink-soft)]">
+        <span className="font-mono mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-dim)]">
           Description
         </span>
         <textarea
@@ -257,7 +254,7 @@ function MetadataForm({
         />
       </label>
       <label className="block">
-        <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--sea-ink-soft)]">
+        <span className="font-mono mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-dim)]">
           Cover image URL
         </span>
         <input
@@ -269,7 +266,7 @@ function MetadataForm({
         />
       </label>
       <label className="block">
-        <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--sea-ink-soft)]">
+        <span className="font-mono mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-dim)]">
           Genre tags
         </span>
         <input
@@ -279,7 +276,7 @@ function MetadataForm({
           className="input-field min-h-[40px] w-full rounded-full px-4 text-sm"
           placeholder="science-fiction, space-opera"
         />
-        <span className="mt-1.5 block text-[11px] text-[var(--sea-ink-soft)]">
+        <span className="mt-1.5 block text-[11px] text-[var(--text-dim)]">
           Up to 3, comma-separated, kebab-case.
         </span>
       </label>
@@ -287,12 +284,12 @@ function MetadataForm({
         <button
           type="submit"
           disabled={saving}
-          className="btn-primary rounded-full px-4 py-2 text-xs uppercase tracking-[0.16em] disabled:opacity-60"
+          className="btn-primary rounded-2xl px-4 text-xs disabled:opacity-60"
         >
           {saving ? "Saving…" : "Save changes"}
         </button>
         {status && (
-          <span className="text-xs text-[var(--sea-ink-soft)]">{status}</span>
+          <span className="text-xs text-[var(--text-dim)]">{status}</span>
         )}
       </div>
     </form>
@@ -342,10 +339,10 @@ function CurrentBooksPanel({
   };
 
   return (
-    <section className="island-shell rounded-3xl p-5">
-      <h2 className="island-kicker mb-3">Books · {pack.books.length}</h2>
+    <section className="panel rounded-3xl p-5">
+      <h2 className="eyebrow mb-3">Books · {pack.books.length}</h2>
       {pack.books.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-[var(--line)] p-6 text-center text-xs text-[var(--sea-ink-soft)]">
+        <p className="rounded-2xl border border-dashed border-[var(--line)] p-6 text-center text-xs text-[var(--text-dim)]">
           No books yet. Search above to add some.
         </p>
       ) : (
@@ -366,11 +363,11 @@ function CurrentBooksPanel({
               <div className="min-w-0 flex-1">
                 <p
                   title={b.title}
-                  className="line-clamp-1 text-sm font-semibold text-[var(--sea-ink)] [overflow-wrap:anywhere]"
+                  className="line-clamp-1 text-sm font-semibold text-[var(--text)] [overflow-wrap:anywhere]"
                 >
                   {b.title}
                 </p>
-                <p className="truncate text-xs text-[var(--sea-ink-soft)]">
+                <p className="truncate text-xs text-[var(--text-dim)]">
                   {formatAuthors(b.authors)} · {b.rarity}
                 </p>
               </div>
@@ -378,7 +375,7 @@ function CurrentBooksPanel({
                 <button
                   type="button"
                   onClick={() => void onRemove(b.id)}
-                  className="shrink-0 rounded-full border border-[var(--line)] px-2.5 py-1 text-[10px] uppercase tracking-[0.08em] text-[var(--sea-ink-soft)] hover:text-[var(--sea-ink)]"
+                  className="shrink-0 rounded-full border border-[var(--line)] px-2.5 py-1 text-[10px] uppercase tracking-[0.08em] text-[var(--text-dim)] hover:text-[var(--text)]"
                 >
                   Remove
                 </button>
@@ -411,8 +408,8 @@ function CompositionPanel({ pack }: { pack: MyPackDetail }) {
   );
 
   return (
-    <section className="island-shell rounded-3xl p-5">
-      <h2 className="island-kicker mb-3">Composition</h2>
+    <section className="panel rounded-3xl p-5">
+      <h2 className="eyebrow mb-3">Composition</h2>
       <ul className="space-y-2 text-xs">
         <Meter
           label="Total books"
@@ -432,7 +429,7 @@ function CompositionPanel({ pack }: { pack: MyPackDetail }) {
       </ul>
       <p
         className={`mt-3 text-[11px] ${
-          check.ok ? "text-[var(--palm)]" : "text-[var(--sea-ink-soft)]"
+          check.ok ? "text-[var(--violet)]" : "text-[var(--text-dim)]"
         }`}
       >
         {check.ok
@@ -457,16 +454,16 @@ function Meter({
   return (
     <li>
       <div className="flex items-center justify-between">
-        <span className="text-[var(--sea-ink)]">{label}</span>
+        <span className="text-[var(--text)]">{label}</span>
         <span
-          className={met ? "text-[var(--palm)]" : "text-[var(--sea-ink-soft)]"}
+          className={met ? "text-[var(--violet)]" : "text-[var(--text-dim)]"}
         >
           {have}/{need}
         </span>
       </div>
       <div className="mt-1 h-1.5 w-full rounded-full bg-[var(--surface-muted)]">
         <div
-          className={`h-full rounded-full ${met ? "bg-[var(--palm)]" : "bg-[var(--lagoon)]"}`}
+          className={`h-full rounded-full ${met ? "bg-[var(--violet)]" : "bg-[var(--accent)]"}`}
           style={{ width: `${pct}%` }}
         />
       </div>
@@ -501,8 +498,8 @@ function UnlockPanel() {
 
   if (!state) return null;
   return (
-    <section className="island-shell rounded-3xl p-5">
-      <h2 className="island-kicker mb-3">Publish unlock</h2>
+    <section className="panel rounded-3xl p-5">
+      <h2 className="eyebrow mb-3">Publish unlock</h2>
       <ul className="space-y-2 text-xs">
         <Meter
           label="Books you've finished"
@@ -510,7 +507,7 @@ function UnlockPanel() {
           need={state.need}
         />
       </ul>
-      <p className="mt-3 text-[11px] text-[var(--sea-ink-soft)]">
+      <p className="mt-3 text-[11px] text-[var(--text-dim)]">
         Mark books as read in your Library to raise this.
       </p>
     </section>
@@ -608,7 +605,7 @@ function PublishControls({
             type="button"
             onClick={() => void onDiscard()}
             disabled={busy}
-            className="rounded-full border border-[color:var(--rarity-legendary)]/40 px-4 py-2 text-xs uppercase tracking-[0.16em] text-[color:var(--rarity-legendary)] hover:bg-[color:var(--rarity-legendary-soft)] disabled:opacity-60"
+            className="font-mono rounded-full border border-[color:var(--danger)]/40 px-4 py-2 text-xs uppercase tracking-[0.12em] text-[var(--danger)] hover:bg-[var(--danger-soft)] disabled:opacity-60"
           >
             Discard
           </button>
@@ -618,7 +615,7 @@ function PublishControls({
             type="button"
             onClick={() => void onUnpublish()}
             disabled={busy}
-            className="rounded-full border border-[var(--line)] px-4 py-2 text-xs uppercase tracking-[0.16em] text-[var(--sea-ink)] hover:bg-[var(--surface-muted)] disabled:opacity-60"
+            className="font-mono rounded-full border border-[var(--line)] px-4 py-2 text-xs uppercase tracking-[0.12em] text-[var(--text)] hover:bg-[var(--surface-muted)] disabled:opacity-60"
           >
             {busy ? "Working…" : "Unpublish"}
           </button>
@@ -627,14 +624,14 @@ function PublishControls({
             type="button"
             onClick={() => void onPublish()}
             disabled={busy}
-            className="btn-primary rounded-full px-4 py-2 text-xs uppercase tracking-[0.16em] disabled:opacity-60"
+            className="btn-primary rounded-2xl px-4 text-xs disabled:opacity-60"
           >
             {busy ? "Publishing…" : "Publish"}
           </button>
         )}
       </div>
       {error && (
-        <p className="max-w-xs text-right text-[11px] text-[color:var(--rarity-legendary)]">
+        <p className="max-w-xs text-right text-[11px] text-[var(--danger)]">
           {error}
         </p>
       )}

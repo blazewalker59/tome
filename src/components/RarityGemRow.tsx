@@ -71,7 +71,7 @@ export function RarityGemRow(props: RarityGemRowProps) {
   const containerRef = useRef<HTMLUListElement>(null);
   // One button ref per rarity so the portaled popover can measure the
   // anchor and position itself in viewport coordinates. This is the
-  // workaround for `.island-shell`'s `backdrop-filter` creating a
+  // workaround for `.panel`'s `backdrop-filter` creating a
   // stacking context that traps absolutely-positioned children behind
   // subsequent sibling cards — rendering the popover through a portal
   // to document.body sidesteps the trap entirely.
@@ -152,7 +152,7 @@ export function RarityGemRow(props: RarityGemRowProps) {
               aria-expanded={open}
               aria-haspopup="dialog"
               aria-label={ariaLabel(style.label, props.mode, value, total)}
-              className="flex flex-col items-center gap-1 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--lagoon)]"
+              className="flex flex-col items-center gap-1 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
             >
               <GemBadge
                 rarity={r}
@@ -297,8 +297,8 @@ function GemLabel({
 }) {
   if (mode === "progress" && total !== null) {
     return (
-      <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--sea-ink-soft)] tabular-nums">
-        <span className={hasAny ? "text-[var(--sea-ink)]" : undefined}>
+      <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--text-dim)] tabular-nums">
+        <span className={hasAny ? "text-[var(--text)]" : undefined}>
           {value}
         </span>
         <span aria-hidden>/</span>
@@ -307,10 +307,8 @@ function GemLabel({
     );
   }
   return (
-    <span className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--sea-ink-soft)] tabular-nums">
-      <span className={hasAny ? "text-[var(--sea-ink)]" : undefined}>
-        {value}
-      </span>
+    <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--text-dim)] tabular-nums">
+      <span className={hasAny ? "text-[var(--text)]" : undefined}>{value}</span>
       <span className="sr-only"> {RARITY_STYLES[rarity].label}</span>
     </span>
   );
@@ -351,7 +349,7 @@ function popoverBody(props: RarityGemRowProps, r: Rarity): React.ReactNode {
 
 /**
  * Anchored popover for a single rarity. Rendered through a portal to
- * `document.body` so the `backdrop-filter` on parent `.island-shell`
+ * `document.body` so the `backdrop-filter` on parent `.panel`
  * cards (which creates a stacking context) doesn't trap the popover
  * behind subsequent sibling cards. Position is computed from the
  * anchor button's bounding rect at mount, in viewport coordinates,
@@ -432,7 +430,7 @@ function RarityPopover({
       role="dialog"
       aria-label={`${label} rarity details`}
       data-rarity-popover
-      className="fixed z-50 w-[14rem] rounded-xl border border-[var(--line)] bg-[var(--foam)] p-3 text-left shadow-lg"
+      className="fixed z-50 w-[14rem] rounded-xl border border-[var(--line)] bg-[var(--panel)] p-3 text-left shadow-lg"
       style={{ top: pos.top, left: pos.left }}
     >
       {/* Arrow / notch pointing at the gem. Pure CSS triangle built
@@ -440,7 +438,7 @@ function RarityPopover({
           matches the popover's border + background. */}
       <span
         aria-hidden
-        className="absolute -top-1.5 h-3 w-3 rotate-45 border-l border-t border-[var(--line)] bg-[var(--foam)]"
+        className="absolute -top-1.5 h-3 w-3 rotate-45 border-l border-t border-[var(--line)] bg-[var(--panel)]"
         style={{ left: pos.arrowLeft - 6 }}
       />
       <div className="flex items-center gap-2">
@@ -452,12 +450,12 @@ function RarityPopover({
           fill={`var(--rarity-${rarity})`}
           fillOpacity={0.25}
         />
-        <p className="text-sm font-bold text-[var(--sea-ink)]">{label}</p>
-        <p className="ml-auto text-[11px] font-semibold text-[var(--sea-ink-soft)]">
+        <p className="text-sm font-bold text-[var(--text)]">{label}</p>
+        <p className="ml-auto text-[11px] font-semibold text-[var(--text-dim)]">
           {body}
         </p>
       </div>
-      <p className="mt-2 text-xs leading-relaxed text-[var(--sea-ink-soft)]">
+      <p className="mt-2 text-xs leading-relaxed text-[var(--text-dim)]">
         {blurb}
       </p>
     </div>,

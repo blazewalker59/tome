@@ -43,7 +43,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 
 import { packBooks, packRips, packs } from "../src/db/schema";
-import { db } from "./_db";
+import { closeDb, db } from "./_db";
 
 const BOOKER_SLUG = "booker-shortlist-2024";
 
@@ -88,4 +88,6 @@ try {
 } catch (err) {
   console.error("[delete-booker-pack] ✗ failed:", err);
   process.exitCode = 1;
+} finally {
+  await closeDb();
 }

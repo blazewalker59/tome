@@ -141,7 +141,7 @@ function PackWorkspace({ slug }: { slug: string }) {
   if (!pack && !error) {
     return (
       <main className="page-wrap py-12">
-        <p className="text-xs text-[var(--sea-ink-soft)]">Loading…</p>
+        <p className="text-xs text-[var(--text-dim)]">Loading…</p>
       </main>
     );
   }
@@ -151,7 +151,7 @@ function PackWorkspace({ slug }: { slug: string }) {
       <main className="page-wrap py-12">
         <p
           role="alert"
-          className="rounded-xl border border-[color:var(--rarity-legendary)]/40 bg-[color:var(--rarity-legendary-soft)] px-3 py-2 text-xs text-[color:var(--rarity-legendary)]"
+          className="rounded-xl border border-[color:var(--danger)]/40 bg-[var(--danger-soft)] px-3 py-2 text-xs text-[var(--danger)]"
         >
           {error}
         </p>
@@ -169,20 +169,20 @@ function PackWorkspace({ slug }: { slug: string }) {
   return (
     <main className="page-wrap py-6 sm:py-12">
       <header className="mb-6 sm:mb-8">
-        <p className="island-kicker">
-          <Link to="/admin" className="hover:text-[var(--sea-ink)]">
+        <p className="eyebrow">
+          <Link to="/admin" className="hover:text-[var(--text)]">
             Admin
           </Link>{" "}
           ·{" "}
-          <Link to="/admin/packs" className="hover:text-[var(--sea-ink)]">
+          <Link to="/admin/packs" className="hover:text-[var(--text)]">
             packs
           </Link>{" "}
           · {pack.slug}
         </p>
-        <h1 className="display-title mt-2 text-3xl font-bold text-[var(--sea-ink)] sm:text-4xl">
+        <h1 className="display mt-2 text-3xl font-bold text-[var(--text)] sm:text-4xl">
           {pack.name}
         </h1>
-        <p className="mt-2 text-[11px] uppercase tracking-[0.14em] text-[var(--sea-ink-soft)]">
+        <p className="font-mono mt-2 text-[11px] uppercase tracking-[0.12em] text-[var(--text-dim)]">
           {pack.creatorId === null ? "editorial" : "user"} · {pack.books.length}{" "}
           books
           {pack.genreTags.length > 0 && <> · {pack.genreTags.join(", ")}</>}
@@ -367,10 +367,10 @@ function PackDetailsForm({
 
   return (
     <section>
-      <h2 className="island-kicker mb-3">Pack details</h2>
+      <h2 className="eyebrow mb-3">Pack details</h2>
       <form
         onSubmit={onSubmit}
-        className="island-shell grid gap-4 rounded-3xl p-5 lg:grid-cols-2"
+        className="panel grid gap-4 rounded-3xl p-5 lg:grid-cols-2"
       >
         <Field
           label="Slug"
@@ -428,19 +428,19 @@ function PackDetailsForm({
           <button
             type="submit"
             disabled={submitting || !dirty || !name.trim()}
-            className="btn-primary rounded-full px-4 py-2 text-xs uppercase tracking-[0.16em] disabled:cursor-not-allowed disabled:opacity-60"
+            className="btn-primary rounded-2xl px-4 text-xs disabled:cursor-not-allowed disabled:opacity-60"
           >
             {submitting ? "Saving…" : "Save changes"}
           </button>
           {success && (
-            <span className="rounded-full border border-[color:var(--rarity-rare)]/40 bg-[color:var(--rarity-rare-soft)] px-3 py-1 text-[10px] uppercase tracking-[0.14em] text-[color:var(--rarity-rare)]">
+            <span className="font-mono rounded-full border border-[color:var(--rarity-rare)]/40 bg-[color:var(--rarity-rare-soft)] px-3 py-1 text-[10px] uppercase tracking-[0.12em] text-[color:var(--rarity-rare)]">
               Saved
             </span>
           )}
           {error && (
             <span
               role="alert"
-              className="rounded-xl border border-[color:var(--rarity-legendary)]/40 bg-[color:var(--rarity-legendary-soft)] px-3 py-1 text-[10px] text-[color:var(--rarity-legendary)]"
+              className="rounded-xl border border-[color:var(--danger)]/40 bg-[var(--danger-soft)] px-3 py-1 text-[10px] text-[var(--danger)]"
             >
               {error}
             </span>
@@ -472,15 +472,15 @@ function MembersColumn({
     // by the section's intrinsic min and the panel busts out on
     // mobile. Mirror of the same guard on BookSearchPanel.
     <section className="min-w-0">
-      <h2 className="island-kicker mb-3">Current members · {books.length}</h2>
+      <h2 className="eyebrow mb-3">Current members · {books.length}</h2>
       {/* Rarity edits write to the global `books` row, not a per-pack
           override — surface that explicitly so editors don't think
           they're scoping the change to this pack only. */}
-      <p className="mb-3 rounded-2xl border border-[color:var(--rarity-foil)]/40 bg-[color:var(--rarity-foil-soft)] px-3 py-2 text-[10px] uppercase tracking-[0.14em] text-[color:var(--rarity-foil)]">
+      <p className="font-mono mb-3 rounded-2xl border border-[color:var(--rarity-foil)]/40 bg-[color:var(--rarity-foil-soft)] px-3 py-2 text-[10px] uppercase tracking-[0.12em] text-[color:var(--rarity-foil)]">
         Rarity changes apply globally to the book in every pack.
       </p>
       {books.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-[var(--line)] p-6 text-center text-xs text-[var(--sea-ink-soft)]">
+        <p className="rounded-2xl border border-dashed border-[var(--line)] p-6 text-center text-xs text-[var(--text-dim)]">
           No books yet. Add from the right.
         </p>
       ) : (
@@ -508,14 +508,14 @@ function MembersColumn({
               <div className="min-w-0 flex-1">
                 <p
                   title={book.title}
-                  className="line-clamp-2 text-sm font-semibold text-[var(--sea-ink)] [overflow-wrap:anywhere]"
+                  className="line-clamp-2 text-sm font-semibold text-[var(--text)] [overflow-wrap:anywhere]"
                 >
                   {book.title}
                 </p>
-                <p className="mt-0.5 truncate text-xs text-[var(--sea-ink-soft)]">
+                <p className="mt-0.5 truncate text-xs text-[var(--text-dim)]">
                   {book.authors.join(", ") || "Unknown"} · {book.genre}
                 </p>
-                <label className="mt-2 flex items-center gap-2 text-[10px] uppercase tracking-[0.14em] text-[var(--sea-ink-soft)]">
+                <label className="font-mono mt-2 flex items-center gap-2 text-[10px] uppercase tracking-[0.12em] text-[var(--text-dim)]">
                   Rarity
                   <select
                     value={book.rarity}
@@ -536,7 +536,7 @@ function MembersColumn({
               <button
                 type="button"
                 onClick={() => onRemove(book.id)}
-                className="shrink-0 self-start text-xs font-semibold uppercase tracking-[0.14em] text-[var(--sea-ink-soft)] hover:text-[color:var(--rarity-legendary)]"
+                className="font-mono shrink-0 self-start text-xs font-semibold uppercase tracking-[0.12em] text-[var(--text-dim)] hover:text-[var(--danger)]"
                 aria-label={`Remove ${book.title} from pack`}
               >
                 Remove
@@ -572,15 +572,13 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--sea-ink-soft)]">
+      <span className="font-mono mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-dim)]">
         {label}
-        {required && (
-          <span className="ml-1 text-[color:var(--rarity-legendary)]">*</span>
-        )}
+        {required && <span className="ml-1 text-[var(--danger)]">*</span>}
       </span>
       {children}
       {hint && (
-        <span className="mt-1.5 block text-[11px] text-[var(--sea-ink-soft)]">
+        <span className="mt-1.5 block text-[11px] text-[var(--text-dim)]">
           {hint}
         </span>
       )}

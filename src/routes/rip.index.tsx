@@ -1,13 +1,13 @@
 import { useMemo, useState } from "react";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { motion } from "motion/react";
-import { Sparkles } from "lucide-react";
 import type { PanInfo } from "motion/react";
 import type { PackSummary } from "@/server/collection";
 import type { PublicPackSummary } from "@/server/user-packs";
 import { getRipPacksFn, getShardBalanceFn } from "@/server/collection";
 import { listPublicPacksFn } from "@/server/user-packs";
-import { packBoxShadow, packGradient } from "@/lib/packs/gradient";
+import { Booster, boosterTitle } from "@/components/Booster";
+import { packGradient } from "@/lib/packs/gradient";
 
 /**
  * /rip — rip hub.
@@ -141,25 +141,18 @@ function RipPickerPage() {
       <div className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain">
         <div className="page-wrap space-y-8 px-4 pb-10 pt-6 sm:space-y-10 sm:pt-10">
           <header className="text-center">
-            {/* Single h1 — dropped the "Rip a pack" kicker because it just
-            restated what the h1 already says. "Choose your pack" is
-            the action, that's all the framing the page needs. */}
-            <h1 className="display-title text-xl font-bold text-[var(--sea-ink)] sm:text-2xl">
-              Choose your pack
+            <p className="eyebrow">Series 1 · Boosters</p>
+            <h1 className="display mt-2 text-3xl font-black text-[var(--text)] sm:text-5xl">
+              Pick a booster.
             </h1>
             {shards !== null && (
-              // "Balance" reads as a spendable currency amount without
-              // needing a verb. Icon matches the profile dropdown +
-              // /rip/$slug header so the glyph consistently means shards.
-              <p className="mt-1 inline-flex items-center justify-center gap-1.5 text-[11px] uppercase tracking-[0.16em] text-[var(--sea-ink-soft)]">
+              <p className="mt-3 inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--panel)] px-3 py-1 font-mono text-xs text-[var(--text-dim)]">
                 Balance
-                <span className="inline-flex items-center gap-1 tabular-nums text-[var(--sea-ink)]">
+                <span className="tabular-nums text-[var(--text)]">
                   {shards}
-                  <Sparkles
-                    aria-hidden
-                    className="h-3.5 w-3.5 text-[var(--lagoon)]"
-                  />
                 </span>
+                <span className="gem gem-foil" aria-hidden />
+                <span className="sr-only">shards</span>
               </p>
             )}
           </header>
@@ -185,28 +178,28 @@ function RipPickerPage() {
               renderMetadata={(slot) =>
                 slot.kind === "pack" ? (
                   <>
-                    <h3 className="text-base font-semibold text-[var(--sea-ink)]">
+                    <h3 className="display text-xl font-bold text-[var(--text)]">
                       {slot.pack.name}
                     </h3>
                     {slot.pack.description && (
-                      <p className="mt-1 text-xs text-[var(--sea-ink-soft)]">
+                      <p className="mx-auto mt-2 max-w-xl text-sm text-[var(--text-dim)]">
                         {slot.pack.description}
                       </p>
                     )}
-                    <p className="mt-2 text-[10px] uppercase tracking-[0.18em] text-[var(--sea-ink-soft)]">
-                      {slot.pack.bookCount} books sealed
+                    <p className="mt-2 font-mono text-xs text-[var(--text-dim)]">
+                      {slot.pack.bookCount} cards in the pool · 5 per pack
                     </p>
                     <Link
                       to="/rip/$slug"
                       params={{ slug: slot.pack.slug }}
-                      className="btn-primary mt-3 inline-flex w-full max-w-[320px] items-center justify-center rounded-full px-6 py-3 text-sm uppercase tracking-[0.16em] sm:w-auto"
+                      className="btn-primary mt-4 inline-flex w-full max-w-[320px] rounded-2xl px-8 text-sm sm:w-auto"
                     >
-                      Open pack
+                      Open this booster
                     </Link>
                   </>
                 ) : (
-                  <p className="text-xs uppercase tracking-[0.18em] text-[var(--sea-ink-soft)]">
-                    More packs coming soon
+                  <p className="font-mono text-xs uppercase tracking-[0.12em] text-[var(--text-dim)]">
+                    More boosters coming soon
                   </p>
                 )
               }
@@ -255,7 +248,7 @@ function RipPickerPage() {
                   // tiles so the section reads as "nothing yet, but
                   // here's how to fill it".
                   return (
-                    <p className="text-xs uppercase tracking-[0.18em] text-[var(--sea-ink-soft)]">
+                    <p className="font-mono text-xs uppercase tracking-[0.12em] text-[var(--text-dim)]">
                       Be the first to share a pack
                     </p>
                   );
@@ -268,27 +261,27 @@ function RipPickerPage() {
                 if (!("creator" in pack)) return null;
                 return (
                   <>
-                    <h3 className="text-base font-semibold text-[var(--sea-ink)]">
+                    <h3 className="display text-lg font-bold text-[var(--text)]">
                       {pack.name}
                     </h3>
-                    <p className="mt-1 text-xs text-[var(--sea-ink-soft)]">
+                    <p className="mt-1 text-xs text-[var(--text-dim)]">
                       by{" "}
                       <Link
                         to="/u/$username"
                         params={{ username: pack.creator.username }}
-                        className="font-medium text-[var(--sea-ink)] underline decoration-dotted underline-offset-2"
+                        className="font-medium text-[var(--text)] underline decoration-dotted underline-offset-2"
                       >
                         @{pack.creator.username}
                       </Link>
                       {pack.ripsThisWeek > 0 && (
-                        <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-[color-mix(in_oklab,var(--lagoon)_18%,transparent)] px-2 py-[1px] text-[10px] uppercase tracking-[0.14em] text-[var(--sea-ink)]">
-                          🔥 {pack.ripsThisWeek} rip
+                        <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-[var(--accent)] px-2 py-[1px] font-mono text-[11px] font-semibold text-[var(--on-accent)]">
+                          {pack.ripsThisWeek} rip
                           {pack.ripsThisWeek === 1 ? "" : "s"} this week
                         </span>
                       )}
                     </p>
-                    <p className="mt-2 text-[10px] uppercase tracking-[0.18em] text-[var(--sea-ink-soft)]">
-                      {pack.bookCount} books sealed
+                    <p className="mt-2 font-mono text-xs text-[var(--text-dim)]">
+                      {pack.bookCount} cards in the pool
                     </p>
                     <Link
                       to="/u/$username/$slug"
@@ -296,23 +289,23 @@ function RipPickerPage() {
                         username: pack.creator.username,
                         slug: pack.slug,
                       }}
-                      className="btn-primary mt-3 inline-flex w-full max-w-[320px] items-center justify-center rounded-full px-6 py-3 text-sm uppercase tracking-[0.16em] sm:w-auto"
+                      className="btn-primary mt-4 inline-flex w-full max-w-[320px] rounded-2xl px-8 text-sm sm:w-auto"
                     >
-                      Open pack
+                      Open this booster
                     </Link>
                   </>
                 );
               }}
             />
 
-            <p className="mt-4 text-center text-xs text-[var(--sea-ink-soft)]">
+            <p className="mt-4 text-center text-xs text-[var(--text-dim)]">
               {communityPacks.length === 0
                 ? "User-built packs will land here as creators publish them."
                 : "More on the way."}{" "}
               Want to make one?{" "}
               <Link
                 to="/packs/new"
-                className="font-medium text-[var(--sea-ink)] underline decoration-dotted underline-offset-2"
+                className="font-medium text-[var(--text)] underline decoration-dotted underline-offset-2"
               >
                 Start building
               </Link>
@@ -345,10 +338,10 @@ function SectionHeading({
 }) {
   return (
     <div className="mb-3 px-1 text-center sm:text-left">
-      {kicker && <p className="island-kicker">{kicker}</p>}
+      {kicker && <p className="eyebrow">{kicker}</p>}
       <h2
         id={id}
-        className="mt-1 display-title text-lg font-bold text-[var(--sea-ink)] sm:text-xl"
+        className="display mt-2 text-xl font-bold text-[var(--text)] sm:text-2xl"
       >
         {children}
       </h2>
@@ -479,8 +472,8 @@ function PackCarousel({
               onClick={() => setActiveIndex(idx)}
               className={`h-1.5 rounded-full transition-all ${
                 idx === activeIndex
-                  ? "w-6 bg-[var(--sea-ink)]"
-                  : "w-1.5 bg-[var(--sea-ink-soft)]/50"
+                  ? "w-6 bg-[var(--accent)]"
+                  : "w-1.5 bg-[var(--text-faint)]"
               }`}
             />
           ))}
@@ -565,7 +558,7 @@ function PackCarouselItem({
         // was the "click does nothing" bug. Width is parent-supplied
         // so editorial and community can scale tiles independently.
         width: tileWidth,
-        aspectRatio: "2 / 3",
+        aspectRatio: "5 / 8.2",
         pointerEvents: interactive ? "auto" : "none",
       }}
     >
@@ -574,7 +567,7 @@ function PackCarouselItem({
         onClick={onClick}
         aria-hidden={!interactive}
         tabIndex={interactive ? 0 : -1}
-        className="block h-full w-full outline-none focus-visible:ring-2 focus-visible:ring-[var(--lagoon)] rounded-2xl"
+        className="block h-full w-full rounded-2xl"
       >
         {/* Inner wrapper carries the idle wobble loop. Only the active
             pack animates — off-center packs stay still so the stage
@@ -610,18 +603,10 @@ function PackCarouselItem({
 }
 
 /**
- * Miniature sealed-pack preview. Visually mirrors the full-size pack
- * used on /rip/$slug's idle state so the handoff feels seamless —
- * same lagoon→palm gradient, same sparkle overlay, same typography.
- * When `active`, a diagonal shimmer sweeps across the surface on a
- * slow loop with a long pause between passes, making the centered
- * pack feel alive without dominating the stage.
- * No tear interaction here; tapping just selects/navigates.
- *
- * Accepts both editorial (`PackSummary`) and community
- * (`PublicPackSummary`) shapes via a structural prop type — the
- * preview only needs the fields they share, so widening here keeps
- * the carousel generic without a runtime branch.
+ * Sealed booster preview. Accepts both editorial (`PackSummary`) and
+ * community (`PublicPackSummary`) shapes via the fields they share. The
+ * centered booster is `live` (animated foil, pointer tilt); neighbours stay
+ * still so the stage reads as "this is the one".
  */
 function PackPreview({
   pack,
@@ -629,114 +614,54 @@ function PackPreview({
 }: {
   pack: Pick<
     PackSummary,
-    "slug" | "name" | "bookCount" | "coverImageUrl" | "genreTags"
-  >;
+    | "slug"
+    | "name"
+    | "bookCount"
+    | "coverImageUrl"
+    | "genreTags"
+    | "previewCovers"
+  > & { creator?: { username: string } };
   active: boolean;
 }) {
-  const gradient = packGradient(pack.slug, pack.genreTags);
-  // Cover art, when present, owns the seal — we skip the gradient,
-  // sparkle field, and shimmer sweep so the photograph reads as the
-  // intended hero image. Packs without art still get the full
-  // genre-coded treatment as before.
-  const hasCover = Boolean(pack.coverImageUrl);
   return (
-    <div
-      className="relative h-full w-full overflow-hidden rounded-2xl shadow-2xl"
-      style={{
-        background: hasCover ? undefined : gradient.background,
-        // Keep the genre-tinted halo even with cover art so the seal
-        // still feels lit by its palette on the carousel stage.
-        boxShadow: packBoxShadow(gradient),
-      }}
-    >
-      {hasCover ? (
-        <img
-          src={pack.coverImageUrl ?? undefined}
-          alt=""
-          className="absolute inset-0 h-full w-full object-cover"
-          referrerPolicy="no-referrer"
-        />
-      ) : (
-        <div className="absolute inset-0 opacity-20 [background-image:radial-gradient(circle_at_30%_20%,white,transparent_45%),radial-gradient(circle_at_70%_80%,white,transparent_45%)]" />
-      )}
-
-      {/* Shimmer sweep. A narrow diagonal highlight band travels
-          from the top-left edge to the bottom-right, offscreen-to-
-          offscreen, then pauses for most of the loop. Renders only
-          when `active` so dormant carousel neighbours stay calm; the
-          parent rounded-2xl + overflow-hidden clips it to the pack
-          silhouette. Tuned to read as light grazing a real foil
-          surface — narrow band, low peak opacity, soft falloff,
-          and `soft-light` blending so it tints the underlying
-          gradient instead of painting a white stripe on top.
-          Skipped on cover-art packs because the shimmer is part of
-          the genre-foil treatment; cover packs are art, not foil. */}
-      {active && !hasCover && (
-        <motion.div
+    <div className="relative h-full w-full">
+      {active && (
+        <div
           aria-hidden
-          className="pointer-events-none absolute inset-0"
+          className="pointer-events-none absolute -inset-[18%] -z-10 rounded-full blur-2xl"
           style={{
-            // Wider band (~24% of the sweep's travel) with long,
-            // feathered tails. Peak alpha kept low (0.18) so the
-            // highlight suggests sheen rather than spotlight.
-            background:
-              "linear-gradient(115deg, transparent 38%, rgba(255,255,255,0.06) 44%, rgba(255,255,255,0.18) 50%, rgba(255,255,255,0.06) 56%, transparent 62%)",
-            mixBlendMode: "soft-light",
-          }}
-          initial={{ x: "-120%" }}
-          animate={{ x: ["-120%", "120%"] }}
-          transition={{
-            // 3.3s sweep, 5.7s rest, 9s total cycle. Long enough that
-            // the shimmer feels deliberate — a slow gleam catching
-            // the foil rather than a flickering strobe.
-            duration: 9,
-            times: [0, 0.37],
-            ease: "easeInOut",
-            repeat: Infinity,
-            repeatDelay: 0,
+            background: `radial-gradient(closest-side, ${packGradient(pack.slug, pack.genreTags).glowColor}, transparent)`,
           }}
         />
       )}
-
-      {/* Bottom-up scrim under the title — only shown when the pack
-          has cover art, since the foil-on-gradient case is already
-          high-contrast. Keeps the title legible against any photo
-          without darkening the whole image. */}
-      {hasCover && (
-        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgba(0,0,0,0.65)_0%,rgba(0,0,0,0.25)_45%,transparent_70%)]" />
-      )}
-
-      <div className="relative flex h-full flex-col items-center justify-end p-5 text-center text-[var(--on-accent)]">
-        <div>
-          <h3 className="display-title text-lg font-bold leading-tight">
-            {pack.name}
-          </h3>
-          <p className="mt-1 text-[10px] uppercase tracking-[0.18em] text-[var(--on-accent)]/70">
-            {pack.bookCount} books · sealed
-          </p>
-        </div>
-      </div>
+      <Booster
+        name={boosterTitle(pack.name)}
+        slug={pack.slug}
+        genreTags={pack.genreTags}
+        covers={pack.previewCovers}
+        coverImageUrl={pack.coverImageUrl}
+        series={
+          pack.creator
+            ? `Community · @${pack.creator.username}`
+            : "Tome · Series 1"
+        }
+        meta={`${pack.bookCount} card pool`}
+        price="5 cards"
+        live={active}
+        className="h-full w-full"
+      />
     </div>
   );
 }
 
 /**
- * Placeholder slot. Dashed border + muted palette signals "something
- * will be here" without promising anything specific. Fills the
- * carousel to MIN_SLOTS so the peek-in framing still reads with a
- * single real pack.
+ * Placeholder slot — fills the carousel to MIN_SLOTS so the peek-in
+ * framing still reads with a single real pack.
  */
 function PackPlaceholder() {
   return (
-    <div
-      className="flex h-full w-full items-center justify-center rounded-2xl border-2 border-dashed text-center text-[var(--sea-ink-soft)]"
-      style={{
-        borderColor:
-          "color-mix(in oklab, var(--sea-ink-soft) 60%, transparent)",
-        background: "color-mix(in oklab, var(--surface) 40%, transparent)",
-      }}
-    >
-      <p className="px-4 text-[10px] uppercase tracking-[0.18em]">
+    <div className="flex h-full w-full items-center justify-center rounded-2xl border-2 border-dashed border-[var(--line-strong)] bg-[var(--surface-muted)] text-center text-[var(--text-faint)]">
+      <p className="px-4 font-mono text-[11px] uppercase tracking-[0.12em]">
         Coming soon
       </p>
     </div>

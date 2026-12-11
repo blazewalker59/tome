@@ -1,6 +1,7 @@
 {
   "short_name": "Tome",
-  "name": "Tome — Read. Collect. Share.",
+  "name": "Tome — a trading-card game for readers",
+  "description": "Read books to earn shards, rip booster packs, chase holo foils and Mythics, and build decks to share.",
   "icons": [
     {
       "src": "favicon.svg",
@@ -10,22 +11,30 @@
     },
     {
       "src": "favicon.ico",
-      "sizes": "64x64 32x32 24x24 16x16",
+      "sizes": "48x48 32x32 16x16",
       "type": "image/x-icon"
     },
     {
       "src": "logo192.png",
       "type": "image/png",
-      "sizes": "192x192"
+      "sizes": "192x192",
+      "purpose": "any"
     },
     {
       "src": "logo512.png",
       "type": "image/png",
-      "sizes": "512x512"
+      "sizes": "512x512",
+      "purpose": "any"
+    },
+    {
+      "src": "maskable512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "maskable"
     }
   ],
-  "start_url": ".",
+  "start_url": "/",
   "display": "standalone",
-  "theme_color": "#3d7a4f",
-  "background_color": "#f8f2e2"
+  "theme_color": "#0a0a12",
+  "background_color": "#0a0a12"
 }

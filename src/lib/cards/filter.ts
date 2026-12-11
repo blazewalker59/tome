@@ -6,6 +6,7 @@
  * queries).
  */
 
+import { RARITY_STYLES } from "./style";
 import type { CardData, Genre, Rarity } from "./types";
 
 export type SortMode = "title" | "author" | "rarity" | "newest";
@@ -181,7 +182,8 @@ export function groupCards(
       .sort((a, b) => RARITY_ORDER[a] - RARITY_ORDER[b])
       .map((r) => ({
         key: `rarity:${r}`,
-        label: r.charAt(0).toUpperCase() + r.slice(1),
+        // Presentation names (Mythic, Holo Foil…); keys keep the stored value.
+        label: RARITY_STYLES[r].label,
         cards: buckets.get(r)!,
       }))
       .filter((g) => g.cards.length > 0);

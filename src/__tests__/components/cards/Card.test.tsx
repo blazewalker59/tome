@@ -1,7 +1,12 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import userEvent from "@testing-library/user-event";
-import { renderWithProviders, screen } from "@test/utils";
+import {
+  renderWithProviders,
+  renderWithRouter,
+  screen,
+  within,
+} from "@test/utils";
 import type { CardData } from "@/lib/cards/types";
 import { Card } from "@/components/cards/Card";
 
@@ -10,7 +15,8 @@ const sampleCard: CardData = {
   title: "Piranesi",
   authors: ["Susanna Clarke"],
   coverUrl: "https://example.test/cover.jpg",
-  description: "A man wanders an infinite house of statues and tides.",
+  description:
+    "A man wanders an infinite house of statues and tides. He keeps a journal.",
   pageCount: 272,
   publishedYear: 2020,
   genre: "fantasy",
@@ -19,46 +25,56 @@ const sampleCard: CardData = {
 };
 
 describe("<Card>", () => {
-  it("renders title, authors, and the rarity label exactly once, on the back face", () => {
-    renderWithProviders(<Card card={sampleCard} />);
-    // The front face is a full-bleed cover with no text, so every piece of
-    // metadata resolves to exactly one node. These are singular `getBy*`
-    // queries on purpose — each throws on a second match, so reintroducing a
-    // title/author strip on the front face fails here rather than silently
-    // passing the way a ">= 1" assertion would.
-    //
-    // The title is checked twice, by role and by text: the role query pins it
-    // as a real heading, while the text query is element-agnostic and so also
-    // catches a duplicate rendered as a plain <p>.
+  it("exposes the card's details once to assistive tech — the decorative front is aria-hidden", () => {
+    const { container } = renderWithProviders(<Card card={sampleCard} />);
+    // The front face prints the title in its name bar for sighted users, but
+    // it is aria-hidden, so the accessible tree carries the title exactly
+    // once: as the back face's heading.
+    const front = container.querySelector(".tcg-frame")!;
+    expect(front).toHaveAttribute("aria-hidden", "true");
     expect(
       screen.getByRole("heading", { name: /piranesi/i }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Piranesi")).toBeInTheDocument();
-    expect(screen.getByText("Susanna Clarke")).toBeInTheDocument();
-    expect(screen.getByText("Legendary")).toBeInTheDocument();
+    expect(screen.getAllByRole("heading")).toHaveLength(1);
   });
 
-  it("limits visible mood tags to 3", () => {
+  it("shows presentation names for rarities without changing the stored value", () => {
+    const { container } = renderWithProviders(<Card card={sampleCard} />);
+    // `legendary` is presented as Mythic; the data attribute keeps the real
+    // rarity so styling and any consumer still key off the stored value.
+    expect(container.querySelector(".tcg")).toHaveAttribute(
+      "data-rarity",
+      "legendary",
+    );
+    const back = container.querySelector(".tcg-back") as HTMLElement;
+    expect(within(back).getByText("Mythic")).toBeInTheDocument();
+  });
+
+  it("limits mood keywords to 3 on both faces", () => {
     const overflowing: CardData = {
       ...sampleCard,
-      moodTags: ["a", "b", "c", "d", "e"],
+      moodTags: ["aa", "bb", "cc", "dd", "ee"],
     };
-    renderWithProviders(<Card card={overflowing} />);
-    for (const tag of ["a", "b", "c"]) {
-      expect(screen.getByText(tag)).toBeInTheDocument();
+    const { container } = renderWithProviders(<Card card={overflowing} />);
+    const back = container.querySelector(".tcg-back") as HTMLElement;
+    for (const tag of ["aa", "bb", "cc"]) {
+      expect(within(back).getByText(tag)).toBeInTheDocument();
     }
-    expect(screen.queryByText("d")).not.toBeInTheDocument();
-    expect(screen.queryByText("e")).not.toBeInTheDocument();
+    expect(within(back).queryByText("dd")).not.toBeInTheDocument();
+    expect(container.querySelector(".tcg-text strong")?.textContent).toBe(
+      "Aa · Bb · Cc",
+    );
   });
 
-  it("has an accessible name describing the card", () => {
+  it("has an accessible flip control describing the card", () => {
     renderWithProviders(<Card card={sampleCard} />);
     const button = screen.getByRole("button", { name: /piranesi/i });
     expect(button).toHaveAttribute(
       "aria-label",
-      expect.stringContaining("Legendary"),
+      expect.stringContaining("Mythic"),
     );
     expect(button.getAttribute("aria-label")).toContain("Susanna Clarke");
+    expect(button).toHaveAttribute("aria-pressed", "false");
   });
 
   it("flips via transform only — both faces stay mounted, nothing is added or removed", async () => {
@@ -66,25 +82,55 @@ describe("<Card>", () => {
     const { container } = renderWithProviders(<Card card={sampleCard} />);
     const button = screen.getByRole("button", { name: /piranesi/i });
 
-    // The two faces are always both in the DOM; `[backface-visibility:hidden]`
-    // plus a rotateY transform is what hides one of them. Nothing is
-    // conditionally mounted, so the flip cannot drop or duplicate content.
-    //
-    // The cover is queried through the container because it renders with
-    // `alt=""` (it's decorative — the back face carries the real title), which
-    // makes it presentational and therefore invisible to role queries.
     const faceContent = () => ({
-      covers: container.querySelectorAll("img").length,
-      titles: screen.getAllByText("Piranesi").length,
+      covers: container.querySelectorAll(".tcg-art img").length,
+      backs: container.querySelectorAll(".tcg-back").length,
       descriptions: screen.getAllByText(/infinite house of statues/i).length,
     });
 
     const before = faceContent();
-    // Front: one cover. Back: one title, one synopsis. No duplication anywhere.
-    expect(before).toEqual({ covers: 1, titles: 1, descriptions: 1 });
+    expect(before.covers).toBe(1);
+    expect(before.backs).toBe(1);
 
     await user.click(button);
 
     expect(faceContent()).toEqual(before);
+    expect(button).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("offers a details link only once flipped to the back", async () => {
+    const user = userEvent.setup();
+    const { ready } = renderWithRouter(
+      <Card card={sampleCard} detailHref="/book/test-card" />,
+    );
+    await ready;
+    const flip = await screen.findByRole("button", { name: /piranesi/i });
+    expect(
+      screen.queryByRole("link", { name: /details/i }),
+    ).not.toBeInTheDocument();
+    await user.click(flip);
+    expect(
+      await screen.findByRole("link", { name: /open piranesi details/i }),
+    ).toBeInTheDocument();
+  });
+
+  it("renders decorative thumbnails with no controls and hidden from assistive tech", () => {
+    const { container } = renderWithProviders(
+      <Card card={sampleCard} interactive={false} />,
+    );
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(container.querySelector(".tcg")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+  });
+
+  it("prints the collector number when given one", () => {
+    const { container } = renderWithProviders(
+      <Card card={sampleCard} serial="007/020" />,
+    );
+    expect(container.querySelector(".tcg-foot")?.textContent).toContain(
+      "FAN 007/020",
+    );
   });
 });

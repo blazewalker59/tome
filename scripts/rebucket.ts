@@ -28,7 +28,7 @@ import { inArray } from "drizzle-orm";
 
 import { books } from "../src/db/schema";
 import { assignRarities } from "../src/lib/cards/rarity";
-import { db } from "./_db";
+import { closeDb, db } from "./_db";
 import type { Rarity } from "../src/lib/cards/rarity";
 
 try {
@@ -116,4 +116,6 @@ try {
 } catch (err) {
   console.error("[rebucket] ✗ failed:", err);
   process.exitCode = 1;
+} finally {
+  await closeDb();
 }

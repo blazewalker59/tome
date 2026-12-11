@@ -1,5 +1,6 @@
 import { createRouter as createTanStackRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
+import { RoutePending } from "./components/RoutePending";
 
 export function getRouter() {
   const router = createTanStackRouter({
@@ -15,6 +16,9 @@ export function getRouter() {
     // route effects or data loaders. Safari 18+, Chrome 111+, FF 134+.
     // Where unsupported the router falls through to an instant swap.
     defaultViewTransition: true,
+    defaultPendingComponent: RoutePending,
+    defaultPendingMs: 400,
+    defaultPendingMinMs: 300,
   });
 
   return router;

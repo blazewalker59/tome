@@ -39,6 +39,7 @@ import type {
   SuggestedCreator,
   SuggestedCreatorsPayload,
 } from "@/server/social";
+import { TimeAgo } from "@/components/TimeAgo";
 import {
   getFollowFeedFn,
   getMyRipsFn,
@@ -46,7 +47,7 @@ import {
 } from "@/server/social";
 import { CoverImage } from "@/components/CoverImage";
 import { FollowButton } from "@/components/FollowButton";
-import { packGradient } from "@/lib/packs/gradient";
+import { Booster } from "@/components/Booster";
 import { RARITY_STYLES } from "@/lib/cards/style";
 
 // Accepted tab values. Declared once so the search validator + UI keep
@@ -131,10 +132,10 @@ function FeedPage() {
   return (
     <main className="page-wrap py-6 sm:py-12">
       <header className="mb-5 sm:mb-8">
-        <h1 className="display-title text-2xl font-bold text-[var(--sea-ink)] sm:text-3xl">
+        <h1 className="display text-2xl font-bold text-[var(--text)] sm:text-3xl">
           Your feed
         </h1>
-        <p className="mt-1 text-sm text-[var(--sea-ink-soft)]">
+        <p className="mt-1 text-sm text-[var(--text-dim)]">
           {activeTab === "social"
             ? "Packs and pulls from creators you follow."
             : "Every pack you've opened."}
@@ -226,12 +227,12 @@ function SocialTab({
   if (!feed.signedIn) {
     return (
       <section className="flex min-h-[40vh] flex-col items-center justify-center text-center">
-        <p className="text-sm text-[var(--sea-ink-soft)]">
+        <p className="text-sm text-[var(--text-dim)]">
           Sign in to see packs and pulls from creators you follow.
         </p>
         <Link
           to="/sign-in"
-          className="btn-primary mt-5 inline-flex items-center justify-center rounded-full px-6 py-3 text-sm uppercase tracking-[0.16em]"
+          className="btn-primary mt-5 inline-flex items-center justify-center rounded-2xl px-6 text-sm"
         >
           Sign in
         </Link>
@@ -248,7 +249,7 @@ function SocialTab({
   if (events.length === 0) {
     return (
       <div className="space-y-8">
-        <p className="rounded-2xl border border-dashed border-[var(--line)] p-5 text-center text-xs text-[var(--sea-ink-soft)]">
+        <p className="rounded-2xl border border-dashed border-[var(--line)] p-5 text-center text-xs text-[var(--text-dim)]">
           {feed.followingCount === 0
             ? "You're not following anyone yet. Follow a few creators below to fill your feed."
             : "The people you follow have been quiet. Discover more creators below."}
@@ -283,7 +284,7 @@ function SocialTab({
               void loadOlder();
             }}
             disabled={loadingMore}
-            className="btn-secondary inline-flex items-center justify-center rounded-full px-5 py-2 text-xs uppercase tracking-[0.16em] disabled:opacity-60"
+            className="btn-secondary inline-flex items-center justify-center rounded-2xl px-5 text-xs disabled:opacity-60"
           >
             {loadingMore ? "Loading…" : "Load older"}
           </button>
@@ -316,9 +317,7 @@ function SuggestedCreatorsSection({
       <h2
         id="feed-creators-heading"
         className={
-          variant === "primary"
-            ? "island-kicker mb-3"
-            : "island-kicker mb-3 opacity-80"
+          variant === "primary" ? "eyebrow mb-3" : "eyebrow mb-3 opacity-80"
         }
       >
         {variant === "primary" ? "Creators to follow" : "More creators"}
@@ -344,10 +343,10 @@ function SuggestedCreatorCard({ creator }: { creator: SuggestedCreator }) {
       ? creator.packsPublished > 0
         ? `${creator.packsPublished} pack${creator.packsPublished === 1 ? "" : "s"} this month`
         : "Active recently"
-      : `${creator.legendariesPulled} legendar${creator.legendariesPulled === 1 ? "y" : "ies"} this month`;
+      : `${creator.legendariesPulled} Mythic${creator.legendariesPulled === 1 ? "" : "s"} this month`;
 
   return (
-    <article className="island-shell flex items-center gap-3 rounded-3xl p-4">
+    <article className="panel flex items-center gap-3 rounded-3xl p-4">
       <Link
         to="/u/$username"
         params={{ username: creator.username }}
@@ -361,13 +360,13 @@ function SuggestedCreatorCard({ creator }: { creator: SuggestedCreator }) {
             referrerPolicy="no-referrer"
           />
         ) : (
-          <div className="h-12 w-12 flex-shrink-0 rounded-full bg-[linear-gradient(135deg,var(--lagoon),var(--palm))]" />
+          <div className="h-12 w-12 flex-shrink-0 rounded-full bg-[image:var(--ember)]" />
         )}
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-[var(--sea-ink)]">
+          <p className="truncate text-sm font-semibold text-[var(--text)]">
             {creator.displayName ?? creator.username}
           </p>
-          <p className="truncate text-[10px] uppercase tracking-[0.14em] text-[var(--sea-ink-soft)]">
+          <p className="font-mono truncate text-[10px] uppercase tracking-[0.12em] text-[var(--text-dim)]">
             @{creator.username} · {activity}
           </p>
         </div>
@@ -389,7 +388,7 @@ function TrendingPacksSection({
   if (packs.length === 0) return null;
   return (
     <section aria-labelledby="feed-trending-heading">
-      <h2 id="feed-trending-heading" className="island-kicker mb-3">
+      <h2 id="feed-trending-heading" className="eyebrow mb-3">
         Trending packs
       </h2>
       <ul className="grid gap-3 sm:grid-cols-2">
@@ -398,38 +397,35 @@ function TrendingPacksSection({
             <Link
               to="/u/$username/$slug"
               params={{ username: s.creatorUsername, slug: s.slug }}
-              className="island-shell flex h-full flex-col gap-2 rounded-3xl p-4 no-underline hover:border-[var(--lagoon)]"
+              className="panel flex h-full items-center gap-4 rounded-3xl p-4 no-underline hover:border-[var(--line-strong)]"
             >
-              {s.coverImageUrl ? (
-                <img
-                  src={s.coverImageUrl}
-                  alt=""
-                  className="aspect-[2/1] w-full rounded-2xl object-cover"
-                  referrerPolicy="no-referrer"
+              <div className="w-20 shrink-0">
+                <Booster
+                  name={s.name}
+                  slug={s.slug}
+                  genreTags={s.genreTags}
+                  coverImageUrl={s.coverImageUrl}
+                  series={`@${s.creatorUsername}`}
+                  meta=""
                 />
-              ) : (
-                <div
-                  className="aspect-[2/1] w-full rounded-2xl"
-                  style={{
-                    background: packGradient(s.slug, s.genreTags).background,
-                  }}
-                />
-              )}
-              <p className="text-sm font-semibold text-[var(--sea-ink)]">
-                {s.name}
-              </p>
-              <p className="text-xs text-[var(--sea-ink-soft)]">
-                by @{s.creatorUsername}
-              </p>
+              </div>
+              <div className="min-w-0">
+                <p className="display text-base font-bold text-[var(--text)]">
+                  {s.name}
+                </p>
+                <p className="mt-1 text-sm text-[var(--text-dim)]">
+                  by @{s.creatorUsername}
+                </p>
+              </div>
             </Link>
           </li>
         ))}
       </ul>
-      <p className="mt-4 text-center text-xs text-[var(--sea-ink-soft)]">
+      <p className="mt-4 text-center text-xs text-[var(--text-dim)]">
         Browse more in{" "}
         <Link
           to="/rip"
-          className="font-medium text-[var(--sea-ink)] underline decoration-dotted underline-offset-2"
+          className="font-medium text-[var(--text)] underline decoration-dotted underline-offset-2"
         >
           the rip hub
         </Link>
@@ -465,7 +461,7 @@ function YouTab({ myRips }: { myRips: MyRipsPayload }) {
   if (events.length === 0) {
     return (
       <section className="flex min-h-[40vh] flex-col items-center justify-center text-center">
-        <p className="text-sm text-[var(--sea-ink-soft)]">
+        <p className="text-sm text-[var(--text-dim)]">
           You haven't ripped any packs yet. Open one to start your collection.
         </p>
         <button
@@ -473,7 +469,7 @@ function YouTab({ myRips }: { myRips: MyRipsPayload }) {
           onClick={() => {
             void navigate({ to: "/rip" });
           }}
-          className="btn-primary mt-5 inline-flex items-center justify-center rounded-full px-6 py-3 text-sm uppercase tracking-[0.16em]"
+          className="btn-primary mt-5 inline-flex items-center justify-center rounded-2xl px-6 text-sm"
         >
           Browse packs
         </button>
@@ -499,7 +495,7 @@ function YouTab({ myRips }: { myRips: MyRipsPayload }) {
               void loadOlder();
             }}
             disabled={loadingMore}
-            className="btn-secondary inline-flex items-center justify-center rounded-full px-5 py-2 text-xs uppercase tracking-[0.16em] disabled:opacity-60"
+            className="btn-secondary inline-flex items-center justify-center rounded-2xl px-5 text-xs disabled:opacity-60"
           >
             {loadingMore ? "Loading…" : "Load older"}
           </button>
@@ -522,7 +518,7 @@ function RipHistoryCard({ event }: { event: MyRipEvent }) {
     <Link
       to="/u/$username/$slug"
       params={{ username: pack.creatorUsername, slug: pack.slug }}
-      className="font-medium text-[var(--sea-ink)] underline decoration-dotted underline-offset-2"
+      className="font-medium text-[var(--text)] underline decoration-dotted underline-offset-2"
     >
       {pack.name}
     </Link>
@@ -530,21 +526,19 @@ function RipHistoryCard({ event }: { event: MyRipEvent }) {
     <Link
       to="/rip/$slug"
       params={{ slug: pack.slug }}
-      className="font-medium text-[var(--sea-ink)] underline decoration-dotted underline-offset-2"
+      className="font-medium text-[var(--text)] underline decoration-dotted underline-offset-2"
     >
       {pack.name}
     </Link>
   );
 
   return (
-    <article className="island-shell flex flex-col gap-3 rounded-3xl p-4">
+    <article className="panel flex flex-col gap-3 rounded-3xl p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <p className="text-xs text-[var(--sea-ink-soft)]">
-            Ripped {packLink}
-          </p>
-          <p className="mt-0.5 text-[10px] uppercase tracking-[0.14em] text-[var(--sea-ink-soft)]">
-            {formatRelative(event.timestamp)}
+          <p className="text-xs text-[var(--text-dim)]">Ripped {packLink}</p>
+          <p className="font-mono mt-0.5 text-[10px] uppercase tracking-[0.12em] text-[var(--text-dim)]">
+            <TimeAgo ms={event.timestamp} />
             {event.duplicateCount > 0 && (
               <>
                 {" · "}
@@ -577,17 +571,17 @@ function RipHistoryCard({ event }: { event: MyRipEvent }) {
             />
           </div>
           <p
-            className={`mt-1 inline-block rounded-full px-2 py-[2px] text-[9px] font-semibold uppercase tracking-[0.14em] ${highlightStyle.gemBg} ${highlightStyle.gemText}`}
+            className={`font-mono mt-1 inline-block rounded-full px-2 py-[2px] text-[9px] font-semibold uppercase tracking-[0.12em] ${highlightStyle.gemBg} ${highlightStyle.gemText}`}
           >
             {highlightStyle.label}
           </p>
         </Link>
         <div className="min-w-0 flex-1">
-          <p className="line-clamp-2 text-sm font-semibold text-[var(--sea-ink)]">
+          <p className="line-clamp-2 text-sm font-semibold text-[var(--text)]">
             {highlight.title}
           </p>
           {highlight.authors.length > 0 && (
-            <p className="text-xs text-[var(--sea-ink-soft)]">
+            <p className="text-xs text-[var(--text-dim)]">
               {highlight.authors[0]}
               {highlight.authors.length > 1 ? " et al." : ""}
             </p>
@@ -597,7 +591,7 @@ function RipHistoryCard({ event }: { event: MyRipEvent }) {
               type="button"
               onClick={() => setExpanded((v) => !v)}
               aria-expanded={expanded}
-              className="mt-3 inline-flex items-center gap-1 text-[11px] uppercase tracking-[0.14em] text-[var(--lagoon)] hover:underline"
+              className="font-mono mt-3 inline-flex items-center gap-1 text-[11px] uppercase tracking-[0.12em] text-[var(--accent)] hover:underline"
             >
               {expanded
                 ? "Hide"
@@ -637,7 +631,7 @@ function ExpandedRipCard({ card }: { card: MyRipCard }) {
           className="h-full w-full object-cover"
         />
       </div>
-      <p className="line-clamp-2 text-[10px] font-medium text-[var(--sea-ink)]">
+      <p className="line-clamp-2 text-[10px] font-medium text-[var(--text)]">
         {card.title}
       </p>
     </Link>
@@ -659,10 +653,10 @@ function ActorRow({ event }: { event: FollowFeedEvent }) {
           referrerPolicy="no-referrer"
         />
       ) : (
-        <div className="h-9 w-9 rounded-full bg-[linear-gradient(135deg,var(--lagoon),var(--palm))]" />
+        <div className="h-9 w-9 rounded-full bg-[image:var(--ember)]" />
       )}
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold text-[var(--sea-ink)]">
+        <p className="truncate text-sm font-semibold text-[var(--text)]">
           <Link
             to="/u/$username"
             params={{ username: actor.username }}
@@ -671,8 +665,8 @@ function ActorRow({ event }: { event: FollowFeedEvent }) {
             {actor.displayName ?? actor.username}
           </Link>
         </p>
-        <p className="text-[10px] uppercase tracking-[0.14em] text-[var(--sea-ink-soft)]">
-          @{actor.username} · {formatRelative(timestamp)}
+        <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--text-dim)]">
+          @{actor.username} · <TimeAgo ms={timestamp} />
         </p>
       </div>
     </div>
@@ -681,39 +675,35 @@ function ActorRow({ event }: { event: FollowFeedEvent }) {
 
 function PackPublishedCard({ event }: { event: PackPublishedEvent }) {
   const { pack, actor } = event;
-  const gradient = packGradient(pack.slug, pack.genreTags);
   return (
-    <article className="island-shell flex flex-col gap-3 rounded-3xl p-4">
+    <article className="panel flex flex-col gap-3 rounded-3xl p-4">
       <ActorRow event={event} />
-      <p className="text-xs text-[var(--sea-ink-soft)]">Published a new pack</p>
+      <p className="text-xs text-[var(--text-dim)]">Published a new pack</p>
       <Link
         to="/u/$username/$slug"
         params={{ username: actor.username, slug: pack.slug }}
         className="flex gap-3 no-underline"
       >
-        {pack.coverImageUrl ? (
-          <img
-            src={pack.coverImageUrl}
-            alt=""
-            className="h-24 w-16 flex-shrink-0 rounded-xl object-cover"
-            referrerPolicy="no-referrer"
+        <div className="w-20 flex-shrink-0">
+          <Booster
+            name={pack.name}
+            slug={pack.slug}
+            genreTags={pack.genreTags}
+            coverImageUrl={pack.coverImageUrl}
+            series={`@${actor.username}`}
+            meta=""
           />
-        ) : (
-          <div
-            className="h-24 w-16 flex-shrink-0 rounded-xl"
-            style={{ background: gradient.background }}
-          />
-        )}
+        </div>
         <div className="min-w-0 flex-1">
-          <p className="text-base font-semibold text-[var(--sea-ink)]">
+          <p className="text-base font-semibold text-[var(--text)]">
             {pack.name}
           </p>
           {pack.description && (
-            <p className="mt-1 line-clamp-2 text-xs text-[var(--sea-ink-soft)]">
+            <p className="mt-1 line-clamp-2 text-xs text-[var(--text-dim)]">
               {pack.description}
             </p>
           )}
-          <p className="mt-2 text-[10px] uppercase tracking-[0.16em] text-[var(--sea-ink-soft)]">
+          <p className="font-mono mt-2 text-[10px] uppercase tracking-[0.12em] text-[var(--text-dim)]">
             {pack.bookCount} books
             {pack.genreTags.length > 0 && <> · {pack.genreTags.join(", ")}</>}
           </p>
@@ -730,7 +720,7 @@ function LegendaryPullCard({ event }: { event: LegendaryPullEvent }) {
     <Link
       to="/u/$username/$slug"
       params={{ username: pack.creatorUsername, slug: pack.slug }}
-      className="font-medium text-[var(--sea-ink)] underline decoration-dotted underline-offset-2"
+      className="font-medium text-[var(--text)] underline decoration-dotted underline-offset-2"
     >
       {pack.name}
     </Link>
@@ -738,16 +728,16 @@ function LegendaryPullCard({ event }: { event: LegendaryPullEvent }) {
     <Link
       to="/rip/$slug"
       params={{ slug: pack.slug }}
-      className="font-medium text-[var(--sea-ink)] underline decoration-dotted underline-offset-2"
+      className="font-medium text-[var(--text)] underline decoration-dotted underline-offset-2"
     >
       {pack.name}
     </Link>
   );
   return (
-    <article className="island-shell flex flex-col gap-3 rounded-3xl p-4">
+    <article className="panel flex flex-col gap-3 rounded-3xl p-4">
       <ActorRow event={event} />
-      <p className="text-xs text-[var(--sea-ink-soft)]">
-        Pulled {multiple ? `${cards.length} legendaries` : "a legendary"} from{" "}
+      <p className="text-xs text-[var(--text-dim)]">
+        Pulled {multiple ? `${cards.length} Mythics` : "a Mythic"} from{" "}
         {packLink}
       </p>
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -765,11 +755,11 @@ function LegendaryPullCard({ event }: { event: LegendaryPullEvent }) {
                   className="h-full w-full object-cover"
                 />
               </div>
-              <p className="line-clamp-2 text-xs font-medium text-[var(--sea-ink)]">
+              <p className="line-clamp-2 text-xs font-medium text-[var(--text)]">
                 {c.title}
               </p>
               {c.authors.length > 0 && (
-                <p className="text-[10px] text-[var(--sea-ink-soft)]">
+                <p className="text-[10px] text-[var(--text-dim)]">
                   {c.authors[0]}
                   {c.authors.length > 1 ? " et al." : ""}
                 </p>
@@ -790,18 +780,3 @@ function LegendaryPullCard({ event }: { event: LegendaryPullEvent }) {
  * "hours", "days" — exact timestamps would clutter the cards. Avoids
  * pulling in `date-fns` for one helper.
  */
-function formatRelative(epochMs: number): string {
-  const now = Date.now();
-  const diff = now - epochMs;
-  const seconds = Math.round(diff / 1000);
-  if (seconds < 60) return "just now";
-  const minutes = Math.round(seconds / 60);
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.round(hours / 24);
-  if (days < 7) return `${days}d ago`;
-  const weeks = Math.round(days / 7);
-  if (weeks < 5) return `${weeks}w ago`;
-  return new Date(epochMs).toLocaleDateString();
-}
