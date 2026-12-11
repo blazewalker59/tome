@@ -513,7 +513,7 @@ function MembersColumn({
                   {book.title}
                 </p>
                 <p className="mt-0.5 truncate text-xs text-[var(--text-dim)]">
-                  {book.authors.join(", ") || "Unknown"} · {book.genre}
+                  {book.authors.join(", ") || "No author"} · {book.genre}
                 </p>
                 <label className="font-mono mt-2 flex items-center gap-2 text-[10px] uppercase tracking-[0.12em] text-[var(--text-dim)]">
                   Rarity

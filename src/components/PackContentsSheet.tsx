@@ -348,7 +348,7 @@ function BookRowItem({
   book: BookRow;
   owned: boolean | null;
 }) {
-  const author = book.authors[0] ?? "Unknown";
+  const author = book.authors[0] ?? "";
   const dim = owned === false;
   return (
     <li
@@ -368,9 +368,11 @@ function BookRowItem({
         <p className="truncate text-sm font-semibold leading-tight text-[var(--text)]">
           {book.title}
         </p>
-        <p className="mt-0.5 truncate text-xs text-[var(--text-dim)]">
-          {author}
-        </p>
+        {author && (
+          <p className="mt-0.5 truncate text-xs text-[var(--text-dim)]">
+            {author}
+          </p>
+        )}
       </div>
       {owned === true && (
         <span

@@ -86,8 +86,29 @@ export const RARITIES_DESC: ReadonlyArray<Rarity> = [
  */
 const ALL_CAPS = new Set(["ya", "sf", "lgbtq"]);
 
+/**
+ * Ingestion paths that can't curate (catalog search, user-built packs,
+ * reading-log adds) store `genre = "unknown"` as a sentinel for admins to
+ * sweep. It is bookkeeping, not a genre: never print it on a card.
+ */
+export const UNCURATED_GENRE = "unknown";
+
+export function isUncuratedGenre(genre: string | null | undefined): boolean {
+  const g = genre?.trim().toLowerCase() ?? "";
+  return g === "" || g === UNCURATED_GENRE;
+}
+
+/** Join display fragments with " · ", skipping empty ones. */
+export function joinMeta(
+  ...parts: Array<string | number | null | undefined | false>
+): string {
+  return parts
+    .filter((p) => p !== null && p !== undefined && p !== false && p !== "")
+    .join(" · ");
+}
+
 export function formatGenre(genre: string): string {
-  if (!genre) return "";
+  if (isUncuratedGenre(genre)) return "";
   return genre
     .split("-")
     .map((word) => {
@@ -120,7 +141,8 @@ const GENRE_CODES: Readonly<Record<string, string>> = {
 };
 
 export function genreCode(genre: string): string {
-  if (!genre) return "TOM";
+  // `TOM` is the house set code: used when there's no genre to abbreviate.
+  if (isUncuratedGenre(genre)) return "TOM";
   return (
     GENRE_CODES[genre] ??
     genre

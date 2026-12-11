@@ -65,8 +65,10 @@ type BookInsertRow = InferInsertModel<typeof books>;
 /**
  * Pick primary authors from the contributions array. Hardcover marks the
  * primary author with `contribution === "Author"` or (historically)
- * `contribution === null`. We keep both to be defensive. Deduped and
- * ordered as the API returns them — editorial order.
+ * `contribution === null`, and combined credits as compound roles such as
+ * `"Author/Narrator"` (The Nickel Boys) or `"Author & Illustrator"`. Any role
+ * with an "Author" part counts; "Narrator", "Translator", "Source Material"
+ * etc. do not. Deduped and ordered as the API returns them — editorial order.
  */
 export function extractAuthors(
   contributions: HardcoverBook["contributions"],
@@ -75,14 +77,20 @@ export function extractAuthors(
   const seen = new Set<string>();
   const authors: Array<string> = [];
   for (const c of contributions) {
-    const role = c.contribution ?? "Author";
-    if (role !== "Author") continue;
+    if (!isAuthorRole(c.contribution)) continue;
     const name = c.author?.name?.trim();
     if (!name || seen.has(name)) continue;
     seen.add(name);
     authors.push(name);
   }
   return authors;
+}
+
+export function isAuthorRole(role: string | null | undefined): boolean {
+  if (role === null || role === undefined || role.trim() === "") return true;
+  return role
+    .split(/\s*(?:\/|&|,|\band\b)\s*/i)
+    .some((part) => part.trim().toLowerCase() === "author");
 }
 
 /**

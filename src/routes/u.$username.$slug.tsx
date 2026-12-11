@@ -10,6 +10,7 @@ import {
   RARITY_STYLES,
   formatGenre,
   genreCode,
+  joinMeta,
 } from "@/lib/cards/style";
 import { getMeFn } from "@/server/admin";
 import { getPublicPackFn } from "@/server/user-packs";
@@ -191,7 +192,7 @@ function PublicPackPage() {
                       {b.title}
                     </span>
                     <span className="block truncate text-sm text-[var(--text-dim)]">
-                      {b.authors.join(", ")} · {formatGenre(b.genre)}
+                      {joinMeta(b.authors.join(", "), formatGenre(b.genre))}
                     </span>
                   </span>
                   <span className="relative hidden rounded-lg bg-black/50 px-2 py-1 font-mono text-xs text-[var(--text)] sm:inline">
