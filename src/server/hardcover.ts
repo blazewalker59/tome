@@ -355,7 +355,7 @@ async function hardcoverRequest<T>(
         authorization: token.startsWith("Bearer ") ? token : `Bearer ${token}`,
         "content-type": "application/json",
         // API docs request identifiable UAs; keep it short and grep-able.
-        "user-agent": "tome-ingest (+https://tome.blazewalker59.workers.dev)",
+        "user-agent": "tome-ingest (+https://tome.blaze.red)",
       },
       body: JSON.stringify({ operationName, query, variables }),
     });

@@ -17,6 +17,7 @@
 
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { resolveAuthBaseURL } from "./base-url";
 import { deriveUsername } from "./username";
 import { getDb } from "@/db/client";
 import { getEnv } from "@/lib/env";
@@ -37,13 +38,16 @@ async function requireEnv(name: string): Promise<string> {
 
 export async function getAuth() {
   const db = await getDb();
-  const [secret, baseURL, googleClientId, googleClientSecret] =
+  const [secret, canonicalURL, googleClientId, googleClientSecret, extraHosts] =
     await Promise.all([
       requireEnv("BETTER_AUTH_SECRET"),
       requireEnv("BETTER_AUTH_URL"),
       requireEnv("GOOGLE_CLIENT_ID"),
       requireEnv("GOOGLE_CLIENT_SECRET"),
+      getEnv("BETTER_AUTH_EXTRA_HOSTS"),
     ]);
+  // Canonical origin plus any legacy hosts (workers.dev) — see ./base-url.
+  const baseURL = resolveAuthBaseURL(canonicalURL, extraHosts);
 
   return betterAuth({
     // Our Drizzle schema uses plural table names (users, sessions, …).

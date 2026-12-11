@@ -67,12 +67,24 @@
       "observability": {
         "enabled": true,
       },
+      // The custom domain. `custom_domain` makes Cloudflare create the DNS
+      // record and certificate for tome.blaze.red on deploy. Adding a route
+      // turns workers.dev OFF unless it is explicitly on, hence the
+      // `workers_dev: true` above: the old address must keep working for
+      // existing links and signed-in sessions.
+      "routes": [{ "pattern": "tome.blaze.red", "custom_domain": true }],
       // Not inherited from the top level — named environments get their own
       // `vars` or none at all, so production restates the canonical origin.
-      // Must stay in sync with the Google Cloud Console redirect URI
-      // `https://tome.blazewalker59.workers.dev/api/auth/callback/google`.
+      //
+      // BETTER_AUTH_URL is the canonical origin. BETTER_AUTH_EXTRA_HOSTS lists
+      // the other hosts that may complete sign-in on themselves (see
+      // src/lib/auth/base-url.ts). Each origin needs its redirect URI in the
+      // Google Cloud Console OAuth client:
+      //   https://tome.blaze.red/api/auth/callback/google
+      //   https://tome.blazewalker59.workers.dev/api/auth/callback/google
       "vars": {
-        "BETTER_AUTH_URL": "https://tome.blazewalker59.workers.dev",
+        "BETTER_AUTH_URL": "https://tome.blaze.red",
+        "BETTER_AUTH_EXTRA_HOSTS": "tome.blazewalker59.workers.dev",
       },
       "assets": {
         "directory": "./dist/client",

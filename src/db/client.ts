@@ -33,6 +33,7 @@ export type CloudflareEnv = {
   DB: D1Database;
   BETTER_AUTH_SECRET?: string;
   BETTER_AUTH_URL?: string;
+  BETTER_AUTH_EXTRA_HOSTS?: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
   HARDCOVER_API_TOKEN?: string;
