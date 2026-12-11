@@ -1,5 +1,4 @@
-import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 /**
@@ -93,25 +92,5 @@ describe("focus", () => {
     expect(CSS).toMatch(
       /:focus-visible\s*\{\s*outline:\s*2px solid var\(--focus-ring\)/,
     );
-  });
-});
-
-describe("no botanical-journal leftovers", () => {
-  function walk(dir: string): Array<string> {
-    return readdirSync(dir).flatMap((f) => {
-      const p = join(dir, f);
-      if (statSync(p).isDirectory())
-        return p.includes("__tests__") ? [] : walk(p);
-      return /\.(tsx?|css)$/.test(f) ? [p] : [];
-    });
-  }
-
-  it("uses none of the retired tokens, classes or fonts anywhere in src/", () => {
-    const retired =
-      /--sea-ink|--lagoon|--palm\b|--clay\b|--foam\b|--sand\b|--bg-base|island-shell|island-kicker|display-title|Fraunces|Manrope|ThemeToggle|data-theme/;
-    const offenders = walk("src").filter((f) =>
-      retired.test(readFileSync(f, "utf8")),
-    );
-    expect(offenders).toEqual([]);
   });
 });

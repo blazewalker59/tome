@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { CardData } from "@/lib/cards/types";
+import { gen, property } from "@anomaly/tear/pbt";
+import { propTest } from "@anomaly/tear/pbt/vitest";
+import type { CardData, Rarity } from "@/lib/cards/types";
+import type { GroupBy, SortMode } from "@/lib/cards/filter";
 import {
   filterCards,
   groupByGenre,
@@ -74,10 +77,6 @@ const cards: Array<CardData> = [
 ];
 
 describe("filterCards", () => {
-  it("returns all cards when no filter is applied", () => {
-    expect(filterCards(cards, {})).toHaveLength(cards.length);
-  });
-
   it("filters by genre", () => {
     const result = filterCards(cards, { genres: new Set(["romance"]) });
     expect(result.map((c) => c.id)).toEqual(["c1", "c5"]);
@@ -110,63 +109,6 @@ describe("filterCards", () => {
     expect(filterCards(cards, { search: "cozy" }).map((c) => c.id)).toEqual([
       "c5",
     ]);
-  });
-
-  it("treats empty filter sets as 'no filter on that dimension'", () => {
-    expect(filterCards(cards, { genres: new Set() })).toHaveLength(
-      cards.length,
-    );
-  });
-});
-
-describe("sortCards", () => {
-  it("sorts by title alphabetically", () => {
-    expect(sortCards(cards, "title").map((c) => c.title)).toEqual([
-      "A Brief History of Time",
-      "Beach Read",
-      "Cozy Mystery",
-      "Devotions",
-      "Watchmen",
-    ]);
-  });
-
-  it("sorts by author then title", () => {
-    expect(sortCards(cards, "author").map((c) => c.authors[0])).toEqual([
-      "Alan Moore",
-      "Anonymous",
-      "Emily Henry",
-      "Mary Oliver",
-      "Stephen Hawking",
-    ]);
-  });
-
-  it("sorts by rarity (legendary first)", () => {
-    expect(sortCards(cards, "rarity").map((c) => c.rarity)).toEqual([
-      "legendary",
-      "foil",
-      "rare",
-      "uncommon",
-      "common",
-    ]);
-  });
-
-  it("sorts by newest using injected acquired-at map", () => {
-    const acquiredAt = new Map<string, number>([
-      ["c1", 100],
-      ["c2", 500],
-      ["c3", 50],
-      ["c4", 800],
-      ["c5", 300],
-    ]);
-    expect(sortCards(cards, "newest", { acquiredAt }).map((c) => c.id)).toEqual(
-      ["c4", "c2", "c5", "c1", "c3"],
-    );
-  });
-
-  it("does not mutate the input array", () => {
-    const before = cards.map((c) => c.id);
-    sortCards(cards, "title");
-    expect(cards.map((c) => c.id)).toEqual(before);
   });
 });
 
@@ -281,28 +223,6 @@ describe("groupCards", () => {
         .sort(),
     ).toEqual(["c4", "c5"]);
   });
-
-  it("orders groups by count desc, then alphabetically by label", () => {
-    // Two genres of size 1 should appear alphabetically after the size-2 group.
-    const result = groupCards(cards, "genre");
-    const sizes = result.map((g) => g.cards.length);
-    // Counts monotonically non-increasing.
-    for (let i = 1; i < sizes.length; i++) {
-      expect(sizes[i]).toBeLessThanOrEqual(sizes[i - 1]);
-    }
-  });
-});
-
-describe("rarityCounts", () => {
-  it("counts every rarity, returning 0 for absent ones", () => {
-    expect(rarityCounts(cards)).toEqual({
-      common: 1,
-      uncommon: 1,
-      rare: 1,
-      foil: 1,
-      legendary: 1,
-    });
-  });
 });
 
 describe("uniqueMoods", () => {
@@ -328,4 +248,206 @@ describe("uniqueGenres", () => {
       "science",
     ]);
   });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Properties: the rules the collection view relies on, for any small deck.
+// ─────────────────────────────────────────────────────────────────────────────
+
+const RARITIES: ReadonlyArray<Rarity> = [
+  "common",
+  "uncommon",
+  "rare",
+  "foil",
+  "legendary",
+];
+const RANK: Record<Rarity, number> = {
+  legendary: 0,
+  foil: 1,
+  rare: 2,
+  uncommon: 3,
+  common: 4,
+};
+
+/** 0..8 cards with unique ids; titles/authors/genres drawn from tiny sets
+ *  (including case variants) so ties and collisions happen. */
+const deckGen = gen
+  .array(
+    gen.record({
+      title: gen.constantFrom("Alpha", "alpha", "Beta", "Gamma"),
+      authors: gen.uniqueArray(gen.constantFrom("Ann", "Bo", "Cy"), {
+        maxLength: 2,
+      }),
+      genre: gen.constantFrom("fantasy", "science-fiction", "unknown"),
+      rarity: gen.constantFrom(...RARITIES),
+      moodTags: gen.uniqueArray(gen.constantFrom("cozy", "dark"), {
+        maxLength: 2,
+      }),
+      acquired: gen.int({ min: 0, max: 3 }),
+      pack: gen.constantFrom("p1", "p2", null),
+    }),
+    { maxLength: 8 },
+  )
+  .map((rows) =>
+    rows.map((r, i) => ({
+      card: {
+        id: `c${i}`,
+        title: r.title,
+        authors: r.authors,
+        coverUrl: "x",
+        description: "",
+        pageCount: 1,
+        publishedYear: 2000,
+        genre: r.genre,
+        rarity: r.rarity,
+        moodTags: r.moodTags,
+      } satisfies CardData,
+      acquired: r.acquired,
+      pack: r.pack,
+    })),
+  );
+
+const ids = (cs: ReadonlyArray<CardData>) => cs.map((c) => c.id).sort();
+
+/** Is `a` allowed before `b` under `mode`? (The documented order, pairwise.) */
+function inOrder(
+  mode: SortMode,
+  a: CardData,
+  b: CardData,
+  at: ReadonlyMap<string, number>,
+): boolean {
+  const title = a.title.localeCompare(b.title);
+  switch (mode) {
+    case "title":
+      return title <= 0;
+    case "author": {
+      const au = (a.authors[0] ?? "").localeCompare(b.authors[0] ?? "");
+      return au < 0 || (au === 0 && title <= 0);
+    }
+    case "rarity": {
+      const r = RANK[a.rarity] - RANK[b.rarity];
+      return r < 0 || (r === 0 && title <= 0);
+    }
+    case "newest": {
+      const t = (at.get(b.id) ?? 0) - (at.get(a.id) ?? 0);
+      return t < 0 || (t === 0 && title <= 0);
+    }
+  }
+}
+
+describe("collection properties", () => {
+  propTest(
+    "sortCards is an ordered permutation of its input and leaves the input alone",
+    property(
+      deckGen,
+      gen.constantFrom<SortMode>("title", "author", "rarity", "newest"),
+      (deck, mode, cx) => {
+        cx.collect(mode);
+        const input = deck.map((d) => d.card);
+        const before = input.map((c) => c.id);
+        const acquiredAt = new Map(deck.map((d) => [d.card.id, d.acquired]));
+        const sorted = sortCards(input, mode, { acquiredAt });
+        expect(ids(sorted), "permutation").toEqual(ids(input));
+        for (let i = 1; i < sorted.length; i++) {
+          expect(
+            inOrder(mode, sorted[i - 1], sorted[i], acquiredAt),
+            "ordered-by-mode",
+          ).toBe(true);
+        }
+        expect(
+          input.map((c) => c.id),
+          "input-not-mutated",
+        ).toEqual(before);
+      },
+    ),
+  );
+
+  propTest(
+    "groupCards partitions the deck (authors: once per co-author), largest group first",
+    property(
+      deckGen,
+      gen.constantFrom<GroupBy>("all", "pack", "author", "rarity", "genre"),
+      (deck, groupBy, cx) => {
+        cx.collect(groupBy);
+        const input = deck.map((d) => d.card);
+        const acquisitions = new Map(
+          deck.map((d) => [
+            d.card.id,
+            { packId: d.pack, packName: d.pack ?? "Other pulls" },
+          ]),
+        );
+        const groups = groupCards(input, groupBy, { acquisitions });
+        const keys = groups.map((g) => g.key);
+        expect(new Set(keys).size, "unique-keys").toBe(keys.length);
+        if (groupBy !== "all") {
+          for (const g of groups) {
+            expect(g.cards.length, "no-empty-groups").toBeGreaterThan(0);
+          }
+        }
+        const placed = groups.flatMap((g) => g.cards);
+        if (groupBy === "author") {
+          for (const c of input) {
+            expect(
+              placed.filter((p) => p.id === c.id).length,
+              "once-per-author",
+            ).toBe(Math.max(1, c.authors.length));
+          }
+        } else {
+          expect(ids(placed), "partition").toEqual(ids(input));
+        }
+        if (groupBy !== "rarity" && groupBy !== "all") {
+          for (let i = 1; i < groups.length; i++) {
+            expect(groups[i].cards.length, "largest-first").toBeLessThanOrEqual(
+              groups[i - 1].cards.length,
+            );
+          }
+        }
+      },
+    ),
+  );
+
+  propTest(
+    "filterCards: an empty filter is the identity; a rarity filter keeps exactly those rarities, in order",
+    property(
+      deckGen,
+      gen.uniqueArray(gen.constantFrom(...RARITIES), { maxLength: 3 }),
+      (deck, picked, cx) => {
+        cx.collect(picked.length === 0 ? "no-rarity-filter" : "rarity-filter");
+        const input = deck.map((d) => d.card);
+        expect(filterCards(input, {}), "empty-filter-identity").toEqual(input);
+        expect(
+          filterCards(input, {
+            genres: new Set(),
+            rarities: new Set(),
+            moods: new Set(),
+            search: "  ",
+          }),
+          "empty-sets-identity",
+        ).toEqual(input);
+        if (picked.length > 0) {
+          const set = new Set(picked);
+          expect(
+            filterCards(input, { rarities: set }),
+            "rarity-filter",
+          ).toEqual(input.filter((c) => set.has(c.rarity)));
+        }
+      },
+    ),
+  );
+
+  propTest(
+    "rarityCounts sums to the deck size and matches the rarity groups",
+    property(deckGen, (deck) => {
+      const input = deck.map((d) => d.card);
+      const counts = rarityCounts(input);
+      expect(
+        Object.values(counts).reduce((a, b) => a + b, 0),
+        "sums-to-length",
+      ).toBe(input.length);
+      for (const g of groupCards(input, "rarity")) {
+        const r = g.key.replace(/^rarity:/, "") as Rarity;
+        expect(counts[r], "matches-rarity-group").toBe(g.cards.length);
+      }
+    }),
+  );
 });

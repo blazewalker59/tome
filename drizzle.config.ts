@@ -9,7 +9,7 @@ import { defineConfig } from "drizzle-kit";
  *
  *   bun run db:generate        # drizzle-kit generate
  *   bun run db:migrate:local   # wrangler d1 migrations apply tome-db --local
- *   bun run db:migrate:remote  # wrangler d1 migrations apply tome-db --remote
+ *   bun run migrate:remote     # wrangler d1 migrations apply tome-db --remote --env production
  *
  * The output directory is ./drizzle rather than the old
  * ./src/db/migrations because wrangler reads `migrations_dir` from

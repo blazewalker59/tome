@@ -9,11 +9,22 @@ import {
   testDb,
 } from "./_helpers";
 import type { Database } from "@/db/client";
-import { grantShards, spendShards } from "@/lib/economy/ledger";
+import {
+  grantShards,
+  rebuildBalanceStatement,
+  spendShards,
+} from "@/lib/economy/ledger";
+import { DEFAULTS } from "@/lib/economy/defaults";
 import { shardBalances, shardEvents } from "@/db/schema";
 
 /**
  * The shard ledger, executed against a real D1.
+ *
+ * The ledger's invariants (cache = SUM(delta), never negative, a refused
+ * spend writes nothing), including two spends racing, are a tear model test:
+ * src/__tests__/model/ledger.tear.ts. This file keeps the statement shapes
+ * only a real D1 can vouch for: the batches execute at all, the partial
+ * unique index matches, the cap and the cache rebuild.
  *
  * These are the tests that would have caught the "Save failed" bug. The unit
  * suite covers the same functions against a fake, which is fine for branch
@@ -71,83 +82,6 @@ describe("spendShards", () => {
     await expect(
       spendShards(db, USER_ID, 50, { packId: "pack-1" }),
     ).resolves.toMatchObject({ applied: true });
-  });
-
-  it("debits the balance and records the event together", async () => {
-    await seedUser(db, { shards: 100 });
-
-    const res = await spendShards(db, USER_ID, 50, { packId: "pack-1" });
-
-    expect(res.applied).toBe(true);
-    expect(res.delta).toBe(-50);
-    expect(res.newBalance).toBe(50);
-    expect(await balanceOf(USER_ID)).toBe(50);
-    // The cache and the ledger must agree — the ledger is the source of truth.
-    expect(await ledgerSum(USER_ID)).toBe(-50);
-    expect(await eventCount(USER_ID)).toBe(1);
-  });
-
-  it("refuses when short, and writes NOTHING", async () => {
-    await seedUser(db, { shards: 10 });
-
-    const res = await spendShards(db, USER_ID, 50, { packId: "pack-1" });
-
-    expect(res.applied).toBe(false);
-    expect(res.reason).toBe("insufficient_shards");
-    expect(res.newBalance).toBe(10);
-    // Both halves of the batch carry the same affordability predicate, so a
-    // refusal must leave no ledger row behind and no balance change.
-    expect(await eventCount(USER_ID)).toBe(0);
-    expect(await balanceOf(USER_ID)).toBe(10);
-  });
-
-  it("treats a missing balance row as zero", async () => {
-    await seedUser(db); // no shard_balances row at all
-
-    const res = await spendShards(db, USER_ID, 1);
-
-    expect(res.applied).toBe(false);
-    expect(res.reason).toBe("insufficient_shards");
-    expect(res.newBalance).toBe(0);
-    expect(await eventCount(USER_ID)).toBe(0);
-  });
-
-  it("cannot be driven negative by repeated spends", async () => {
-    // The property the old `SELECT ... FOR UPDATE` existed to provide, now
-    // carried by the compare-and-swap. Four spends of 30 against 100 must
-    // yield three successes and one refusal — never a negative balance.
-    await seedUser(db, { shards: 100 });
-
-    const results = [];
-    for (let i = 0; i < 4; i++) {
-      results.push(await spendShards(db, USER_ID, 30, { packId: "pack-1" }));
-    }
-
-    expect(results.filter((r) => r.applied)).toHaveLength(3);
-    expect(results.filter((r) => !r.applied)).toHaveLength(1);
-    expect(await balanceOf(USER_ID)).toBe(10);
-    expect(await ledgerSum(USER_ID)).toBe(-90);
-  });
-
-  it("holds the floor under concurrent spends", async () => {
-    // Same invariant, but issued together rather than in sequence. Whatever
-    // interleaving D1 chooses, the balance must never go below zero and the
-    // ledger must equal the cache.
-    await seedUser(db, { shards: 100 });
-
-    const results = await Promise.all(
-      Array.from({ length: 6 }, () =>
-        spendShards(db, USER_ID, 30, { packId: "pack-1" }),
-      ),
-    );
-
-    const applied = results.filter((r) => r.applied).length;
-    expect(applied).toBeLessThanOrEqual(3);
-    const balance = await balanceOf(USER_ID);
-    expect(balance).toBeGreaterThanOrEqual(0);
-    expect(balance).toBe(100 - applied * 30);
-    expect(await ledgerSum(USER_ID)).toBe(-applied * 30);
-    expect(await eventCount(USER_ID)).toBe(applied);
   });
 });
 
@@ -225,28 +159,40 @@ describe("grantShards", () => {
     expect(await balanceOf(USER_ID)).toBe(200);
     expect(await ledgerSum(USER_ID)).toBe(200);
   });
-
-  it("rejects non-positive amounts before touching the database", async () => {
-    await seedUser(db);
-    await expect(grantShards(db, USER_ID, "welcome_grant", 0)).rejects.toThrow(
-      /amount must be positive/,
-    );
-    expect(await eventCount(USER_ID)).toBe(0);
-  });
 });
 
-describe("grant and spend together", () => {
-  it("keeps the cache equal to the ledger across a mixed sequence", async () => {
+describe("caps and statements batched by other callers", () => {
+  it("reports cap_reached at the daily start_reading cap and writes nothing", async () => {
     await seedUser(db);
+    const cap = DEFAULTS.transitions.startReading.dailyCap;
+    for (let i = 0; i < cap; i++) {
+      const id = `cap-book-${i}`;
+      await seedBook(db, { id, title: id });
+      await grantShards(db, USER_ID, "start_reading", 5, { bookId: id });
+    }
+    const before = await eventCount(USER_ID);
 
-    await grantShards(db, USER_ID, "welcome_grant", 200);
-    await spendShards(db, USER_ID, 50, { packId: "pack-1" });
-    await grantShards(db, USER_ID, "dupe_refund", 5, { bookId: "book-1" });
-    await grantShards(db, USER_ID, "dupe_refund", 5, { bookId: "book-2" });
-    await spendShards(db, USER_ID, 50, { packId: "pack-2" });
+    const res = await grantShards(db, USER_ID, "start_reading", 5, {
+      bookId: "book-1",
+    });
 
-    // 200 - 50 + 5 + 5 - 50
-    expect(await ledgerSum(USER_ID)).toBe(110);
-    expect(await balanceOf(USER_ID)).toBe(110);
+    expect(res.applied).toBe(false);
+    expect(res.reason).toBe("cap_reached");
+    expect(res.newBalance).toBe(cap * 5);
+    expect(await eventCount(USER_ID)).toBe(before);
+  });
+
+  it("rebuildBalanceStatement runs inside a batch (recordRipFn appends it)", async () => {
+    await seedUser(db, { shards: 9999 }); // drifted cache
+    await db.insert(shardEvents).values({
+      userId: USER_ID,
+      delta: 5,
+      reason: "dupe_refund",
+    });
+
+    const [rows] = await db.batch([rebuildBalanceStatement(db, USER_ID)]);
+
+    expect(rows).toEqual([{ shards: 5 }]);
+    expect(await balanceOf(USER_ID)).toBe(5);
   });
 });

@@ -442,8 +442,7 @@ try {
     const seen = new Set<string>();
     const deduped: Array<ResolvedBook> = [];
     const rejected: Array<{ query: TitleQuery; reason: string }> = [];
-    for (let i = 0; i < result.resolved.length; i++) {
-      const r = result.resolved[i];
+    for (const r of result.resolved) {
       if (seen.has(r.bookRowId)) {
         const original = deduped.find((d) => d.bookRowId === r.bookRowId);
         // Find the title query that produced this resolution. The

@@ -78,9 +78,9 @@ describe("iOS focus-zoom rule", () => {
     // Count unclosed `@layer <name> {` blocks preceding the rule.
     let depth = 0;
     const layerStarts: Array<number> = [];
-    for (let i = 0; i < before.length; i++) {
-      if (before[i] === "{") depth++;
-      else if (before[i] === "}") {
+    for (const ch of before) {
+      if (ch === "{") depth++;
+      else if (ch === "}") {
         depth--;
         while (
           layerStarts.length &&

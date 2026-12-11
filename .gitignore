@@ -21,3 +21,9 @@ todos.json
 scripts/migration-data/
 coverage
 dist
+
+# tear + CI caches
+.tear-failures/
+.tear-report.json
+.ci.log
+node_modules/.cache/

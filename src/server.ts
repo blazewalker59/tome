@@ -49,11 +49,31 @@ function isAuthRequest(request: Request): boolean {
   return pathname === "/api/auth" || pathname.startsWith("/api/auth/");
 }
 
+/**
+ * Liveness + D1 reachability for the post-deploy smoke check. Answered here,
+ * before auth and SSR, so it costs one `SELECT 1` and never renders a page.
+ * 503 when D1 can't be reached, so a broken binding fails the deploy job.
+ */
+async function health(env: CloudflareEnv): Promise<Response> {
+  const headers = { "cache-control": "no-store" };
+  try {
+    await env.DB.prepare("select 1").first();
+    return Response.json({ ok: true, db: "ok" }, { headers });
+  } catch {
+    return Response.json(
+      { ok: false, db: "unreachable" },
+      { status: 503, headers },
+    );
+  }
+}
+
 async function fetch(
   request: Request,
   env: CloudflareEnv,
   ctx: ExecutionContext,
 ): Promise<Response> {
+  if (new URL(request.url).pathname === "/health") return health(env);
+
   // Fallback for anything that escapes the ALS scope below.
   setWorkerEnv(env);
 

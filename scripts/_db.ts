@@ -2,7 +2,7 @@
  * Drizzle client for Node-side scripts (seeds, backfills, one-off admin jobs).
  *
  * Scripts cannot use `src/db/client.ts`: that module reads the D1 *binding*
- * off a Worker's env, which doesn't exist in a `tsx` process. Instead this
+ * off a Worker's env, which doesn't exist in a script process. Instead this
  * module hands `drizzle-orm/sqlite-proxy` a function that ships each SQL
  * statement to one of two places:
  *

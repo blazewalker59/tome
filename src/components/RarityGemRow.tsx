@@ -347,6 +347,13 @@ function popoverBody(props: RarityGemRowProps, r: Rarity): React.ReactNode {
   );
 }
 
+// Popover width in px — must match the `w-[14rem]` Tailwind class in
+// RarityPopover so the alignment math lines up. Module-level so the
+// layout effect's dependency list doesn't need to name constants.
+const POPOVER_W = 14 * 16; // 14rem @ 16px base = 224px
+const GAP = 8; // mt-2 ≈ 8px between anchor and popover
+const ANCHOR_PAD = 12; // horizontal offset used by start/end alignment
+
 /**
  * Anchored popover for a single rarity. Rendered through a portal to
  * `document.body` so the `backdrop-filter` on parent `.panel`
@@ -374,13 +381,6 @@ function RarityPopover({
   body: React.ReactNode;
   align?: "start" | "center" | "end";
 }) {
-  // Popover width in px — must match the `w-[14rem]` Tailwind class
-  // below so the alignment math lines up. Kept as a constant so the
-  // two places that need it can't drift apart.
-  const POPOVER_W = 14 * 16; // 14rem @ 16px base = 224px
-  const GAP = 8; // mt-2 ≈ 8px between anchor and popover
-  const ANCHOR_PAD = 12; // horizontal offset used by start/end alignment
-
   const [pos, setPos] = useState<{
     top: number;
     left: number;

@@ -1,19 +1,15 @@
 import { describe, expect, it } from "vitest";
+import { gen, property } from "@anomaly/tear/pbt";
+import { propTest } from "@anomaly/tear/pbt/vitest";
 import type { PoolEntry } from "@/lib/cards/pull";
+import type { Rarity } from "@/lib/cards/rarity";
 import {
   DEFAULT_PULL_COUNT,
   PULL_WEIGHTS,
   applyRip,
   pullPack,
 } from "@/lib/cards/pull";
-
-/**
- * Flat per-dupe refund used across tests. Matches the default in
- * `DEFAULTS.dupeRefund.shardsPerDupe` (CORE_LOOP_PLAN §1), but any
- * positive number would work — these tests only care that the
- * arithmetic `duplicates.length * shardsPerDupe` is respected.
- */
-const SHARDS_PER_DUPE = 5;
+import { classifyRip } from "@/lib/cards/classify-rip";
 
 /**
  * Tiny seeded RNG (mulberry32). We don't care about cryptographic quality —
@@ -31,64 +27,86 @@ function mulberry32(seed: number): () => number {
   };
 }
 
-const samplePool: Array<PoolEntry> = [
-  { bookId: "b1", rarity: "common" },
-  { bookId: "b2", rarity: "common" },
-  { bookId: "b3", rarity: "uncommon" },
-  { bookId: "b4", rarity: "rare" },
-  { bookId: "b5", rarity: "foil" },
-  { bookId: "b6", rarity: "legendary" },
+const RARITIES: ReadonlyArray<Rarity> = [
+  "common",
+  "uncommon",
+  "rare",
+  "foil",
+  "legendary",
 ];
+const BOOK_IDS = ["b1", "b2", "b3", "b4", "b5"] as const;
+
+/** A pool of 1..6 entries over a few book ids, so repeats are common. */
+const poolGen = gen.array(
+  gen.record({
+    bookId: gen.constantFrom(...BOOK_IDS),
+    rarity: gen.constantFrom(...RARITIES),
+  }),
+  { minLength: 1, maxLength: 6 },
+);
+/** Pull lists over the same small id set: in-rip repeats happen often. */
+const pullsGen = gen.array(
+  gen.record({
+    bookId: gen.constantFrom(...BOOK_IDS),
+    rarity: gen.constantFrom(...RARITIES),
+  }),
+  { maxLength: 8 },
+);
+const ownedGen = gen
+  .uniqueArray(gen.constantFrom(...BOOK_IDS), { maxLength: 5 })
+  .map((ids) => new Set<string>(ids));
 
 describe("pullPack", () => {
-  it("pulls the default of 5 cards from the pool", () => {
-    const result = pullPack({ pool: samplePool, rng: mulberry32(1) });
-    expect(result).toHaveLength(DEFAULT_PULL_COUNT);
-    for (const pull of result) {
-      const entry = samplePool.find((p) => p.bookId === pull.bookId);
-      expect(entry).toBeDefined();
-      expect(pull.rarity).toBe(entry?.rarity);
-    }
-  });
+  propTest(
+    "pullPack returns `count` pulls, each an entry of the pool",
+    property(
+      poolGen,
+      gen.int({ min: -1, max: 8 }),
+      gen.int({ min: 0, max: 1000 }),
+      (pool, count, seed, cx) => {
+        cx.collect(
+          count <= 0 ? "count<=0" : pool.length === 1 ? "solo" : "many",
+        );
+        const pulls = pullPack({ pool, count, rng: mulberry32(seed) });
+        expect(pulls, "pull-count").toHaveLength(Math.max(count, 0));
+        for (const pull of pulls) {
+          // Membership as a pair: a pull carries the rarity of the entry it
+          // came from, never a rarity the pool doesn't hold for that book.
+          expect(
+            pool.some(
+              (e) => e.bookId === pull.bookId && e.rarity === pull.rarity,
+            ),
+            "pull-from-pool",
+          ).toBe(true);
+        }
+      },
+    ),
+  );
 
-  it("respects an explicit count", () => {
-    expect(
-      pullPack({ pool: samplePool, count: 1, rng: mulberry32(1) }),
-    ).toHaveLength(1);
-    expect(
-      pullPack({ pool: samplePool, count: 12, rng: mulberry32(1) }),
-    ).toHaveLength(12);
-  });
+  propTest(
+    "pullPack is a pure function of the rng seed",
+    property(
+      poolGen,
+      gen.int({ min: 0, max: 8 }),
+      gen.int({ min: 0, max: 1000 }),
+      (pool, count, seed) => {
+        expect(
+          pullPack({ pool, count, rng: mulberry32(seed) }),
+          "same-seed-same-pulls",
+        ).toEqual(pullPack({ pool, count, rng: mulberry32(seed) }));
+      },
+    ),
+  );
 
-  it("returns an empty array when count is 0", () => {
-    expect(
-      pullPack({ pool: samplePool, count: 0, rng: mulberry32(1) }),
-    ).toEqual([]);
+  it("pulls the default of 5 cards", () => {
+    const pool: Array<PoolEntry> = [{ bookId: "solo", rarity: "rare" }];
+    expect(pullPack({ pool, rng: mulberry32(1) })).toHaveLength(
+      DEFAULT_PULL_COUNT,
+    );
   });
 
   it("throws on an empty pool", () => {
     expect(() => pullPack({ pool: [], rng: mulberry32(1) })).toThrow();
-  });
-
-  it("is deterministic for a given rng seed", () => {
-    const a = pullPack({ pool: samplePool, rng: mulberry32(42) });
-    const b = pullPack({ pool: samplePool, rng: mulberry32(42) });
-    expect(a).toEqual(b);
-  });
-
-  it("produces different results across different seeds", () => {
-    const a = pullPack({ pool: samplePool, rng: mulberry32(1) });
-    const b = pullPack({ pool: samplePool, rng: mulberry32(2) });
-    expect(a).not.toEqual(b);
-  });
-
-  it("collapses to the only entry when the pool has size 1", () => {
-    const pool: Array<PoolEntry> = [{ bookId: "solo", rarity: "rare" }];
-    const result = pullPack({ pool, count: 7, rng: mulberry32(99) });
-    expect(result).toHaveLength(7);
-    for (const pull of result) {
-      expect(pull).toEqual({ bookId: "solo", rarity: "rare" });
-    }
   });
 
   it("biases pulls toward higher-rarity cards (legendary outdraws common per-slot)", () => {
@@ -137,116 +155,61 @@ describe("pullPack", () => {
 });
 
 describe("applyRip", () => {
-  it("treats every pull as new when the user owns nothing", () => {
-    const pulls = [
-      { bookId: "b1", rarity: "common" as const },
-      { bookId: "b2", rarity: "rare" as const },
-    ];
-    const result = applyRip({
-      pulls,
-      ownedBookIds: new Set(),
-      shardsPerDupe: SHARDS_PER_DUPE,
-    });
-    expect(result.newCards).toEqual(pulls);
-    expect(result.duplicates).toEqual([]);
-    expect(result.shardsEarned).toBe(0);
-  });
+  propTest(
+    "applyRip splits pulls into first-time-new and duplicates, refunding each duplicate",
+    property(
+      pullsGen,
+      ownedGen,
+      gen.int({ min: 0, max: 10 }),
+      (pulls, owned, shardsPerDupe, cx) => {
+        const out = applyRip({ pulls, ownedBookIds: owned, shardsPerDupe });
+        cx.collect(
+          out.duplicates.length === 0
+            ? "no-dupes"
+            : out.newCards.length === 0
+              ? "all-dupes"
+              : "mixed",
+        );
+        expect(out.pulls, "pulls-preserved").toEqual(pulls);
+        expect(
+          out.newCards.length + out.duplicates.length,
+          "partition-size",
+        ).toBe(pulls.length);
+        const newIds = out.newCards.map((c) => c.bookId);
+        expect(new Set(newIds).size, "new-cards-distinct").toBe(newIds.length);
+        for (const id of newIds) {
+          expect(owned.has(id), "new-card-not-owned").toBe(false);
+        }
+        // Every distinct unowned book pulled becomes exactly one new card.
+        const unownedPulled = new Set(
+          pulls.map((p) => p.bookId).filter((id) => !owned.has(id)),
+        );
+        expect(new Set(newIds), "every-unowned-book-is-new").toEqual(
+          unownedPulled,
+        );
+        expect(out.shardsEarned, "refund-per-dupe").toBe(
+          out.duplicates.length * shardsPerDupe,
+        );
+      },
+    ),
+  );
 
-  it("treats every pull as a duplicate when all are already owned, awarding a flat per-dupe refund", () => {
-    const pulls = [
-      { bookId: "b1", rarity: "common" as const },
-      { bookId: "b2", rarity: "uncommon" as const },
-      { bookId: "b3", rarity: "rare" as const },
-      { bookId: "b4", rarity: "foil" as const },
-      { bookId: "b5", rarity: "legendary" as const },
-    ];
-    const owned = new Set(pulls.map((p) => p.bookId));
-    const result = applyRip({
-      pulls,
-      ownedBookIds: owned,
-      shardsPerDupe: SHARDS_PER_DUPE,
-    });
-
-    expect(result.newCards).toEqual([]);
-    expect(result.duplicates).toEqual(pulls);
-    // Flat refund per dupe — rarity doesn't affect the payout in v1
-    // (CORE_LOOP_PLAN §1). Per-rarity tuning is a later change.
-    expect(result.shardsEarned).toBe(pulls.length * SHARDS_PER_DUPE);
-  });
-
-  it("handles a mix of new and duplicate pulls", () => {
-    const pulls = [
-      { bookId: "owned-1", rarity: "rare" as const },
-      { bookId: "new-1", rarity: "common" as const },
-      { bookId: "owned-2", rarity: "legendary" as const },
-    ];
-    const result = applyRip({
-      pulls,
-      ownedBookIds: new Set(["owned-1", "owned-2"]),
-      shardsPerDupe: SHARDS_PER_DUPE,
-    });
-
-    expect(result.newCards).toEqual([{ bookId: "new-1", rarity: "common" }]);
-    expect(result.duplicates).toEqual([
-      { bookId: "owned-1", rarity: "rare" },
-      { bookId: "owned-2", rarity: "legendary" },
-    ]);
-    expect(result.shardsEarned).toBe(2 * SHARDS_PER_DUPE);
-  });
-
-  it("collapses a second copy of the same book pulled in the same rip into shards", () => {
-    const pulls = [
-      { bookId: "x", rarity: "foil" as const },
-      { bookId: "x", rarity: "foil" as const },
-      { bookId: "x", rarity: "foil" as const },
-    ];
-    const result = applyRip({
-      pulls,
-      ownedBookIds: new Set(),
-      shardsPerDupe: SHARDS_PER_DUPE,
-    });
-
-    // First copy is new; copies 2 and 3 are dupes-in-pack.
-    expect(result.newCards).toEqual([{ bookId: "x", rarity: "foil" }]);
-    expect(result.duplicates).toHaveLength(2);
-    expect(result.shardsEarned).toBe(2 * SHARDS_PER_DUPE);
-  });
-
-  it("scales linearly with shardsPerDupe", () => {
-    const pulls = [
-      { bookId: "a", rarity: "common" as const },
-      { bookId: "b", rarity: "common" as const },
-    ];
-    const owned = new Set(["a", "b"]);
-    const at5 = applyRip({ pulls, ownedBookIds: owned, shardsPerDupe: 5 });
-    const at10 = applyRip({ pulls, ownedBookIds: owned, shardsPerDupe: 10 });
-    expect(at5.shardsEarned).toBe(10);
-    expect(at10.shardsEarned).toBe(20);
-  });
-
-  it("awards zero shards when shardsPerDupe is zero", () => {
-    const pulls = [{ bookId: "a", rarity: "legendary" as const }];
-    const result = applyRip({
-      pulls,
-      ownedBookIds: new Set(["a"]),
-      shardsPerDupe: 0,
-    });
-    expect(result.duplicates).toHaveLength(1);
-    expect(result.shardsEarned).toBe(0);
-  });
-
-  it("preserves the original pulls in order", () => {
-    const pulls = [
-      { bookId: "a", rarity: "common" as const },
-      { bookId: "b", rarity: "rare" as const },
-    ];
-    const result = applyRip({
-      pulls,
-      ownedBookIds: new Set(["b"]),
-      shardsPerDupe: SHARDS_PER_DUPE,
-    });
-    expect(result.pulls).toEqual(pulls);
-    // Must be a copy, not the same reference (defensive).
-    expect(result.pulls).not.toBe(pulls);
-  });
+  propTest(
+    "classifyRip agrees with applyRip on the same pulls",
+    property(pullsGen, ownedGen, (pulls, owned) => {
+      const ids = pulls.map((p) => p.bookId);
+      const classified = classifyRip(ids, owned);
+      const applied = applyRip({
+        pulls,
+        ownedBookIds: owned,
+        shardsPerDupe: 5,
+      });
+      expect(classified.newBookIds, "same-new").toEqual(
+        applied.newCards.map((c) => c.bookId),
+      );
+      expect(classified.duplicateBookIds, "same-dupes").toEqual(
+        applied.duplicates.map((c) => c.bookId),
+      );
+    }),
+  );
 });
