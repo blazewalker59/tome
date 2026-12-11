@@ -110,7 +110,7 @@ Google OAuth redirect URIs (set in Google Cloud Console):
 - `http://localhost:8787/api/auth/callback/google` (`wrangler dev`)
 - `https://<prod-domain>/api/auth/callback/google`
 
-`BETTER_AUTH_URL` must match the origin you're actually serving from — it's used to build the Google redirect URL. It lives in `wrangler.jsonc`'s `vars` (dev default `http://localhost:3000`, production `https://tome.blazewalker59.workers.dev`), not in Worker secrets: it's the site's own address, not a credential. `trustedOrigins` in `src/lib/auth/server.ts` whitelists the two localhost ports so dev works on either.
+`BETTER_AUTH_URL` must match the origin you're actually serving from — it's used to build the Google redirect URL. It lives in `wrangler.jsonc`'s `vars` (dev default `http://localhost:3000`, production `https://tome.blaze.red`), not in Worker secrets: it's the site's own address, not a credential. Production also sets `BETTER_AUTH_EXTRA_HOSTS=tome.blazewalker59.workers.dev` so the legacy workers.dev address can still complete sign-in on itself (see `src/lib/auth/base-url.ts`); both callback URLs are registered in Google Cloud Console. `trustedOrigins` in `src/lib/auth/server.ts` whitelists the two localhost ports so dev works on either.
 
 ## Deploy to Cloudflare Workers
 

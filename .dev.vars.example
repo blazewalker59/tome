@@ -16,7 +16,7 @@ BETTER_AUTH_SECRET=
 
 # Canonical origin Better Auth uses for CSRF + OAuth callback URL construction.
 # NOT required: wrangler.jsonc already declares BETTER_AUTH_URL as a plain var
-# (http://localhost:3000 for dev, the workers.dev origin for production).
+# (http://localhost:3000 for dev, https://tome.blaze.red for production).
 # Uncomment only to override locally — e.g. if you serve on a different port.
 # BETTER_AUTH_URL=http://localhost:8787
 
