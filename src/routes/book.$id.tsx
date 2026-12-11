@@ -12,7 +12,12 @@ import { formatDate } from "@/lib/format/date";
 import { bookRowToCardData } from "@/lib/cards/book-to-card";
 import { Card } from "@/components/cards/Card";
 import { useToast } from "@/components/Toast";
-import { RARITY_STYLES, formatGenre, genreCode } from "@/lib/cards/style";
+import {
+  RARITY_STYLES,
+  formatGenre,
+  genreCode,
+  joinMeta,
+} from "@/lib/cards/style";
 import { getBookFn } from "@/server/collection";
 import {
   deleteReadingEntryFn,
@@ -111,9 +116,7 @@ function BookHero({ detail }: { detail: BookDetailPayload }) {
 
   return (
     <section className="rise-in">
-      <p className="eyebrow">
-        {genreLabel} · {genreCode(book.genre)}
-      </p>
+      <p className="eyebrow">{joinMeta(genreLabel, genreCode(book.genre))}</p>
       <h1 className="display mt-3 text-4xl font-black text-[var(--text)] sm:text-6xl">
         {book.title}
       </h1>

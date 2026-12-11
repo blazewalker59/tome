@@ -56,6 +56,24 @@ describe("extractAuthors", () => {
     ).toEqual(["A"]);
   });
 
+  it("keeps compound author roles and skips non-author ones", () => {
+    // The Nickel Boys' Hardcover record credits Colson Whitehead as
+    // "Author/Narrator"; strict equality used to drop him entirely.
+    expect(
+      extractAuthors([
+        {
+          contribution: "Author/Narrator",
+          author: { name: "Colson Whitehead" },
+        },
+        { contribution: "Author & Illustrator", author: { name: "B" } },
+        { contribution: "Narrator", author: { name: "N" } },
+        { contribution: "Source Material", author: { name: "S" } },
+        { contribution: "Co-Author", author: { name: "C" } },
+        { contribution: "", author: { name: "E" } },
+      ]),
+    ).toEqual(["Colson Whitehead", "B", "E"]);
+  });
+
   it("deduplicates repeated author names", () => {
     expect(
       extractAuthors([

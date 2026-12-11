@@ -263,7 +263,7 @@ describe("groupCards", () => {
       ["c1", { packId: "p1", packName: "Editorial Pack" }],
       ["c2", { packId: "p1", packName: "Editorial Pack" }],
       ["c3", { packId: "p2", packName: "Starter 2025" }],
-      // c4, c5 deliberately absent — they should cluster in "Unknown".
+      // c4, c5 deliberately absent — they should cluster in "Other pulls".
     ]);
     const result = groupCards(cards, "pack", { acquisitions });
     const byLabel = new Map(result.map((g) => [g.label, g]));
@@ -276,7 +276,7 @@ describe("groupCards", () => {
     expect(byLabel.get("Starter 2025")?.cards.map((c) => c.id)).toEqual(["c3"]);
     expect(
       byLabel
-        .get("Unknown")
+        .get("Other pulls")
         ?.cards.map((c) => c.id)
         .sort(),
     ).toEqual(["c4", "c5"]);

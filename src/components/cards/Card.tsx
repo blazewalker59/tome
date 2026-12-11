@@ -4,7 +4,12 @@ import { ArrowUpRight } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import type { CardData } from "@/lib/cards/types";
 import { CoverImage } from "@/components/CoverImage";
-import { RARITY_STYLES, formatGenre, genreCode } from "@/lib/cards/style";
+import {
+  RARITY_STYLES,
+  formatGenre,
+  genreCode,
+  joinMeta,
+} from "@/lib/cards/style";
 import { useHoloTilt, useReducedMotionPref } from "@/lib/ui/holo-tilt";
 
 export interface CardProps {
@@ -130,8 +135,7 @@ export function Card({
               </div>
               <div className="tcg-type">
                 <span className="truncate">
-                  {genreLabel}
-                  {card.publishedYear ? ` · ${card.publishedYear}` : ""}
+                  {joinMeta(genreLabel, card.publishedYear || null)}
                 </span>
                 <span>{code}</span>
               </div>
@@ -143,8 +147,7 @@ export function Card({
               </div>
               <div className="tcg-foot">
                 <span className="truncate">
-                  {code}
-                  {serial ? ` ${serial}` : ""} · {authors}
+                  {joinMeta(serial ? `${code} ${serial}` : code, authors)}
                 </span>
                 {card.pageCount > 0 && (
                   <span className="pp">{card.pageCount} pp</span>
@@ -165,9 +168,11 @@ export function Card({
             </div>
             <div>
               <h3 className="text-[var(--text)]">{card.title}</h3>
-              <p className="mt-[1cqw] text-[4cqw] text-[var(--text-dim)]">
-                {authors}
-              </p>
+              {authors && (
+                <p className="mt-[1cqw] text-[4cqw] text-[var(--text-dim)]">
+                  {authors}
+                </p>
+              )}
             </div>
             <p className="line-clamp-5 text-[3.9cqw] leading-relaxed text-[var(--text)]/90">
               {card.description}
@@ -213,7 +218,7 @@ export function Card({
           type="button"
           onClick={() => setFlipped((f) => !f)}
           aria-pressed={flipped}
-          aria-label={`${card.title} by ${authors}. ${rarity.label} ${genreLabel} card. ${
+          aria-label={`${card.title}${authors ? ` by ${authors}` : ""}. ${rarity.label}${genreLabel ? ` ${genreLabel}` : ""} card. ${
             flipped ? "Showing details; click to flip back." : "Click to flip."
           }`}
           className="absolute inset-0 z-10 cursor-pointer rounded-[4.6cqw] bg-transparent"

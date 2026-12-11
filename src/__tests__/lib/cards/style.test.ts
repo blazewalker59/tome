@@ -5,6 +5,8 @@ import {
   RARITY_STYLES,
   formatGenre,
   genreCode,
+  isUncuratedGenre,
+  joinMeta,
 } from "@/lib/cards/style";
 
 describe("RARITY_STYLES", () => {
@@ -42,6 +44,19 @@ describe("genreCode / formatGenre", () => {
     expect(genreCode("cozy-mystery")).toBe("COZ");
     expect(genreCode("x")).toBe("XXX");
     expect(genreCode("")).toBe("TOM");
+  });
+  it("never prints the ingest sentinel genre", () => {
+    for (const g of ["unknown", "Unknown", " UNKNOWN ", ""]) {
+      expect(isUncuratedGenre(g)).toBe(true);
+      expect(formatGenre(g)).toBe("");
+      expect(genreCode(g)).toBe("TOM");
+    }
+    expect(isUncuratedGenre("fantasy")).toBe(false);
+  });
+  it("joinMeta skips empty fragments", () => {
+    expect(joinMeta("", 2010)).toBe("2010");
+    expect(joinMeta("Fantasy", null, "FAN")).toBe("Fantasy · FAN");
+    expect(joinMeta("", undefined, false)).toBe("");
   });
   it("title-cases genres", () => {
     expect(formatGenre("science-fiction")).toBe("Science Fiction");

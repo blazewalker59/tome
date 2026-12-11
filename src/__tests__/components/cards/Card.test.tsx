@@ -125,6 +125,27 @@ describe("<Card>", () => {
     );
   });
 
+  it("never prints UNKNOWN for an uncurated genre or a missing author", () => {
+    const { container } = renderWithProviders(
+      <Card
+        card={{
+          ...sampleCard,
+          genre: "unknown",
+          authors: [],
+          publishedYear: 2010,
+        }}
+        interactive
+        flippable
+      />,
+    );
+    expect(container.textContent).not.toMatch(/unknown|\bUNK\b/i);
+    expect(container.querySelector(".tcg-type")?.textContent).toBe("2010TOM");
+    expect(container.querySelector(".tcg-foot")?.textContent).toBe("TOM272 pp");
+    expect(
+      screen.getByRole("button", { name: /^Piranesi\. Mythic card\./ }),
+    ).toBeInTheDocument();
+  });
+
   it("prints the collector number when given one", () => {
     const { container } = renderWithProviders(
       <Card card={sampleCard} serial="007/020" />,

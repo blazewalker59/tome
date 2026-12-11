@@ -137,7 +137,7 @@ export interface CardGroup {
 export interface GroupContext {
   /** Map bookId → { packId, packName } used by `pack` grouping. Entries
    *  without an attribution can omit `packId` — the book will fall into
-   *  an "Unknown" bucket keyed by label. */
+   *  an "Other pulls" bucket keyed by label. */
   acquisitions?: ReadonlyMap<
     string,
     { packId: string | null; packName: string }
@@ -197,7 +197,7 @@ export function groupCards(
 
   if (groupBy === "author") {
     return bucketBy(cards, (c) =>
-      (c.authors.length > 0 ? c.authors : ["Unknown"]).map(
+      (c.authors.length > 0 ? c.authors : ["No author listed"]).map(
         (a) => [a, a] as [string, string],
       ),
     ).map((g) => ({ key: `author:${g.key}`, label: g.label, cards: g.cards }));
@@ -212,7 +212,7 @@ export function groupCards(
       }
       // Fall back to whatever label we have so books with no packId
       // still cluster together sensibly rather than each owning a group.
-      const label = entry?.packName ?? "Unknown";
+      const label = entry?.packName ?? "Other pulls";
       return [[`label:${label}`, label]];
     }).map((g) => ({ key: `pack:${g.key}`, label: g.label, cards: g.cards }));
   }
@@ -255,7 +255,9 @@ function bucketBy(
  * stays importable from the server without dragging in UI style helpers.
  */
 function formatGenreLocal(genre: string): string {
-  if (!genre) return "";
+  // Mirrors `isUncuratedGenre` in style.ts (the ingest sentinel).
+  if (!genre || genre.trim().toLowerCase() === "unknown")
+    return "Uncategorized";
   return genre
     .split("-")
     .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
