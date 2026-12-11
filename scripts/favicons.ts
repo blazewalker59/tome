@@ -1,23 +1,26 @@
 /**
- * Regenerate raster favicon / PWA icons from `public/favicon.svg`.
+ * Regenerate every raster favicon / PWA icon from `public/favicon.svg`.
  *
  * Produces:
- *   - public/logo192.png        (192×192, PWA icon + apple-touch-icon)
- *   - public/logo512.png        (512×512, PWA icon)
- *   - public/favicon.ico        (multi-res ICO: 16, 32, 48)
- *   - public/maskable512.png    (512×512 maskable PWA icon: the mark scaled
- *                                into the 80% safe zone on a full-bleed void)
+ *   - public/favicon.ico          (16, 32, 48: the "small" variant, see below)
+ *   - public/apple-touch-icon.png (180×180, full-bleed: iOS rounds it itself)
+ *   - public/logo192.png          (192×192 PWA icon, rounded tile)
+ *   - public/logo512.png          (512×512 PWA icon, rounded tile)
+ *   - public/maskable512.png      (512×512 maskable: full-bleed void, the
+ *                                  art scaled into the central 80% safe zone)
  *
- * Why this exists: the app ships a single SVG source of truth
- * (`public/favicon.svg`) but browsers, PWAs, and iOS home-screens still
- * need raster fallbacks. Re-run this whenever the SVG mark changes:
+ * The SVG is hand-drawn and marks three hooks this script relies on:
+ *   - `<rect id="tile" … rx="…">`: the background. Full-bleed variants drop
+ *     its corner radius so iOS / Android masks never show transparent corners.
+ *   - `<g id="art">`: everything on top of the tile. The maskable variant
+ *     scales it about the centre.
+ *   - `class="detail"`: fine detail (page lines, sparkle) that turns to mush
+ *     below 64px. The ICO sizes drop it and enlarge the art slightly.
  *
- *   pnpm favicons
+ *   bun run favicons
  *
- * Dependencies are pulled on demand via `pnpm dlx` in the npm script so
- * we don't add them to the runtime/devDependencies graph. If you run
- * this file directly with `tsx`, make sure `sharp` and `png-to-ico` are
- * installed.
+ * `sharp` and `png-to-ico` are lazy-imported so `tsc --noEmit` doesn't need
+ * their types resolved for the app build.
  */
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -26,66 +29,51 @@ import path from "node:path";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const publicDir = path.resolve(here, "..", "public");
 
+const fullBleed = (svg: string) =>
+  svg.replace(/(<rect id="tile"[^>]*?)\s+rx="[\d.]+"/, "$1");
+
+const scaleArt = (svg: string, k: number) =>
+  svg.replace(
+    '<g id="art">',
+    `<g id="art" transform="translate(256 256) scale(${k}) translate(-256 -256)">`,
+  );
+
+const small = (svg: string) =>
+  scaleArt(
+    svg
+      .replace(/<g class="detail">[\s\S]*?<\/g>/g, "")
+      .replace(/<(\w+) class="detail"[^>]*\/>/g, ""),
+    1.08,
+  );
+
 async function main() {
-  // Lazy-imported so `tsc --noEmit` doesn't demand these as deps.
   const sharp = (await import("sharp")).default;
   const pngToIco = (await import("png-to-ico")).default;
 
-  const svgPath = path.join(publicDir, "favicon.svg");
-  const svg = await readFile(svgPath);
+  const source = await readFile(path.join(publicDir, "favicon.svg"), "utf8");
 
-  // PWA icons — straightforward PNG renders at the manifest's advertised
-  // sizes. `density` is bumped so sharp rasterizes the SVG at a high
-  // enough DPI that curves don't look chunky at 192×192.
-  const sizes = [
-    { name: "logo192.png", size: 192 },
-    { name: "logo512.png", size: 512 },
+  const render = (svg: string, size: number) =>
+    sharp(Buffer.from(svg), { density: Math.max(72, (size / 512) * 72 * 4) })
+      .resize(size, size)
+      .png({ compressionLevel: 9 })
+      .toBuffer();
+
+  const outputs: Array<[string, Promise<Buffer>]> = [
+    ["logo192.png", render(source, 192)],
+    ["logo512.png", render(source, 512)],
+    ["apple-touch-icon.png", render(fullBleed(source), 180)],
+    ["maskable512.png", render(scaleArt(fullBleed(source), 0.8), 512)],
   ];
-  for (const { name, size } of sizes) {
-    const out = path.join(publicDir, name);
-    await sharp(svg, { density: 384 })
-      .resize(size, size, {
-        fit: "contain",
-        background: { r: 0, g: 0, b: 0, alpha: 0 },
-      })
-      .png()
-      .toFile(out);
-    console.log(`wrote ${out}`);
+  for (const [name, buf] of outputs) {
+    await writeFile(path.join(publicDir, name), await buf);
+    console.log(`wrote public/${name}`);
   }
 
-  // Maskable icon: Android crops icons to arbitrary shapes, so the mark
-  // must sit inside the central 80% "safe zone" on a full-bleed ground.
-  const inner = await sharp(svg, { density: 384 })
-    .resize(360, 360)
-    .png()
-    .toBuffer();
-  const maskable = path.join(publicDir, "maskable512.png");
-  await sharp({
-    create: { width: 512, height: 512, channels: 4, background: "#0a0a12" },
-  })
-    .composite([{ input: inner, left: 76, top: 76 }])
-    .png()
-    .toFile(maskable);
-  console.log(`wrote ${maskable}`);
-
-  // Multi-resolution .ico. Windows / legacy browsers still request this
-  // path; embedding 16/32/48 covers tab favicons and File Explorer.
-  const icoSizes = [16, 32, 48];
-  const icoPngs = await Promise.all(
-    icoSizes.map((s) =>
-      sharp(svg, { density: 384 })
-        .resize(s, s, {
-          fit: "contain",
-          background: { r: 0, g: 0, b: 0, alpha: 0 },
-        })
-        .png()
-        .toBuffer(),
-    ),
+  const ico = await pngToIco(
+    await Promise.all([16, 32, 48].map((s) => render(small(source), s))),
   );
-  const ico = await pngToIco(icoPngs);
-  const icoPath = path.join(publicDir, "favicon.ico");
-  await writeFile(icoPath, ico);
-  console.log(`wrote ${icoPath}`);
+  await writeFile(path.join(publicDir, "favicon.ico"), ico);
+  console.log("wrote public/favicon.ico");
 }
 
 main().catch((err) => {
