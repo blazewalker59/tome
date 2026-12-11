@@ -5,14 +5,14 @@ import {
   notFound,
   useRouter,
 } from "@tanstack/react-router";
-import { BookOpen, Check, Star, Trash2 } from "lucide-react";
+import { Check, Star, Trash2 } from "lucide-react";
 import type { BookDetailPayload } from "@/server/collection";
 import type { ReadingEntry, ReadingStatus } from "@/server/reading";
+import { formatDate } from "@/lib/format/date";
 import { bookRowToCardData } from "@/lib/cards/book-to-card";
 import { Card } from "@/components/cards/Card";
-import { CoverImage } from "@/components/CoverImage";
 import { useToast } from "@/components/Toast";
-import { RARITY_STYLES, formatGenre } from "@/lib/cards/style";
+import { RARITY_STYLES, formatGenre, genreCode } from "@/lib/cards/style";
 import { getBookFn } from "@/server/collection";
 import {
   deleteReadingEntryFn,
@@ -52,145 +52,155 @@ export const Route = createFileRoute("/book/$id")({
 function BookDetailPage() {
   const { data, readingEntry } = Route.useLoaderData();
   const card = bookRowToCardData(data.book);
-  // The reading panel renders when the viewer is signed in — detected
-  // via `ownership !== null`, which is the same flag we use elsewhere
-  // to distinguish anonymous from authenticated callers. Ownership
-  // status itself isn't the gate anymore (see file header).
+  // `ownership !== null` is the signed-in flag (null for anonymous callers);
+  // the reading panel no longer depends on owning the card.
   const signedIn = data.ownership !== null;
 
   return (
-    <main className="page-wrap space-y-6 py-6 sm:space-y-8 sm:py-12">
-      {/* Breadcrumb-ish back affordance — on a phone this is cheaper
-          than the browser back chrome and more discoverable. */}
+    <main className="page-wrap py-6 sm:py-12">
       <Link
         to="/library/collection"
-        className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--sea-ink-soft)] underline-offset-4 hover:text-[var(--sea-ink)] hover:underline"
+        className="inline-flex min-h-9 items-center gap-1 font-mono text-xs uppercase tracking-[0.12em] text-[var(--text-dim)] no-underline hover:text-[var(--text)]"
       >
-        ← Back to collection
+        ← Binder
       </Link>
 
-      <BookHero detail={data} />
-
-      {signedIn ? (
-        <ReadingPanel bookId={data.book.id} initialEntry={readingEntry} />
-      ) : (
-        <UnlockCta signedIn={false} />
-      )}
-
-      {signedIn && data.ownership?.owned && (
-        <OwnerMetaPanel ownership={data.ownership} />
-      )}
-
-      {signedIn && !data.ownership?.owned && <UnlockCta signedIn={true} />}
-
-      {/* Visual anchor — show the Card component itself so the detail
-          page feels like an expanded version of what the user sees on
-          the collection grid. */}
-      <section className="rounded-[1.5rem] border border-[var(--line)] bg-[var(--surface)] p-6">
-        <p className="island-kicker mb-4">The card</p>
-        <div className="flex justify-center">
-          <div className="w-full max-w-[320px]">
-            <Card card={card} />
+      <div className="mt-4 grid items-start gap-10 lg:grid-cols-[minmax(0,440px)_1fr] lg:gap-16">
+        {/* Showcase: the live card on a holo pedestal. Tap to flip. */}
+        <div className="relative mx-auto w-full max-w-[340px] lg:sticky lg:top-[calc(var(--header-h,64px)+2rem)] lg:max-w-none">
+          <div
+            aria-hidden
+            className="absolute inset-[-12%] -z-10 rounded-full bg-[conic-gradient(from_0deg,#7cf5ff,#b78cff,#ff8ad8,#ffe27a,#7cffb2,#7cf5ff)] opacity-30 blur-[70px]"
+          />
+          <div className="mx-auto w-full max-w-[380px]">
+            <Card card={card} live className="w-full" />
           </div>
+          <p className="mt-4 text-center font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--text-faint)]">
+            Tap the card to flip it
+          </p>
         </div>
-      </section>
+
+        <div className="min-w-0 space-y-6">
+          <BookHero detail={data} />
+
+          {signedIn ? (
+            <ReadingPanel bookId={data.book.id} initialEntry={readingEntry} />
+          ) : (
+            <UnlockCta signedIn={false} />
+          )}
+
+          {signedIn && data.ownership?.owned && (
+            <OwnerMetaPanel ownership={data.ownership} />
+          )}
+
+          {signedIn && !data.ownership?.owned && <UnlockCta signedIn={true} />}
+        </div>
+      </div>
     </main>
   );
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Hero: cover + title + metadata + description
+// Hero: title + badges + metadata + description
 // ─────────────────────────────────────────────────────────────────────────────
 
 function BookHero({ detail }: { detail: BookDetailPayload }) {
-  const { book, packs } = detail;
+  const { book, packs, ownership } = detail;
   const rarity = RARITY_STYLES[book.rarity];
   const genreLabel = formatGenre(book.genre);
 
   return (
-    <section className="island-shell rise-in overflow-hidden rounded-[2rem] p-6 sm:p-10">
-      <div className="flex flex-col gap-6 sm:flex-row sm:gap-10">
-        <div className="mx-auto w-full max-w-[220px] shrink-0 sm:mx-0 sm:w-56">
-          <div
-            className={`relative aspect-[2/3] overflow-hidden rounded-2xl border bg-[var(--sand)] ${rarity.ring}`}
-          >
-            <CoverImage
-              src={book.coverUrl}
-              alt=""
-              className="h-full w-full object-cover"
-              loading="eager"
-              decoding="async"
-              fetchPriority="high"
-              fallback={
-                <div className="flex h-full w-full items-center justify-center text-[var(--sea-ink-soft)]">
-                  <BookOpen aria-hidden className="h-10 w-10" />
-                </div>
-              }
-            />
-          </div>
-        </div>
+    <section className="rise-in">
+      <p className="eyebrow">
+        {genreLabel} · {genreCode(book.genre)}
+      </p>
+      <h1 className="display mt-3 text-4xl font-black text-[var(--text)] sm:text-6xl">
+        {book.title}
+      </h1>
+      <p className="mt-3 text-lg text-[var(--text-dim)]">
+        {book.authors.join(", ")}
+      </p>
 
-        <div className="min-w-0 flex-1">
-          <p className="island-kicker">{rarity.label}</p>
-          <h1 className="display-title mt-2 text-3xl font-bold leading-tight text-[var(--sea-ink)] sm:text-4xl">
-            {book.title}
-          </h1>
-          <p className="mt-2 text-sm text-[var(--sea-ink-soft)] sm:text-base">
-            {book.authors.join(", ")}
-          </p>
+      <ul className="mt-5 flex flex-wrap gap-2 font-mono text-xs">
+        <li
+          className={`inline-flex items-center gap-2 rounded-xl px-3 py-1.5 font-semibold ${
+            book.rarity === "foil"
+              ? "bg-[image:var(--holo)] text-[var(--bg)]"
+              : book.rarity === "legendary"
+                ? "bg-[image:var(--ember)] text-[var(--bg)]"
+                : `${rarity.gemBg} ${rarity.gemText}`
+          }`}
+        >
+          <span className={rarity.gem} aria-hidden />
+          {rarity.label}
+          {book.rarity === "legendary" && " · top 1% of books"}
+        </li>
+        {ownership?.owned && (
+          <li className="rounded-xl border border-[var(--line)] bg-[var(--panel)] px-3 py-1.5 text-[var(--text)]">
+            You own ×{ownership.quantity}
+          </li>
+        )}
+        {packs.length > 0 && (
+          <li className="rounded-xl border border-[var(--line)] bg-[var(--panel)] px-3 py-1.5 text-[var(--text-dim)]">
+            In {packs.length} pack{packs.length === 1 ? "" : "s"}
+          </li>
+        )}
+      </ul>
 
-          {book.description && (
-            <p className="mt-5 max-w-prose text-sm leading-relaxed text-[var(--sea-ink)]/90 sm:text-base">
-              {book.description}
-            </p>
-          )}
+      {book.description && (
+        <p className="mt-6 max-w-prose text-base leading-relaxed text-[var(--text)]/90">
+          {book.description.replace(/[*_]{1,2}/g, "")}
+        </p>
+      )}
 
-          <dl className="mt-6 grid grid-cols-2 gap-3 text-xs uppercase tracking-[0.14em] text-[var(--sea-ink-soft)] sm:grid-cols-4">
-            <Meta label="Genre" value={genreLabel} />
-            {book.pageCount ? (
-              <Meta label="Pages" value={`${book.pageCount}`} />
-            ) : null}
-            {book.publishedYear ? (
-              <Meta label="Year" value={`${book.publishedYear}`} />
-            ) : null}
-            <Meta label="Rarity" value={rarity.label} />
-          </dl>
+      <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Meta
+          label="Pages"
+          value={book.pageCount ? `${book.pageCount}` : "—"}
+        />
+        <Meta
+          label="Published"
+          value={book.publishedYear ? `${book.publishedYear}` : "—"}
+        />
+        <Meta label="Genre" value={genreLabel} />
+        <Meta label="Rarity" value={rarity.label} />
+      </dl>
 
-          {book.moodTags.length > 0 && (
-            <ul className="mt-5 flex flex-wrap gap-2">
-              {book.moodTags.map((tag) => (
-                <li
-                  key={tag}
-                  className="rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-2.5 py-1 text-[11px] font-medium text-[var(--sea-ink-soft)]"
-                >
-                  {tag}
-                </li>
-              ))}
-            </ul>
-          )}
+      {book.moodTags.length > 0 && (
+        <ul className="mt-5 flex flex-wrap gap-2" aria-label="Mood tags">
+          {book.moodTags.map((tag) => (
+            <li
+              key={tag}
+              className="rounded-full border border-[var(--line-strong)] px-3 py-1 text-sm text-[var(--text-dim)]"
+            >
+              {tag}
+            </li>
+          ))}
+        </ul>
+      )}
 
-          {packs.length > 0 && (
-            <p className="mt-6 text-xs uppercase tracking-[0.14em] text-[var(--sea-ink-soft)]">
-              Found in:{" "}
-              {packs.map((p, i) => (
-                <span key={p.id}>
-                  <span className="text-[var(--sea-ink)]">{p.name}</span>
-                  {i < packs.length - 1 && " · "}
-                </span>
-              ))}
-            </p>
-          )}
-        </div>
-      </div>
+      {packs.length > 0 && (
+        <p className="mt-6 text-sm text-[var(--text-dim)]">
+          Found in{" "}
+          {packs.map((p, i) => (
+            <span key={p.id}>
+              <span className="text-[var(--text)]">{p.name}</span>
+              {i < packs.length - 1 && " · "}
+            </span>
+          ))}
+        </p>
+      )}
     </section>
   );
 }
 
 function Meta({ label, value }: { label: string; value: string }) {
   return (
-    <div>
-      <dt className="text-[10px] font-semibold">{label}</dt>
-      <dd className="mt-0.5 text-sm font-bold normal-case tracking-normal text-[var(--sea-ink)]">
+    <div className="rounded-2xl border border-[var(--line)] bg-[var(--panel)] px-4 py-3">
+      <dt className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--text-dim)]">
+        {label}
+      </dt>
+      <dd className="display mt-1.5 truncate text-lg font-bold text-[var(--text)] sm:text-xl">
         {value}
       </dd>
     </div>
@@ -206,10 +216,14 @@ function Meta({ label, value }: { label: string; value: string }) {
 // an entry exists, the full editor renders.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const STATUS_OPTIONS: Array<{ value: ReadingStatus; label: string }> = [
+const STATUS_OPTIONS: Array<{
+  value: ReadingStatus;
+  label: string;
+  grant?: string;
+}> = [
   { value: "tbr", label: "Want to read" },
-  { value: "reading", label: "Reading" },
-  { value: "finished", label: "Finished" },
+  { value: "reading", label: "Reading", grant: "+5" },
+  { value: "finished", label: "Finished", grant: "+100" },
 ];
 
 function ReadingPanel({
@@ -304,12 +318,12 @@ function ReadingPanel({
   // ── Unlogged state ─────────────────────────────────────────────
   if (!entry) {
     return (
-      <section className="island-shell rounded-[1.5rem] p-6 sm:p-8">
-        <p className="island-kicker">Reading log</p>
-        <h2 className="display-title mt-1 text-xl font-bold text-[var(--sea-ink)] sm:text-2xl">
+      <section className="panel rounded-3xl p-6 sm:p-7">
+        <p className="eyebrow">Reading log</p>
+        <h2 className="display mt-1 text-xl font-bold text-[var(--text)] sm:text-2xl">
           Log this book
         </h2>
-        <p className="mt-2 max-w-prose text-sm text-[var(--sea-ink-soft)]">
+        <p className="mt-2 max-w-prose text-sm text-[var(--text-dim)]">
           Track your reading and earn shards — 5 when you start, 100 when you
           finish.
         </p>
@@ -328,14 +342,15 @@ function ReadingPanel({
               className="view-tab"
             >
               {o.label}
+              {o.grant && (
+                <span className="font-mono text-xs opacity-70">
+                  {o.grant} ◆
+                </span>
+              )}
             </button>
           ))}
         </div>
-        {error && (
-          <p className="mt-3 text-xs text-[color:var(--rarity-legendary)]">
-            {error}
-          </p>
-        )}
+        {error && <p className="mt-3 text-xs text-[var(--danger)]">{error}</p>}
       </section>
     );
   }
@@ -343,11 +358,11 @@ function ReadingPanel({
   // ── Logged state ───────────────────────────────────────────────
   const rating = entry.rating;
   return (
-    <section className="island-shell rounded-[1.5rem] p-6 sm:p-8">
+    <section className="panel rounded-3xl p-6 sm:p-7">
       <div className="mb-5 flex items-baseline justify-between gap-3">
         <div>
-          <p className="island-kicker">Reading log</p>
-          <h2 className="display-title mt-1 text-xl font-bold text-[var(--sea-ink)] sm:text-2xl">
+          <p className="eyebrow">Reading log</p>
+          <h2 className="display mt-1 text-xl font-bold text-[var(--text)] sm:text-2xl">
             Your progress
           </h2>
         </div>
@@ -356,7 +371,7 @@ function ReadingPanel({
 
       {/* Status — three-state segmented control. */}
       <div className="mb-6">
-        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--sea-ink-soft)]">
+        <p className="font-mono mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--text-dim)]">
           Status
         </p>
         <div
@@ -377,6 +392,11 @@ function ReadingPanel({
               >
                 {active && <Check aria-hidden className="h-3.5 w-3.5" />}
                 {o.label}
+                {o.grant && (
+                  <span className="ml-1 font-mono text-xs opacity-70">
+                    {o.grant} ◆
+                  </span>
+                )}
               </button>
             );
           })}
@@ -385,7 +405,7 @@ function ReadingPanel({
 
       {/* Rating — 5 star buttons; click the active max to clear. */}
       <div className="mb-6">
-        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--sea-ink-soft)]">
+        <p className="font-mono mb-2 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--text-dim)]">
           Rating
         </p>
         <div
@@ -406,11 +426,11 @@ function ReadingPanel({
                   const next = rating === n ? null : n;
                   void save({ rating: next });
                 }}
-                className="p-1 text-[var(--sea-ink-soft)] transition-colors hover:text-[var(--sea-ink)]"
+                className="p-1 text-[var(--text-dim)] transition-colors hover:text-[var(--text)]"
               >
                 <Star
                   aria-hidden
-                  className={`h-6 w-6 ${filled ? "fill-[var(--lagoon)] text-[var(--lagoon)]" : ""}`}
+                  className={`h-6 w-6 ${filled ? "fill-[var(--accent)] text-[var(--accent)]" : ""}`}
                 />
               </button>
             );
@@ -419,7 +439,7 @@ function ReadingPanel({
             <button
               type="button"
               onClick={() => void save({ rating: null })}
-              className="ml-2 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--sea-ink-soft)] underline-offset-4 hover:text-[var(--sea-ink)] hover:underline"
+              className="font-mono ml-2 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--text-dim)] underline-offset-4 hover:text-[var(--text)] hover:underline"
             >
               Clear
             </button>
@@ -431,7 +451,7 @@ function ReadingPanel({
       <div>
         <label
           htmlFor="book-note"
-          className="mb-2 block text-xs font-semibold uppercase tracking-[0.16em] text-[var(--sea-ink-soft)]"
+          className="font-mono mb-2 block text-xs font-semibold uppercase tracking-[0.12em] text-[var(--text-dim)]"
         >
           Notes
         </label>
@@ -452,19 +472,15 @@ function ReadingPanel({
       </div>
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="text-[10px] uppercase tracking-[0.14em] text-[var(--sea-ink-soft)]">
-          {entry.startedAt && (
-            <>Started {new Date(entry.startedAt).toLocaleDateString()}</>
-          )}
+        <div className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--text-dim)]">
+          {entry.startedAt && <>Started {formatDate(entry.startedAt)}</>}
           {entry.startedAt && entry.finishedAt && " · "}
-          {entry.finishedAt && (
-            <>Finished {new Date(entry.finishedAt).toLocaleDateString()}</>
-          )}
+          {entry.finishedAt && <>Finished {formatDate(entry.finishedAt)}</>}
         </div>
         <button
           type="button"
           onClick={() => void onRemove()}
-          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--sea-ink-soft)] hover:text-[var(--sea-ink)]"
+          className="btn-secondary btn-danger min-h-9 rounded-2xl px-3 text-xs"
         >
           <Trash2 aria-hidden className="h-3 w-3" />
           Remove from log
@@ -491,14 +507,14 @@ function SaveIndicator({
 
   if (error) {
     return (
-      <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[color:var(--rarity-legendary)]">
+      <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--danger)]">
         {error}
       </span>
     );
   }
   if (!visible) return null;
   return (
-    <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--sea-ink-soft)]">
+    <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--text-dim)]">
       Saved
     </span>
   );
@@ -515,10 +531,9 @@ function OwnerMetaPanel({
 }) {
   if (!ownership.owned || !ownership.firstAcquiredAt) return null;
   return (
-    <section className="island-shell rounded-[1.5rem] px-6 py-4 sm:px-8">
-      <p className="text-[10px] uppercase tracking-[0.14em] text-[var(--sea-ink-soft)]">
-        Your copy · Added{" "}
-        {new Date(ownership.firstAcquiredAt).toLocaleDateString()}
+    <section className="panel rounded-3xl px-6 py-4 sm:px-7">
+      <p className="font-mono text-xs uppercase tracking-[0.12em] text-[var(--text-dim)]">
+        Your copy · Added {formatDate(ownership.firstAcquiredAt)}
         {ownership.quantity > 1 && ` · ${ownership.quantity} copies`}
       </p>
     </section>
@@ -531,24 +546,24 @@ function OwnerMetaPanel({
 
 function UnlockCta({ signedIn }: { signedIn: boolean }) {
   return (
-    <section className="island-shell rounded-[1.5rem] p-6 sm:p-8">
-      <p className="island-kicker">Not a card in your collection</p>
-      <h2 className="display-title mt-1 text-xl font-bold text-[var(--sea-ink)] sm:text-2xl">
+    <section className="panel rounded-3xl p-6 sm:p-7">
+      <p className="eyebrow">Not a card in your collection</p>
+      <h2 className="display mt-1 text-xl font-bold text-[var(--text)] sm:text-2xl">
         Rip a pack to add it
       </h2>
-      <p className="mt-2 max-w-xl text-sm text-[var(--sea-ink-soft)]">
+      <p className="mt-2 max-w-xl text-sm text-[var(--text-dim)]">
         {signedIn
           ? "Logging the book above doesn't require owning the card. Rip a pack to add this book as a card in your collection."
           : "Sign in to start tracking your reading and building your card collection."}
       </p>
       <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-        <Link to="/rip" className="btn-primary rounded-full px-5 text-sm">
+        <Link to="/rip" className="btn-primary rounded-2xl px-6 text-sm">
           Rip a pack
         </Link>
         {!signedIn && (
           <Link
             to="/sign-in"
-            className="btn-secondary rounded-full px-5 text-sm"
+            className="btn-secondary rounded-2xl px-6 text-sm"
           >
             Sign in
           </Link>

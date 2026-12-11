@@ -27,7 +27,7 @@
 import { eq } from "drizzle-orm";
 
 import { collectionCards, users } from "../src/db/schema";
-import { db } from "./_db";
+import { closeDb, db } from "./_db";
 
 // Hard-coded rather than argv-driven on purpose: this is a one-off
 // dev aid, not a general admin tool. Flip the literal below if you
@@ -57,4 +57,6 @@ try {
 } catch (err) {
   console.error("[reset-collection] ✗ failed:", err);
   process.exitCode = 1;
+} finally {
+  await closeDb();
 }

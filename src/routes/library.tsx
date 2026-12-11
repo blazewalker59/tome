@@ -34,8 +34,8 @@ const TABS: ReadonlyArray<{
   // (it's the denser surface and what most returning users want to
   // see), with Log as the quieter companion. library.index.tsx
   // redirects bare /library here.
-  { to: "/library/collection", label: "Collection" },
-  { to: "/library/reading", label: "Log" },
+  { to: "/library/collection", label: "Binder" },
+  { to: "/library/reading", label: "Reading log" },
 ];
 
 function LibraryLayout() {
@@ -53,8 +53,11 @@ function LibraryLayout() {
           pivot between its two facets. Kept intentionally close to
           the original /collection heading to minimise visual
           churn for existing users. */}
-      <h1 className="display-title mb-3 text-2xl font-bold text-[var(--sea-ink)] sm:mb-5 sm:text-4xl">
-        Library
+      <p className="eyebrow">Library</p>
+      <h1 className="display mb-4 mt-2 text-3xl font-black text-[var(--text)] sm:mb-6 sm:text-5xl">
+        {pathname.startsWith("/library/reading")
+          ? "Reading log"
+          : "Your binder"}
       </h1>
 
       {/* Tab row — reuses the canonical `.view-tabs` pill pattern
@@ -64,7 +67,7 @@ function LibraryLayout() {
       <nav
         role="tablist"
         aria-label="Library tabs"
-        className="view-tabs mb-4 flex gap-2 sm:mb-6"
+        className="view-tabs mb-5 flex gap-2 sm:mb-7"
       >
         {TABS.map((tab) => {
           const active = pathname.startsWith(tab.to);

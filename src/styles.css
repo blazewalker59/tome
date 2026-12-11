@@ -1,78 +1,117 @@
-@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Manrope:wght@400;500;600;700;800&display=swap");
+/* Self-hosted, SIL OFL fonts (Fontsource). Subsets are split by unicode-range
+   so browsers only fetch the glyph ranges a page actually uses. */
+@import "@fontsource-variable/unbounded/wght.css";
+@import "@fontsource-variable/instrument-sans/wght.css";
+@import "@fontsource-variable/jetbrains-mono/wght.css";
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
 
+/* ---------------------------------------------------------------------------
+   Tome — "Holo Night"
+   A collectible-card-game surface: a near-black void, an acid-volt accent for
+   the one thing you should press, and a prismatic holo spectrum reserved for
+   what's rare. Dark-only by design — the holo and ember treatments are tuned
+   against the void and lose their light on a pale ground.
+
+   Radii, type and shadows are Tailwind theme tokens, so the utilities already
+   sprinkled through the routes (`rounded-2xl`, `font-display`, …) pick up the
+   system without per-file edits.
+   --------------------------------------------------------------------------- */
 @theme {
-  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Unbounded Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono:
+    "JetBrains Mono Variable", ui-monospace, SFMono-Regular, monospace;
+
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1.125rem;
+  --radius-3xl: 1.5rem;
+
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.5);
+  --shadow-md: 0 8px 20px -8px rgb(0 0 0 / 0.7);
+  --shadow-lg: 0 18px 40px -16px rgb(0 0 0 / 0.8);
+  --shadow-xl: 0 28px 60px -24px rgb(0 0 0 / 0.85);
+  --shadow-2xl: 0 40px 80px -30px rgb(0 0 0 / 0.9);
 }
 
-/* ---------------------------------------------------------------------------
-   Tome — Botanical Journal palette
-   Inspired by pressed-flower field guides: forest green, terracotta clay,
-   ochre honey, parchment bone. Dark mode is the canonical surface; light
-   mode is a warm parchment alternate.
-   --------------------------------------------------------------------------- */
-
-/* Dark (canonical) ---------------------------------------------------------- */
 :root {
-  /* text */
-  --sea-ink: #ece4cf; /* parchment ink, primary text */
-  --sea-ink-soft: #a8a08b; /* faded ink */
+  color-scheme: dark;
+
+  /* ground + surfaces */
+  --bg: #0a0a12;
+  --panel: #14141f;
+  --panel-2: #1c1c2b;
+  --surface: rgba(24, 24, 38, 0.72);
+  --surface-strong: rgba(22, 22, 35, 0.94);
+  --surface-muted: rgba(255, 255, 255, 0.04);
+  --line: rgba(255, 255, 255, 0.09);
+  --line-strong: rgba(255, 255, 255, 0.18);
+  --inset-glint: rgba(255, 255, 255, 0.06);
+
+  /* text — every pair below clears WCAG AA (4.5:1) on --bg and --panel */
+  --text: #f3f1ff;
+  --text-dim: #a9a6c4;
+  --text-faint: #8a87a6;
 
   /* accents */
-  --lagoon: #7bc28a; /* fern, primary accent */
-  --lagoon-deep: #5aa370; /* moss, hover/pressed */
-  --palm: #d6a44a; /* ochre, kicker */
-  --clay: #c97256; /* terracotta, secondary accent */
+  --accent: #c6ff3d; /* "volt": the primary action, never decoration */
+  --accent-strong: #d8ff7a;
+  --on-accent: #10140a;
+  --violet: #b78cff;
+  --pink: #ff8ad8;
+  --cyan: #7cf5ff;
+  --kicker: var(--accent);
+  --danger: #ff6b7d;
+  --danger-soft: rgba(255, 107, 125, 0.14);
 
-  /* surface tones */
-  --sand: #1a231d; /* warm dark panel */
-  --foam: #131c17; /* slightly cooler panel */
-  --bg-base: #0d1411; /* deep moss, page ground */
+  --holo: linear-gradient(
+    115deg,
+    #7cf5ff 0%,
+    #b78cff 22%,
+    #ff8ad8 40%,
+    #ffe27a 58%,
+    #7cffb2 76%,
+    #7cf5ff 100%
+  );
+  --ember: linear-gradient(135deg, #ff3d6e 0%, #ff8a3d 45%, #ffe14d 100%);
 
-  --surface: rgba(20, 30, 24, 0.78);
-  --surface-strong: rgba(18, 28, 22, 0.92);
-  --line: rgba(236, 228, 207, 0.12);
-  --inset-glint: rgba(236, 228, 207, 0.08);
+  /* chrome */
+  --header-bg: rgba(10, 10, 18, 0.82);
+  --chip-bg: rgba(20, 20, 31, 0.8);
+  --chip-line: rgba(255, 255, 255, 0.1);
+  --link-bg-hover: rgba(255, 255, 255, 0.06);
+  --track-bg: rgba(255, 255, 255, 0.08);
 
-  --kicker: var(--palm);
-  --header-bg: rgba(13, 20, 17, 0.84);
-  --chip-bg: rgba(20, 30, 24, 0.72);
-  --chip-line: rgba(123, 194, 138, 0.22);
-  --link-bg-hover: rgba(26, 38, 30, 0.84);
+  /* rarity — the gem colors. Holo Foil and Mythic additionally get the
+     prismatic / ember gradients via the card + gem classes below. */
+  --rarity-common: #8c93a8;
+  --rarity-common-soft: rgba(140, 147, 168, 0.16);
+  --rarity-uncommon: #3de0a5;
+  --rarity-uncommon-soft: rgba(61, 224, 165, 0.14);
+  --rarity-rare: #ffc93d;
+  --rarity-rare-soft: rgba(255, 201, 61, 0.14);
+  --rarity-foil: #b78cff;
+  --rarity-foil-soft: rgba(183, 140, 255, 0.16);
+  --rarity-legendary: #ff7a45;
+  --rarity-legendary-soft: rgba(255, 122, 69, 0.16);
 
-  --hero-a: rgba(123, 194, 138, 0.18);
-  --hero-b: rgba(214, 164, 74, 0.12);
-  --hero-c: rgba(201, 114, 86, 0.1);
-
-  /* rarity (harmonized: lichen → fern → ochre → terracotta → garnet) */
-  --rarity-common: #6f6c5a;
-  --rarity-common-soft: rgba(180, 173, 150, 0.18);
-  --rarity-uncommon: #7bc28a;
-  --rarity-uncommon-soft: rgba(123, 194, 138, 0.18);
-  --rarity-rare: #d6a44a;
-  --rarity-rare-soft: rgba(214, 164, 74, 0.2);
-  --rarity-foil: #c97256;
-  --rarity-foil-soft: rgba(201, 114, 86, 0.2);
-  --rarity-legendary: #a8497a;
-  --rarity-legendary-soft: rgba(168, 73, 122, 0.22);
-
-  /* interactive (buttons, inputs, chips) — semantic so each mode tunes
-     them independently and components don't hard-code colors. */
-  --on-accent: #0d1411; /* dark text on a fern/lagoon-filled surface */
-  --btn-primary-bg: var(--lagoon);
-  --btn-primary-bg-hover: var(--lagoon-deep);
+  /* interactive */
+  --btn-primary-bg: var(--accent);
+  --btn-primary-bg-hover: var(--accent-strong);
   --btn-primary-text: var(--on-accent);
-  --btn-secondary-bg: rgba(20, 30, 24, 0.6);
-  --btn-secondary-bg-hover: rgba(26, 38, 30, 0.85);
-  --btn-secondary-text: var(--sea-ink);
+  --btn-secondary-bg: var(--panel);
+  --btn-secondary-bg-hover: var(--panel-2);
+  --btn-secondary-text: var(--text);
   --btn-secondary-border: var(--line);
-  --input-bg: rgba(13, 20, 17, 0.55);
+  --input-bg: rgba(255, 255, 255, 0.04);
   --input-border: var(--line);
-  --input-border-focus: var(--lagoon);
-  --chip-active-bg: var(--lagoon);
-  --chip-active-text: var(--on-accent);
-  --track-bg: rgba(236, 228, 207, 0.08);
+  --input-border-focus: var(--accent);
+  --chip-active-bg: var(--text);
+  --chip-active-text: var(--bg);
+  --focus-ring: var(--accent);
 
   /* App chrome heights — used by .viewport-stage to size full-screen views.
      `--chrome-top` accounts for the sticky header; `--chrome-bottom` for
@@ -87,122 +126,7 @@
      0 at mount and only resolve it later, so trusting a pure-CSS
      calc() here leaves a visible gap on non-scrolling routes. */
   --chrome-top: calc(68px + env(safe-area-inset-top));
-  --chrome-bottom: calc(56px + env(safe-area-inset-bottom));
-}
-
-/* Light (parchment alternate) ---------------------------------------------- */
-:root[data-theme="light"] {
-  --sea-ink: #1f2e25;
-  --sea-ink-soft: #5d6b60;
-
-  --lagoon: #3d7a4f;
-  --lagoon-deep: #2a5a38;
-  --palm: #a8543a;
-  --clay: #b56745;
-
-  --sand: #e8ddc4;
-  --foam: #f8f2e2;
-  --bg-base: #f1e9d6;
-
-  --surface: rgba(255, 252, 244, 0.78);
-  --surface-strong: rgba(255, 252, 244, 0.92);
-  --line: rgba(31, 46, 37, 0.14);
-  --inset-glint: rgba(255, 255, 255, 0.7);
-
-  --kicker: var(--palm);
-  --header-bg: rgba(248, 242, 226, 0.84);
-  --chip-bg: rgba(255, 252, 244, 0.82);
-  --chip-line: rgba(61, 122, 79, 0.22);
-  --link-bg-hover: rgba(255, 252, 244, 0.92);
-
-  --hero-a: rgba(61, 122, 79, 0.2);
-  --hero-b: rgba(168, 84, 58, 0.14);
-  --hero-c: rgba(214, 164, 74, 0.16);
-
-  --rarity-common: #87826b;
-  --rarity-common-soft: rgba(135, 130, 107, 0.18);
-  --rarity-uncommon: #3d7a4f;
-  --rarity-uncommon-soft: rgba(61, 122, 79, 0.16);
-  --rarity-rare: #b07b1d;
-  --rarity-rare-soft: rgba(176, 123, 29, 0.18);
-  --rarity-foil: #b56745;
-  --rarity-foil-soft: rgba(181, 103, 69, 0.2);
-  --rarity-legendary: #863e63;
-  --rarity-legendary-soft: rgba(134, 62, 99, 0.2);
-
-  --on-accent: #f8f2e2; /* light text on a forest-filled surface */
-  --btn-primary-bg: var(--lagoon);
-  --btn-primary-bg-hover: var(--lagoon-deep);
-  --btn-primary-text: var(--on-accent);
-  --btn-secondary-bg: rgba(255, 252, 244, 0.78);
-  --btn-secondary-bg-hover: rgba(255, 252, 244, 0.95);
-  --btn-secondary-text: var(--sea-ink);
-  --btn-secondary-border: var(--line);
-  --input-bg: rgba(255, 252, 244, 0.85);
-  --input-border: var(--line);
-  --input-border-focus: var(--lagoon);
-  --chip-active-bg: var(--lagoon);
-  --chip-active-text: var(--on-accent);
-  --track-bg: rgba(31, 46, 37, 0.1);
-}
-
-/* Auto (system) — no [data-theme] attribute means "follow OS"; default tokens
-   above are dark, so the light overrides only fire when the OS is light. */
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) {
-    --sea-ink: #1f2e25;
-    --sea-ink-soft: #5d6b60;
-
-    --lagoon: #3d7a4f;
-    --lagoon-deep: #2a5a38;
-    --palm: #a8543a;
-    --clay: #b56745;
-
-    --sand: #e8ddc4;
-    --foam: #f8f2e2;
-    --bg-base: #f1e9d6;
-
-    --surface: rgba(255, 252, 244, 0.78);
-    --surface-strong: rgba(255, 252, 244, 0.92);
-    --line: rgba(31, 46, 37, 0.14);
-    --inset-glint: rgba(255, 255, 255, 0.7);
-
-    --kicker: var(--palm);
-    --header-bg: rgba(248, 242, 226, 0.84);
-    --chip-bg: rgba(255, 252, 244, 0.82);
-    --chip-line: rgba(61, 122, 79, 0.22);
-    --link-bg-hover: rgba(255, 252, 244, 0.92);
-
-    --hero-a: rgba(61, 122, 79, 0.2);
-    --hero-b: rgba(168, 84, 58, 0.14);
-    --hero-c: rgba(214, 164, 74, 0.16);
-
-    --rarity-common: #87826b;
-    --rarity-common-soft: rgba(135, 130, 107, 0.18);
-    --rarity-uncommon: #3d7a4f;
-    --rarity-uncommon-soft: rgba(61, 122, 79, 0.16);
-    --rarity-rare: #b07b1d;
-    --rarity-rare-soft: rgba(176, 123, 29, 0.18);
-    --rarity-foil: #b56745;
-    --rarity-foil-soft: rgba(181, 103, 69, 0.2);
-    --rarity-legendary: #863e63;
-    --rarity-legendary-soft: rgba(134, 62, 99, 0.2);
-
-    --on-accent: #f8f2e2;
-    --btn-primary-bg: var(--lagoon);
-    --btn-primary-bg-hover: var(--lagoon-deep);
-    --btn-primary-text: var(--on-accent);
-    --btn-secondary-bg: rgba(255, 252, 244, 0.78);
-    --btn-secondary-bg-hover: rgba(255, 252, 244, 0.95);
-    --btn-secondary-text: var(--sea-ink);
-    --btn-secondary-border: var(--line);
-    --input-bg: rgba(255, 252, 244, 0.85);
-    --input-border: var(--line);
-    --input-border-focus: var(--lagoon);
-    --chip-active-bg: var(--lagoon);
-    --chip-active-text: var(--on-accent);
-    --track-bg: rgba(31, 46, 37, 0.1);
-  }
+  --chrome-bottom: calc(88px + env(safe-area-inset-bottom));
 }
 
 * {
@@ -214,109 +138,83 @@ body,
 #app {
   /* `100dvh` tracks the visual viewport including the iOS safe-area
      inset zones, so a short-content page (home, rip) still extends its
-     background paint all the way to the physical bottom edge. `100%`
-     alone collapses to the content height on standalone PWAs, which
-     left an unpainted strip below the nav bar that read as a floating
-     gap. Fallback to 100% for older engines. */
+     background paint all the way to the physical bottom edge. */
   min-height: 100%;
   min-height: 100dvh;
 }
 
 /* Paint the solid ground on <html> so the safe-area inset zone at the
-   bottom of an iOS standalone PWA (below the home indicator / below the
-   viewport's scrollable min-height) still shows our base color instead
-   of the browser's default black. `body`'s `background:` shorthand on
-   its own resets background-color to transparent, which left that strip
-   unpainted. */
+   bottom of an iOS standalone PWA still shows our base color instead of
+   the browser default. */
 html {
-  background-color: var(--bg-base);
+  background-color: var(--bg);
 }
 
 body {
   margin: 0;
-  color: var(--sea-ink);
+  color: var(--text);
   font-family: var(--font-sans);
-  background-color: var(--bg-base);
+  background-color: var(--bg);
   background-image:
-    radial-gradient(1100px 620px at -8% -10%, var(--hero-a), transparent 58%),
-    radial-gradient(1050px 620px at 112% -12%, var(--hero-b), transparent 62%),
-    radial-gradient(720px 380px at 50% 115%, var(--hero-c), transparent 68%),
-    linear-gradient(
-      180deg,
-      color-mix(in oklab, var(--foam) 70%, var(--bg-base)) 0%,
-      var(--foam) 44%,
-      var(--bg-base) 100%
+    radial-gradient(
+      900px 520px at 78% -12%,
+      rgba(183, 140, 255, 0.2),
+      transparent 62%
+    ),
+    radial-gradient(
+      800px 600px at -12% 28%,
+      rgba(124, 245, 255, 0.08),
+      transparent 62%
     );
-  overflow-x: hidden;
+  background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Dot-grid "stardust" — fades out down the page so content keeps a clean
+   ground. Fixed + pointer-events:none so it never costs a repaint on scroll. */
 body::before {
   content: "";
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: -1;
-  opacity: 0.32;
-  background:
-    radial-gradient(
-      circle at 20% 15%,
-      color-mix(in oklab, var(--lagoon) 50%, transparent),
-      transparent 36%
-    ),
-    radial-gradient(
-      circle at 78% 26%,
-      color-mix(in oklab, var(--clay) 40%, transparent),
-      transparent 42%
-    ),
-    radial-gradient(
-      circle at 42% 82%,
-      color-mix(in oklab, var(--palm) 35%, transparent),
-      transparent 38%
-    );
-}
-
-body::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: -1;
-  opacity: 0.1;
-  background-image:
-    linear-gradient(
-      color-mix(in oklab, var(--sea-ink) 12%, transparent) 1px,
-      transparent 1px
-    ),
-    linear-gradient(
-      90deg,
-      color-mix(in oklab, var(--sea-ink) 12%, transparent) 1px,
-      transparent 1px
-    );
+  background-image: radial-gradient(
+    rgba(255, 255, 255, 0.07) 1px,
+    transparent 1px
+  );
   background-size: 28px 28px;
-  mask-image: radial-gradient(circle at 50% 30%, black, transparent 78%);
+  mask-image: linear-gradient(#000, transparent 70%);
 }
 
 a {
-  color: var(--lagoon);
-  text-decoration-color: color-mix(in oklab, var(--lagoon) 50%, transparent);
+  color: var(--accent);
+  text-decoration-color: color-mix(in oklab, var(--accent) 50%, transparent);
   text-decoration-thickness: 1px;
-  text-underline-offset: 2px;
+  text-underline-offset: 3px;
 }
 
 a:hover {
-  color: var(--lagoon-deep);
+  color: var(--accent-strong);
+}
+
+/* One focus treatment, everywhere. Volt ring with a void gap so it reads on
+   any surface, including holo frames and volt buttons. */
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--violet) 45%, transparent);
+  color: var(--text);
 }
 
 code {
-  font-size: 0.9em;
+  font-family: var(--font-mono);
+  font-size: 0.88em;
   border: 1px solid var(--line);
-  background: color-mix(
-    in oklab,
-    var(--surface-strong) 82%,
-    var(--bg-base) 18%
-  );
+  background: var(--surface-muted);
   border-radius: 7px;
   padding: 2px 7px;
 }
@@ -332,61 +230,55 @@ pre code {
 
 .page-wrap {
   /* Horizontal gutters respect the iOS landscape notch / rounded corners
-     via env(safe-area-inset-left/right). The base 1rem padding still
-     applies; the inset is max()'d in so we never go tighter than 1rem
-     even on devices that report 0px insets. */
-  width: min(1080px, 100%);
+     via env(safe-area-inset-left/right). */
+  width: min(1200px, 100%);
   margin-inline: auto;
   padding-inline: max(1rem, env(safe-area-inset-left))
     max(1rem, env(safe-area-inset-right));
 }
 
-.display-title {
-  font-family: "Fraunces", Georgia, serif;
+/* Display type: Unbounded, tight. Used for headings and big numbers. */
+.display {
+  font-family: var(--font-display);
+  letter-spacing: -0.03em;
+  line-height: 0.98;
 }
 
-.island-shell {
+.text-holo {
+  background: var(--holo);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Panel — the one container. Solid enough that text on it always clears AA;
+   the faint top glint is the only ornament. */
+.panel {
   border: 1px solid var(--line);
-  background: linear-gradient(165deg, var(--surface-strong), var(--surface));
+  background: linear-gradient(180deg, var(--panel-2), var(--panel));
   box-shadow:
     0 1px 0 var(--inset-glint) inset,
-    0 22px 44px rgba(0, 0, 0, 0.18),
-    0 6px 18px rgba(0, 0, 0, 0.12);
-  backdrop-filter: blur(6px);
-}
-
-.feature-card {
-  background: linear-gradient(
-    165deg,
-    color-mix(in oklab, var(--surface-strong) 93%, var(--sand) 7%),
-    var(--surface)
-  );
-  box-shadow:
-    0 1px 0 var(--inset-glint) inset,
-    0 18px 34px rgba(0, 0, 0, 0.14),
-    0 4px 14px rgba(0, 0, 0, 0.1);
-}
-
-.feature-card:hover {
-  transform: translateY(-2px);
-  border-color: color-mix(in oklab, var(--lagoon) 35%, var(--line));
+    0 30px 60px -36px rgba(0, 0, 0, 0.9);
 }
 
 button,
-.island-shell,
+.panel,
 a {
   transition:
-    background-color 180ms ease,
-    color 180ms ease,
-    border-color 180ms ease,
-    transform 180ms ease;
+    background-color 160ms ease,
+    color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms ease;
 }
 
-.island-kicker {
-  letter-spacing: 0.16em;
+/* Eyebrow / kicker — mono, tracked, volt. */
+.eyebrow {
+  font-family: var(--font-mono);
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  font-weight: 700;
-  font-size: 0.69rem;
+  font-weight: 600;
+  font-size: 0.7rem;
   color: var(--kicker);
 }
 
@@ -394,52 +286,35 @@ a {
   position: relative;
   display: inline-flex;
   align-items: center;
+  min-height: 36px;
+  padding: 0 1rem;
+  border-radius: 9999px;
   text-decoration: none;
-  color: var(--sea-ink-soft);
+  color: var(--text-dim);
+  font-weight: 600;
 }
 
-.nav-link::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  bottom: -6px;
-  width: 100%;
-  height: 2px;
-  transform: scaleX(0);
-  transform-origin: left;
-  background: linear-gradient(90deg, var(--lagoon), var(--palm));
-  transition: transform 170ms ease;
+.nav-link:hover {
+  color: var(--text);
 }
 
-.nav-link:hover,
 .nav-link.is-active {
-  color: var(--sea-ink);
-}
-
-.nav-link:hover::after,
-.nav-link.is-active::after {
-  transform: scaleX(1);
-}
-
-@media (max-width: 640px) {
-  .nav-link::after {
-    bottom: -4px;
-  }
+  color: var(--bg);
+  background: var(--text);
 }
 
 .site-footer {
   border-top: 1px solid var(--line);
-  background: color-mix(in oklab, var(--header-bg) 84%, transparent 16%);
 }
 
 .rise-in {
-  animation: rise-in 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: rise-in 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes rise-in {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
@@ -448,8 +323,7 @@ a {
 }
 
 /* ---------------------------------------------------------------------------
-   Interactive primitives — use these instead of hard-coding bg/text colors
-   so light/dark always have proper contrast.
+   Interactive primitives — use these instead of hard-coding colors.
    --------------------------------------------------------------------------- */
 
 .btn-primary {
@@ -459,14 +333,15 @@ a {
   gap: 0.5rem;
   background: var(--btn-primary-bg);
   color: var(--btn-primary-text);
-  border: 1px solid color-mix(in oklab, var(--btn-primary-bg) 70%, transparent);
-  font-weight: 600;
+  border: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0;
   text-decoration: none;
   cursor: pointer;
   box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.18) inset,
-    0 10px 24px -10px
-      color-mix(in oklab, var(--btn-primary-bg) 80%, transparent);
+    0 0 0 4px rgba(198, 255, 61, 0.12),
+    0 12px 30px -12px rgba(198, 255, 61, 0.55);
 }
 
 .btn-primary:hover {
@@ -475,9 +350,13 @@ a {
   transform: translateY(-1px);
 }
 
-.btn-primary:focus-visible {
-  outline: 2px solid var(--btn-primary-bg-hover);
-  outline-offset: 2px;
+.btn-primary:disabled,
+.btn-primary[aria-disabled="true"] {
+  cursor: not-allowed;
+  background: var(--panel-2);
+  color: var(--text-faint);
+  box-shadow: none;
+  transform: none;
 }
 
 .btn-secondary {
@@ -488,43 +367,44 @@ a {
   background: var(--btn-secondary-bg);
   color: var(--btn-secondary-text);
   border: 1px solid var(--btn-secondary-border);
+  font-family: var(--font-display);
   font-weight: 600;
+  letter-spacing: 0;
   text-decoration: none;
   cursor: pointer;
-  backdrop-filter: blur(6px);
 }
 
 .btn-secondary:hover {
   background: var(--btn-secondary-bg-hover);
   color: var(--btn-secondary-text);
-  border-color: color-mix(
-    in oklab,
-    var(--lagoon) 40%,
-    var(--btn-secondary-border)
-  );
+  border-color: var(--line-strong);
   transform: translateY(-1px);
 }
 
-.btn-secondary:focus-visible {
-  outline: 2px solid var(--lagoon);
-  outline-offset: 2px;
+.btn-danger {
+  color: var(--danger);
+  border-color: color-mix(in oklab, var(--danger) 40%, transparent);
 }
 
 .input-field {
   background: var(--input-bg);
-  color: var(--sea-ink);
+  color: var(--text);
   border: 1px solid var(--input-border);
-  backdrop-filter: blur(6px);
 }
 
 .input-field::placeholder {
-  color: color-mix(in oklab, var(--sea-ink-soft) 80%, transparent);
+  color: var(--text-faint);
 }
 
 .input-field:focus {
   outline: none;
   border-color: var(--input-border-focus);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--lagoon) 24%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 22%, transparent);
+}
+
+select.input-field option {
+  background: var(--panel);
+  color: var(--text);
 }
 
 /*
@@ -590,22 +470,17 @@ a {
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  background: var(--btn-secondary-bg);
-  color: var(--sea-ink-soft);
-  border: 1px solid var(--btn-secondary-border);
+  gap: 0.4rem;
+  background: var(--panel);
+  color: var(--text-dim);
+  border: 1px solid var(--line);
   font-weight: 600;
   cursor: pointer;
-  backdrop-filter: blur(6px);
 }
 
 .chip:hover {
-  color: var(--sea-ink);
-  border-color: color-mix(
-    in oklab,
-    var(--lagoon) 40%,
-    var(--btn-secondary-border)
-  );
+  color: var(--text);
+  border-color: var(--line-strong);
 }
 
 .chip[aria-pressed="true"],
@@ -615,11 +490,8 @@ a {
   border-color: var(--chip-active-bg);
 }
 
-/* View tabs — top-level pivot control on the collection page. Scrolls
-   horizontally on narrow viewports so additional view modes can be
-   added without redesigning the toolbar. Hide the scrollbar: the scroll
-   gesture + gradient fade (via the container padding) are the visual
-   affordance. */
+/* View tabs — segmented pill control. Scrolls horizontally on narrow
+   viewports; scrollbar hidden, the scroll gesture is the affordance. */
 .view-tabs {
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
@@ -638,29 +510,19 @@ a {
   min-height: 40px;
   padding: 0 1.1rem;
   border-radius: 9999px;
-  border: 1px solid var(--btn-secondary-border);
-  background: var(--btn-secondary-bg);
-  color: var(--sea-ink-soft);
-  font-size: 0.78rem;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text-dim);
+  font-size: 0.82rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
   scroll-snap-align: start;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition:
-    color 160ms ease,
-    background-color 160ms ease,
-    border-color 160ms ease;
-  backdrop-filter: blur(6px);
 }
 
 .view-tab:hover {
-  color: var(--sea-ink);
-  border-color: color-mix(
-    in oklab,
-    var(--lagoon) 40%,
-    var(--btn-secondary-border)
-  );
+  color: var(--text);
+  border-color: var(--line-strong);
 }
 
 .view-tab.is-active,
@@ -670,45 +532,51 @@ a {
   border-color: var(--chip-active-bg);
 }
 
-/* Bottom tab bar (mobile-only) — sits above the iOS home indicator. */
+/* Bottom tab bar (mobile-only) — a floating pill above the home indicator,
+   with Rip as the raised volt action in the middle. */
 .bottom-tab {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.2rem;
-  min-height: 56px;
-  padding: 0.5rem 0.75rem;
-  color: var(--sea-ink-soft);
+  gap: 0.15rem;
+  min-height: 52px;
+  border-radius: 16px;
+  color: var(--text-dim);
+  font-size: 0.68rem;
+  font-weight: 600;
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
-  transition: color 160ms ease;
 }
 
-.bottom-tab:hover {
-  color: var(--sea-ink);
-}
-
+.bottom-tab:hover,
 .bottom-tab.is-active {
-  color: var(--lagoon);
+  color: var(--text);
 }
 
-.bottom-tab.is-active::before {
+.bottom-tab.is-active::after {
   content: "";
   position: absolute;
-  top: 0;
-  width: 28px;
-  height: 3px;
-  border-radius: 0 0 3px 3px;
-  background: linear-gradient(90deg, var(--lagoon), var(--palm));
+  bottom: 4px;
+  width: 4px;
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--accent);
+}
+
+.bottom-tab.is-rip {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.bottom-tab.is-rip.is-active::after {
+  background: var(--on-accent);
 }
 
 /* Reserve space at the bottom of every page so content isn't hidden under
    the bottom tab bar on phones. Driven by `--chrome-bottom`, which
-   `BottomTabs` keeps in sync with the nav's actual rendered height
-   (including the safe-area inset) via a ResizeObserver. Desktop
-   overrides the var to 0 below — nav is hidden there. */
+   `BottomTabs` keeps in sync with the nav's rendered height. */
 body {
   padding-bottom: var(--chrome-bottom);
 }
@@ -736,9 +604,17 @@ body {
   overflow: hidden;
 }
 
-/* Card stage: container-query-sized slot that fits a 2:3 card to whichever
-   axis constrains first (width OR height), capped at 320 px / 280 px. Use
-   inside a flex column with `flex-1 min-h-0` to give it a real height. */
+/* A viewport-stage route owns the whole screen, so the document behind it is
+   empty — and the site footer, being the only in-flow content left, used to
+   render directly under the header, above the pack (the "footer above the
+   pack" bug on desktop /rip). Hide it whenever a stage is mounted. */
+body:has(.viewport-stage) .site-footer {
+  display: none;
+}
+
+/* Card stage: container-query-sized slot that fits a 63:88 card to whichever
+   axis constrains first (width OR height). Use inside a flex column with
+   `flex-1 min-h-0` to give it a real height. */
 .card-stage {
   flex: 1 1 0%;
   min-height: 0;
@@ -749,14 +625,8 @@ body {
 }
 
 .card-fit {
-  width: min(100cqw, calc(100cqh * 2 / 3), 320px);
-  aspect-ratio: 2 / 3;
-}
-
-@media (min-width: 640px) {
-  .card-fit {
-    width: min(100cqw, calc(100cqh * 2 / 3), 280px);
-  }
+  width: min(100cqw, calc(100cqh * 63 / 88), 340px);
+  aspect-ratio: 63 / 88;
 }
 
 /* Touch-target enforcement: every interactive primitive ≥ 44 px tall. */
@@ -766,7 +636,7 @@ body {
 }
 
 .chip {
-  min-height: 36px; /* compact filter chips, still finger-friendly */
+  min-height: 36px;
 }
 
 @media (max-width: 639px) {
@@ -775,21 +645,9 @@ body {
   }
 }
 
-/* Bottom sheet — built on native <dialog>. Backdrop dims the page; the
-   panel slides up from the bottom edge. Mobile-only: on desktop we keep
-   filter UIs inline so this rarely opens, but the styles still work if it
-   does.
-
-   Structure: the <dialog> itself is used only for its modal semantics
-   (backdrop pseudo-element, focus trap, Esc-to-close, top-layer
-   promotion). It's sized to `0x0` and pinned at `bottom: 0` so it
-   never intercepts space. The visible panel is a `position: fixed`
-   child that anchors itself to the viewport bottom directly — this
-   sidesteps the mess of UA defaults around open-dialog sizing
-   (Chrome applies `margin: auto` + `width: fit-content` which
-   conflicts with trying to stretch the dialog via `inset: 0`, and
-   the observable bug was a blurred backdrop with a zero-height
-   panel). */
+/* Bottom sheet — built on native <dialog>. The dialog is pinned at the
+   bottom edge purely for its modal semantics (backdrop, focus trap,
+   Esc-to-close); the visible panel is a fixed child. */
 .bottom-sheet {
   border: 0;
   background: transparent;
@@ -804,30 +662,24 @@ body {
   right: 0;
   bottom: 0;
   top: auto;
-  color: var(--sea-ink);
-  /* The panel is the only visible thing; the dialog element just
-     anchors the backdrop. Making the dialog itself overflow-visible
-     so the child panel can extend above its box. */
+  color: var(--text);
   overflow: visible;
 }
 
 .bottom-sheet::backdrop {
-  background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(2px);
+  background: rgba(4, 4, 10, 0.7);
+  backdrop-filter: blur(3px);
 }
 
 .bottom-sheet-panel {
-  /* The dialog itself is now pinned at the bottom edge with auto
-     width/height, so the panel just needs to stretch to the viewport
-     width. No absolute positioning tricks required. */
   width: 100vw;
   max-height: 85vh;
   overflow-y: auto;
-  background: var(--surface-strong);
-  border-top: 1px solid var(--line);
-  border-radius: 1.25rem 1.25rem 0 0;
+  background: var(--panel);
+  border-top: 1px solid var(--line-strong);
+  border-radius: 1.5rem 1.5rem 0 0;
   padding: 1.25rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom));
-  box-shadow: 0 -20px 50px -10px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 -24px 60px -10px rgba(0, 0, 0, 0.7);
   animation: sheet-slide-up 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -840,17 +692,8 @@ body {
   }
 }
 
-/* ---------------------------------------------------------------------------
-   Route transitions (mobile only)
-   TanStack Router calls `document.startViewTransition()` around every
-   navigation (enabled via `defaultViewTransition: true` on the router).
-   The browser snapshots the old DOM and the new DOM into pseudo-elements
-   (`::view-transition-old/new(root)`) and we animate them. Default
-   browser behavior is a cross-fade; we override with a slide on mobile.
-   Desktop falls through to the cross-fade, which reads as normal web
-   navigation at that width. Respects prefers-reduced-motion via the
-   no-preference guard.
-   --------------------------------------------------------------------------- */
+/* Route transitions (mobile only) — TanStack Router wraps navigations in
+   `document.startViewTransition()`; slide on phones, cross-fade elsewhere. */
 @media (max-width: 639.98px) and (prefers-reduced-motion: no-preference) {
   ::view-transition-old(root) {
     animation: route-slide-out-left 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -882,28 +725,19 @@ body {
   }
 }
 
-/* Prevent the off-screen starting position from expanding the
-   viewport. Without this, a horizontal transform starting at 16px
-   could trigger a horizontal scrollbar flash during the transition. */
 body {
   overflow-x: clip;
 }
 
-/* Loading skeleton — a soft shimmering placeholder tile. Used by
-   the collection grid to gate above-the-fold cards behind their
-   real cover-image load so the page doesn't pop in with half-
-   loaded covers. The gradient reuses the app's sand/foam tokens
-   (light theme) and falls back to a neutral surface tint in
-   dark mode so the shimmer remains readable on both. The motion
-   is disabled when the user prefers reduced motion. */
+/* Loading skeleton — a soft shimmering placeholder tile. */
 .skeleton {
   position: relative;
   overflow: hidden;
   background: linear-gradient(
     90deg,
-    color-mix(in oklab, var(--sand) 60%, var(--foam)) 0%,
-    color-mix(in oklab, var(--foam) 85%, var(--sand)) 50%,
-    color-mix(in oklab, var(--sand) 60%, var(--foam)) 100%
+    var(--panel) 0%,
+    var(--panel-2) 50%,
+    var(--panel) 100%
   );
   background-size: 200% 100%;
   animation: skeleton-shimmer 1.4s ease-in-out infinite;
@@ -918,7 +752,725 @@ body {
   }
 }
 
+/* ---------------------------------------------------------------------------
+   Rarity gems
+   --------------------------------------------------------------------------- */
+.gem {
+  display: inline-block;
+  flex: none;
+  width: 0.7em;
+  height: 0.7em;
+  border-radius: 0.14em;
+  transform: rotate(45deg);
+  background: var(--gem, var(--rarity-common));
+}
+
+.gem-common {
+  --gem: var(--rarity-common);
+}
+.gem-uncommon {
+  --gem: var(--rarity-uncommon);
+}
+.gem-rare {
+  --gem: var(--rarity-rare);
+}
+.gem-foil {
+  --gem: var(--holo);
+}
+.gem-legendary {
+  --gem: var(--ember);
+}
+
+/* ---------------------------------------------------------------------------
+   The card ("tcg")
+
+   Sized by its container: the root is an inline-size container and every
+   inner measurement is in `cqw`, so one component renders identically at
+   56px in a deck row and 380px on the detail page with no width prop.
+
+   Readability rule: holo/glare layers only ever sit over the frame and the
+   art window. The name bar and text box have opaque backgrounds above the
+   effect layers, so foil can never wash out type.
+
+   Pointer tilt writes --rx/--ry (degrees) and --mx/--my (percent) on the
+   root; see `useHoloTilt`. Everything degrades to a static, still-beautiful
+   card when those are unset (SSR, touch without gyro, reduced motion).
+   --------------------------------------------------------------------------- */
+.tcg {
+  --acc: var(--rarity-common);
+  container-type: inline-size;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 63 / 88;
+  perspective: 1100px;
+}
+
+.tcg-body {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 500ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.tcg[data-tilting="true"] .tcg-body {
+  transition: transform 80ms linear;
+}
+
+.tcg-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 4.6cqw;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+}
+
+.tcg-frame {
+  padding: 2.3cqw;
+  background: linear-gradient(
+    160deg,
+    color-mix(in oklab, var(--acc) 72%, white),
+    var(--acc) 38%,
+    color-mix(in oklab, var(--acc) 52%, black)
+  );
+  box-shadow:
+    0 6cqw 11cqw -4cqw rgba(0, 0, 0, 0.85),
+    0 0 0 1px rgba(255, 255, 255, 0.12) inset;
+}
+
+.tcg-inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border-radius: 2.9cqw;
+  overflow: hidden;
+  background: linear-gradient(180deg, #191927, #0f0f19);
+}
+
+.tcg-name {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2cqw;
+  padding: 2.1cqw 2.9cqw 1.9cqw;
+  background: inherit;
+  font-weight: 700;
+  font-size: 4.6cqw;
+  line-height: 1.1;
+  color: var(--text);
+}
+
+.tcg-name > span:first-child {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tcg-name .gem {
+  width: 4.4cqw;
+  height: 4.4cqw;
+  box-shadow: 0 0 2.6cqw var(--acc);
+}
+
+.tcg-art {
+  position: relative;
+  flex: none;
+  height: 55%;
+  margin: 0 1.9cqw;
+  border-radius: 1.5cqw;
+  overflow: hidden;
+  background: #000;
+  box-shadow: 0 0 0 0.5cqw rgba(255, 255, 255, 0.1);
+}
+
+.tcg-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+}
+
+.tcg-type {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 2cqw;
+  margin: 1.9cqw 1.9cqw 0;
+  padding: 1.3cqw 2.1cqw;
+  border-radius: 1.3cqw;
+  background: #22222f;
+  font-size: 3cqw;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #d3d0ea;
+  white-space: nowrap;
+}
+
+.tcg-text {
+  position: relative;
+  z-index: 3;
+  flex: 1;
+  min-height: 0;
+  margin: 1.4cqw 1.9cqw 0;
+  padding: 1.4cqw 2.3cqw;
+  overflow: hidden;
+  font-size: 3.15cqw;
+  line-height: 1.32;
+  color: #dcd9f0;
+}
+
+.tcg-text strong {
+  display: block;
+  color: var(--text);
+  font-weight: 700;
+}
+
+.tcg-text q {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: 0.9cqw;
+  font-style: italic;
+  color: var(--text-dim);
+}
+
+.tcg-foot {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.2cqw 3.1cqw 2.3cqw;
+  font-family: var(--font-mono);
+  font-size: 2.6cqw;
+  color: var(--text-dim);
+}
+
+.tcg-foot .pp {
+  padding: 0.3cqw 2cqw;
+  border-radius: 99em;
+  border: 1px solid var(--line-strong);
+  color: var(--text);
+}
+
+/* Small cards (deck rows, thumbnails): drop the text box, the art fills. */
+@container (max-width: 150px) {
+  .tcg-text,
+  .tcg-type,
+  .tcg-foot {
+    display: none;
+  }
+  .tcg-art {
+    flex: 1;
+    height: auto;
+    margin-bottom: 1.9cqw;
+  }
+  .tcg-name {
+    font-size: 7cqw;
+  }
+}
+
+/* effect layers */
+.tcg-holo,
+.tcg-glare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+}
+
+.tcg-glare {
+  z-index: 4;
+  background: radial-gradient(
+    circle at var(--mx, 50%) var(--my, 30%),
+    rgba(255, 255, 255, 0.28),
+    transparent 42%
+  );
+  mix-blend-mode: overlay;
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+
+.tcg[data-tilting="true"] .tcg-glare {
+  opacity: 1;
+}
+
+/* Uncommon: a soft mint glow on the frame. */
+.tcg[data-rarity="uncommon"] {
+  --acc: var(--rarity-uncommon);
+}
+
+/* Rare: gold frame with a glitter halftone on the border only. */
+.tcg[data-rarity="rare"] {
+  --acc: var(--rarity-rare);
+}
+.tcg[data-rarity="rare"] .tcg-frame > .tcg-holo {
+  z-index: 1;
+  padding: 2.3cqw;
+  background:
+    radial-gradient(rgba(255, 255, 255, 0.55) 0.4px, transparent 1px) 0 0 /
+      2.6cqw 2.6cqw,
+    radial-gradient(rgba(255, 240, 180, 0.45) 0.4px, transparent 1px) 1.3cqw
+      1.3cqw / 2.6cqw 2.6cqw;
+  mix-blend-mode: overlay;
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+
+/* Holo Foil: prismatic frame + a rainbow sweep across the art window. */
+.tcg[data-rarity="foil"] {
+  --acc: var(--rarity-foil);
+}
+.tcg[data-rarity="foil"] .tcg-frame {
+  background: var(--holo);
+  background-size: 220% 220%;
+  background-position: var(--mx, 30%) var(--my, 30%);
+}
+.tcg[data-rarity="foil"] .tcg-inner {
+  background: linear-gradient(180deg, #1d1530, #100c1c);
+}
+.tcg[data-rarity="foil"] .tcg-art > .tcg-holo {
+  background: repeating-linear-gradient(
+    115deg,
+    rgba(124, 245, 255, 0) 0%,
+    rgba(124, 245, 255, 0.32) 6%,
+    rgba(255, 138, 216, 0.32) 12%,
+    rgba(255, 226, 122, 0.32) 18%,
+    rgba(124, 245, 255, 0) 24%
+  );
+  background-size: 300% 300%;
+  background-position: var(--mx, 20%) var(--my, 20%);
+  mix-blend-mode: color-dodge;
+  opacity: 0.85;
+}
+
+/* Mythic (the `legendary` rarity): full-art cover behind a translucent ember
+   frame; text sits on glass so it stays legible over any cover. */
+.tcg[data-rarity="legendary"] {
+  --acc: var(--rarity-legendary);
+}
+.tcg[data-rarity="legendary"] .tcg-frame {
+  background: var(--ember);
+}
+.tcg[data-rarity="legendary"] .tcg-inner {
+  background: #0a0a12;
+}
+.tcg[data-rarity="legendary"] .tcg-art {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  margin: 0;
+  border-radius: inherit;
+  box-shadow: none;
+}
+.tcg[data-rarity="legendary"] .tcg-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(10, 10, 18, 0.82) 0%,
+    transparent 16%,
+    transparent 50%,
+    rgba(10, 10, 18, 0.94) 74%
+  );
+}
+.tcg[data-rarity="legendary"] .tcg-art > .tcg-holo {
+  z-index: 1;
+  background: repeating-radial-gradient(
+    circle at var(--mx, 50%) var(--my, 40%),
+    rgba(255, 225, 77, 0) 0,
+    rgba(255, 225, 77, 0.2) 1.2%,
+    rgba(255, 61, 110, 0.16) 2.4%,
+    rgba(255, 225, 77, 0) 3.6%
+  );
+  mix-blend-mode: color-dodge;
+}
+.tcg[data-rarity="legendary"] .tcg-name {
+  background: transparent;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+}
+.tcg[data-rarity="legendary"] .tcg-type {
+  margin-top: auto;
+  background: rgba(40, 16, 12, 0.72);
+  backdrop-filter: blur(6px);
+}
+.tcg[data-rarity="legendary"] .tcg-text {
+  flex: none;
+  height: 24%;
+  background: rgba(10, 10, 18, 0.55);
+  border-radius: 1.3cqw;
+}
+.tcg[data-rarity="legendary"] .tcg-foot,
+.tcg[data-rarity="legendary"] .tcg-text,
+.tcg[data-rarity="legendary"] .tcg-type,
+.tcg[data-rarity="legendary"] .tcg-name {
+  z-index: 3;
+}
+.tcg-serial {
+  position: absolute;
+  z-index: 5;
+  top: 11cqw;
+  right: 4cqw;
+  font-family: var(--font-mono);
+  font-size: 2.5cqw;
+  padding: 0.6cqw 2cqw;
+  border-radius: 99em;
+  background: rgba(0, 0, 0, 0.6);
+  border: 1px solid rgba(255, 225, 77, 0.55);
+  color: #ffe14d;
+}
+
+/* Live foil drift — only on cards flagged `data-live` (the hero card on a
+   page, the card being revealed), never across a whole grid. */
+@media (prefers-reduced-motion: no-preference) {
+  .tcg[data-live="true"][data-rarity="foil"] .tcg-art > .tcg-holo {
+    animation: holo-drift 6s ease-in-out infinite alternate;
+  }
+  .tcg[data-live="true"][data-rarity="legendary"] .tcg-frame {
+    background-size: 200% 200%;
+    animation: ember-shift 5s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes holo-drift {
+  to {
+    background-position: 80% 80%;
+  }
+}
+
+@keyframes ember-shift {
+  from {
+    background-position: 0% 0%;
+  }
+  to {
+    background-position: 100% 100%;
+  }
+}
+
+/* Back face */
+.tcg-back {
+  transform: rotateY(180deg);
+  display: flex;
+  flex-direction: column;
+  gap: 2.8cqw;
+  padding: 6cqw;
+  background: linear-gradient(180deg, var(--panel-2), var(--panel));
+  border: 1px solid var(--line-strong);
+}
+
+.tcg-back h3 {
+  font-family: var(--font-display);
+  font-size: 6cqw;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+/* Card back pattern (face-down cards during a rip). */
+.tcg-cardback {
+  position: absolute;
+  inset: 0;
+  border-radius: 4.6cqw;
+  padding: 2.3cqw;
+  background: #23233a;
+  box-shadow: 0 6cqw 11cqw -4cqw rgba(0, 0, 0, 0.85);
+}
+
+.tcg-cardback > div {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  border-radius: 2.9cqw;
+  background:
+    radial-gradient(
+      circle at 50% 45%,
+      rgba(183, 140, 255, 0.35),
+      transparent 55%
+    ),
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 255, 255, 0.04) 0 2cqw,
+      transparent 2cqw 4cqw
+    ),
+    #13131f;
+}
+
+.tcg-cardback span {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 30cqw;
+  background: var(--holo);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* ---------------------------------------------------------------------------
+   Booster wrappers — crimped foil pouches.
+   --------------------------------------------------------------------------- */
+.booster {
+  --p1: #5b2bd6;
+  --p2: #ff4fa3;
+  container-type: inline-size;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 5 / 8.2;
+  color: #fff;
+  filter: drop-shadow(0 22px 30px rgba(0, 0, 0, 0.6));
+}
+
+.booster-skin {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  /* Crimped top + bottom edges: a zig-zag mask band on each end. */
+  -webkit-mask:
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg)
+      50% 0 / 4cqw 4cqw repeat-x,
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) 50%
+      100% / 4cqw 4cqw repeat-x,
+    linear-gradient(#000 0 0) 0 4cqw / 100% calc(100% - 8cqw) no-repeat;
+  mask:
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg)
+      50% 0 / 4cqw 4cqw repeat-x,
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) 50%
+      100% / 4cqw 4cqw repeat-x,
+    linear-gradient(#000 0 0) 0 4cqw / 100% calc(100% - 8cqw) no-repeat;
+  background: linear-gradient(165deg, var(--p1), var(--p2));
+}
+
+.booster-skin::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--holo);
+  background-size: 200% 200%;
+  background-position: var(--mx, 30%) var(--my, 30%);
+  mix-blend-mode: soft-light;
+  opacity: 0.75;
+}
+
+.booster-skin::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.07) 0 1px,
+      transparent 1px 6px
+    ),
+    linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.35),
+      transparent 12%,
+      transparent 88%,
+      rgba(0, 0, 0, 0.35)
+    );
+}
+
+.booster-crimp {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 10%;
+  z-index: 2;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.22) 0 2px,
+    rgba(0, 0, 0, 0.16) 2px 5px
+  );
+}
+
+.booster-covers {
+  position: absolute;
+  z-index: 1;
+  top: 15%;
+  left: -10%;
+  right: -10%;
+  height: 44%;
+  display: flex;
+  justify-content: center;
+  gap: 3cqw;
+  transform: rotate(-9deg);
+}
+
+.booster-covers img {
+  height: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 2cqw;
+  box-shadow: 0 3cqw 6cqw rgba(0, 0, 0, 0.5);
+}
+
+.booster-covers img:nth-child(2) {
+  transform: translateY(-5cqw) scale(1.12);
+  z-index: 1;
+}
+
+.booster-meta {
+  position: absolute;
+  z-index: 2;
+  left: 6cqw;
+  right: 6cqw;
+  bottom: 13%;
+}
+
+.booster-meta .s {
+  font-family: var(--font-mono);
+  font-size: 3.4cqw;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.9;
+}
+
+.booster-meta h3 {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: 10cqw;
+  line-height: 0.92;
+  letter-spacing: -0.03em;
+  margin: 1.5cqw 0 3cqw;
+  text-shadow: 0 0.5cqw 2.5cqw rgba(0, 0, 0, 0.45);
+  overflow-wrap: anywhere;
+}
+
+.booster-meta .row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 3.4cqw;
+}
+
+.booster-meta .row span:last-child {
+  background: rgba(0, 0, 0, 0.4);
+  padding: 0.6cqw 2.6cqw;
+  border-radius: 99em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .booster[data-live="true"] .booster-skin::before {
+    animation: holo-drift 7s ease-in-out infinite alternate;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Binder (collection)
+   --------------------------------------------------------------------------- */
+.binder {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+  padding: 0.9rem;
+  border-radius: 1.4rem;
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, #1e1d30, #151425);
+  box-shadow: 0 40px 80px -40px rgba(0, 0, 0, 0.9);
+}
+
+@media (min-width: 1024px) {
+  .binder {
+    grid-template-columns: 1fr 40px 1fr;
+    padding: 1.5rem;
+  }
+}
+
+.binder-page {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.65rem;
+  align-content: start;
+}
+
+@media (min-width: 640px) {
+  .binder-page {
+    gap: 1rem;
+  }
+}
+
+.binder-rings {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .binder-rings {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+    align-items: center;
+  }
+  .binder-rings i {
+    width: 28px;
+    height: 60px;
+    border-radius: 14px;
+    border: 5px solid #8b8aa3;
+    border-left-color: #5c5b72;
+    border-bottom-color: #4a495e;
+  }
+}
+
+.pocket {
+  position: relative;
+  aspect-ratio: 63 / 88;
+  border-radius: 0.8rem;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.pocket-empty {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  background: repeating-linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.025) 0 8px,
+    transparent 8px 16px
+  );
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+}
+
+.pocket-empty b {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  color: rgba(255, 255, 255, 0.16);
+}
+
+/* ---------------------------------------------------------------------------
+   Reduced motion: no foil animation, no tilt, no shake, no ambient loops.
+   Static gradients stay — color is not motion.
+   --------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+  .tcg-body {
+    transform: none !important;
+    transition: none !important;
+  }
+  .tcg-glare {
+    display: none;
+  }
   .skeleton {
     animation: none;
   }

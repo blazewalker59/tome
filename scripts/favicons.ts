@@ -5,6 +5,8 @@
  *   - public/logo192.png        (192×192, PWA icon + apple-touch-icon)
  *   - public/logo512.png        (512×512, PWA icon)
  *   - public/favicon.ico        (multi-res ICO: 16, 32, 48)
+ *   - public/maskable512.png    (512×512 maskable PWA icon: the mark scaled
+ *                                into the 80% safe zone on a full-bleed void)
  *
  * Why this exists: the app ships a single SVG source of truth
  * (`public/favicon.svg`) but browsers, PWAs, and iOS home-screens still
@@ -50,6 +52,21 @@ async function main() {
       .toFile(out);
     console.log(`wrote ${out}`);
   }
+
+  // Maskable icon: Android crops icons to arbitrary shapes, so the mark
+  // must sit inside the central 80% "safe zone" on a full-bleed ground.
+  const inner = await sharp(svg, { density: 384 })
+    .resize(360, 360)
+    .png()
+    .toBuffer();
+  const maskable = path.join(publicDir, "maskable512.png");
+  await sharp({
+    create: { width: 512, height: 512, channels: 4, background: "#0a0a12" },
+  })
+    .composite([{ input: inner, left: 76, top: 76 }])
+    .png()
+    .toFile(maskable);
+  console.log(`wrote ${maskable}`);
 
   // Multi-resolution .ico. Windows / legacy browsers still request this
   // path; embedding 16/32/48 covers tab favicons and File Explorer.

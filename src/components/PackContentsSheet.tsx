@@ -251,11 +251,11 @@ export function PackContentsSheet({
 
         <div className="mb-4 flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="island-kicker">In this pack</p>
-            <h2 className="display-title mt-0.5 truncate text-lg font-bold text-[var(--sea-ink)]">
+            <p className="eyebrow">In this pack</p>
+            <h2 className="display mt-0.5 truncate text-lg font-bold text-[var(--text)]">
               {packName}
             </h2>
-            <p className="mt-1 text-xs text-[var(--sea-ink-soft)]">
+            <p className="mt-1 text-xs text-[var(--text-dim)]">
               {resolvedSubhead}
             </p>
           </div>
@@ -263,7 +263,7 @@ export function PackContentsSheet({
             type="button"
             onClick={dismiss}
             aria-label="Close"
-            className="shrink-0 rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] p-1.5 text-[var(--sea-ink-soft)] hover:text-[var(--sea-ink)]"
+            className="shrink-0 rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] p-1.5 text-[var(--text-dim)] hover:text-[var(--text)]"
           >
             <X aria-hidden className="h-4 w-4" />
           </button>
@@ -299,10 +299,10 @@ export function PackContentsSheet({
                     fill={`var(--rarity-${r})`}
                     fillOpacity={0.2}
                   />
-                  <h3 className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--sea-ink)]">
+                  <h3 className="font-mono text-xs font-bold uppercase tracking-[0.12em] text-[var(--text)]">
                     {style.label}
                   </h3>
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--sea-ink-soft)] tabular-nums">
+                  <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--text-dim)] tabular-nums">
                     {ownedCount !== null
                       ? `${ownedCount}/${entries.length}`
                       : entries.length}
@@ -365,10 +365,10 @@ function BookRowItem({
         />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold leading-tight text-[var(--sea-ink)]">
+        <p className="truncate text-sm font-semibold leading-tight text-[var(--text)]">
           {book.title}
         </p>
-        <p className="mt-0.5 truncate text-xs text-[var(--sea-ink-soft)]">
+        <p className="mt-0.5 truncate text-xs text-[var(--text-dim)]">
           {author}
         </p>
       </div>
@@ -376,7 +376,7 @@ function BookRowItem({
         <span
           aria-label="Owned"
           title="Owned"
-          className="shrink-0 rounded-full bg-[var(--chip-bg)] p-1 text-[var(--sea-ink-soft)]"
+          className="shrink-0 rounded-full bg-[var(--chip-bg)] p-1 text-[var(--text-dim)]"
         >
           <Check aria-hidden className="h-3.5 w-3.5" />
         </span>

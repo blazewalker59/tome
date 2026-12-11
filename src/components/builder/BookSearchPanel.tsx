@@ -225,8 +225,8 @@ export function BookSearchPanel({
     // it grow to fit intrinsic content (the row `truncate` lines do
     // exactly that). Pinning it to 0 here makes the panel a good
     // citizen regardless of how the parent lays it out.
-    <section className="island-shell min-w-0 rounded-3xl p-5">
-      <h2 className="island-kicker mb-3">Add books</h2>
+    <section className="panel min-w-0 rounded-3xl p-5">
+      <h2 className="eyebrow mb-3">Add books</h2>
       <input
         type="search"
         value={query}
@@ -234,13 +234,9 @@ export function BookSearchPanel({
         className="input-field min-h-[40px] w-full rounded-full px-4 text-sm"
         placeholder="Search by title or author…"
       />
-      {error && (
-        <p className="mt-3 text-xs text-[color:var(--rarity-legendary)]">
-          {error}
-        </p>
-      )}
+      {error && <p className="mt-3 text-xs text-[var(--danger)]">{error}</p>}
       {searching && (
-        <p className="mt-3 text-xs text-[var(--sea-ink-soft)]">Searching…</p>
+        <p className="mt-3 text-xs text-[var(--text-dim)]">Searching…</p>
       )}
       {results.length > 0 && (
         <ul className="mt-4 space-y-2">
@@ -268,16 +264,16 @@ export function BookSearchPanel({
                 <div className="min-w-0 flex-1">
                   <p
                     title={b.title}
-                    className="line-clamp-1 text-sm font-semibold text-[var(--sea-ink)] [overflow-wrap:anywhere]"
+                    className="line-clamp-1 text-sm font-semibold text-[var(--text)] [overflow-wrap:anywhere]"
                   >
                     {b.title}
                   </p>
-                  <p className="truncate text-xs text-[var(--sea-ink-soft)]">
+                  <p className="truncate text-xs text-[var(--text-dim)]">
                     {formatAuthors(b.authors)} · {b.rarity}
                   </p>
                 </div>
                 {isMember ? (
-                  <span className="shrink-0 rounded-full border border-[color:var(--rarity-rare)]/40 bg-[color:var(--rarity-rare-soft)] px-3 py-1 text-[10px] uppercase tracking-[0.14em] text-[color:var(--rarity-rare)]">
+                  <span className="font-mono shrink-0 rounded-full border border-[color:var(--rarity-rare)]/40 bg-[color:var(--rarity-rare-soft)] px-3 py-1 text-[10px] uppercase tracking-[0.12em] text-[color:var(--rarity-rare)]">
                     In pack
                   </span>
                 ) : (
@@ -285,7 +281,7 @@ export function BookSearchPanel({
                     type="button"
                     disabled={addingId === b.id}
                     onClick={() => void handleAddLocal(b.id)}
-                    className="btn-primary shrink-0 rounded-full px-2.5 py-1 text-[10px] uppercase tracking-[0.08em] disabled:opacity-50"
+                    className="btn-primary shrink-0 rounded-2xl px-2.5 py-1 text-[10px] disabled:opacity-50"
                   >
                     {addingId === b.id ? "Adding…" : "Add"}
                   </button>
@@ -307,30 +303,28 @@ export function BookSearchPanel({
             className="flex w-full items-center justify-between gap-2 text-left"
             aria-expanded={hardcoverExpanded}
           >
-            <h3 className="island-kicker text-[11px]">
+            <h3 className="eyebrow text-[11px]">
               From Hardcover
               {hardcoverHits.length > 0 && (
-                <span className="ml-1 text-[var(--sea-ink-soft)] normal-case tracking-normal">
+                <span className="ml-1 text-[var(--text-dim)] normal-case tracking-normal">
                   · {hardcoverHits.length}
                 </span>
               )}
             </h3>
             <ChevronRight
               aria-hidden
-              className={`h-4 w-4 text-[var(--sea-ink)] transition-transform ${hardcoverExpanded ? "rotate-90" : ""}`}
+              className={`h-4 w-4 text-[var(--text)] transition-transform ${hardcoverExpanded ? "rotate-90" : ""}`}
             />
           </button>
           {hardcoverExpanded && (
             <div className="mt-2">
               {searchingHardcover && (
-                <p className="text-xs text-[var(--sea-ink-soft)]">
+                <p className="text-xs text-[var(--text-dim)]">
                   Searching Hardcover…
                 </p>
               )}
               {hardcoverError && (
-                <p className="text-xs text-[color:var(--rarity-legendary)]">
-                  {hardcoverError}
-                </p>
+                <p className="text-xs text-[var(--danger)]">{hardcoverError}</p>
               )}
               {hardcoverHits.length > 0 && (
                 <ul className="space-y-2">
@@ -353,7 +347,7 @@ export function BookSearchPanel({
                       <div className="min-w-0 flex-1">
                         <p
                           title={h.title}
-                          className="line-clamp-1 text-sm font-semibold text-[var(--sea-ink)] [overflow-wrap:anywhere]"
+                          className="line-clamp-1 text-sm font-semibold text-[var(--text)] [overflow-wrap:anywhere]"
                         >
                           {h.title}
                           {h.demoted && h.demoteReason && (
@@ -362,12 +356,12 @@ export function BookSearchPanel({
                             // but the label tells the user what the
                             // ranker flagged so they don't pick a
                             // workbook by mistake.
-                            <span className="ml-2 inline-block rounded-sm bg-[var(--surface-muted)] px-1.5 py-0.5 align-middle text-[9px] font-medium uppercase tracking-[0.06em] text-[var(--sea-ink-soft)]">
+                            <span className="ml-2 inline-block rounded-sm bg-[var(--surface-muted)] px-1.5 py-0.5 align-middle text-[9px] font-medium uppercase tracking-[0.06em] text-[var(--text-dim)]">
                               {demoteReasonLabel(h.demoteReason)}
                             </span>
                           )}
                         </p>
-                        <p className="truncate text-xs text-[var(--sea-ink-soft)]">
+                        <p className="truncate text-xs text-[var(--text-dim)]">
                           {formatAuthors(h.authors)}
                           {h.releaseYear ? ` · ${h.releaseYear}` : ""}
                         </p>
@@ -376,7 +370,7 @@ export function BookSearchPanel({
                         type="button"
                         disabled={ingestingId === h.hardcoverId}
                         onClick={() => void handleAddHardcover(h.hardcoverId)}
-                        className="btn-primary shrink-0 rounded-full px-2.5 py-1 text-[10px] uppercase tracking-[0.08em] disabled:opacity-50"
+                        className="btn-primary shrink-0 rounded-2xl px-2.5 py-1 text-[10px] disabled:opacity-50"
                       >
                         {ingestingId === h.hardcoverId ? "Adding…" : "Add"}
                       </button>

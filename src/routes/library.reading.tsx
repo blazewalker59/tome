@@ -13,6 +13,7 @@ import type {
   ReadingHardcoverHit,
   ReadingStatus,
 } from "@/server/reading";
+import { formatDate } from "@/lib/format/date";
 import { getMeFn } from "@/server/admin";
 import {
   LOCAL_SPARSE_THRESHOLD,
@@ -106,7 +107,7 @@ function ReadingListPage() {
           log does — pack ownership not required, shards on
           start/finish. */}
       <header>
-        <p className="max-w-2xl text-sm text-[var(--sea-ink-soft)]">
+        <p className="max-w-2xl text-sm text-[var(--text-dim)]">
           Shelf any book here to earn shards when you start and finish it — pack
           ownership not required. Search pulls in your catalog first, then
           Hardcover.
@@ -197,7 +198,7 @@ function EmptyState({ tab }: { tab: TabKey }) {
         ? "Nothing shelved yet. Search above and tap Want to read to save a book for later."
         : "Nothing finished yet. Finish a book to earn 100 shards (once per book).";
   return (
-    <p className="rounded-2xl border border-dashed border-[var(--line)] p-8 text-center text-sm text-[var(--sea-ink-soft)]">
+    <p className="rounded-2xl border border-dashed border-[var(--line)] p-8 text-center text-sm text-[var(--text-dim)]">
       {copy}
     </p>
   );
@@ -209,7 +210,7 @@ function EmptyState({ tab }: { tab: TabKey }) {
 
 function EntryRow({ entry }: { entry: ReadingEntry }) {
   return (
-    <li className="island-shell rounded-3xl p-4">
+    <li className="panel rounded-3xl p-4">
       <Link
         to="/book/$id"
         params={{ id: entry.bookId }}
@@ -226,22 +227,22 @@ function EntryRow({ entry }: { entry: ReadingEntry }) {
         <div className="min-w-0 flex-1">
           <p
             title={entry.book.title}
-            className="line-clamp-2 text-sm font-semibold text-[var(--sea-ink)]"
+            className="line-clamp-2 text-sm font-semibold text-[var(--text)]"
           >
             {entry.book.title}
           </p>
-          <p className="mt-1 truncate text-xs text-[var(--sea-ink-soft)]">
+          <p className="mt-1 truncate text-xs text-[var(--text-dim)]">
             {formatAuthors(entry.book.authors)}
           </p>
           {/* Surface the most recent timestamp we know about. Finished
               wins over started wins over neither — matches the mental
               model of "what changed most recently for this book". */}
           {entry.finishedAt ? (
-            <p className="mt-1 text-[11px] text-[var(--sea-ink-soft)]">
+            <p className="mt-1 text-[11px] text-[var(--text-dim)]">
               Finished {formatDate(entry.finishedAt)}
             </p>
           ) : entry.startedAt ? (
-            <p className="mt-1 text-[11px] text-[var(--sea-ink-soft)]">
+            <p className="mt-1 text-[11px] text-[var(--text-dim)]">
               Started {formatDate(entry.startedAt)}
             </p>
           ) : null}
@@ -465,8 +466,8 @@ function LogSearchPanel({
   };
 
   return (
-    <section className="island-shell rounded-3xl p-5">
-      <h2 className="island-kicker mb-3">Log a book</h2>
+    <section className="panel rounded-3xl p-5">
+      <h2 className="eyebrow mb-3">Log a book</h2>
       <input
         type="search"
         value={query}
@@ -475,12 +476,10 @@ function LogSearchPanel({
         placeholder="Search by title or author…"
       />
       {localError && (
-        <p className="mt-3 text-xs text-[color:var(--rarity-legendary)]">
-          {localError}
-        </p>
+        <p className="mt-3 text-xs text-[var(--danger)]">{localError}</p>
       )}
       {searchingLocal && (
-        <p className="mt-3 text-xs text-[var(--sea-ink-soft)]">Searching…</p>
+        <p className="mt-3 text-xs text-[var(--text-dim)]">Searching…</p>
       )}
       {local.length > 0 && (
         <ul className="mt-4 space-y-2">
@@ -502,11 +501,11 @@ function LogSearchPanel({
                 <div className="min-w-0 flex-1">
                   <p
                     title={b.title}
-                    className="line-clamp-1 text-sm font-semibold text-[var(--sea-ink)] [overflow-wrap:anywhere]"
+                    className="line-clamp-1 text-sm font-semibold text-[var(--text)] [overflow-wrap:anywhere]"
                   >
                     {b.title}
                   </p>
-                  <p className="truncate text-xs text-[var(--sea-ink-soft)]">
+                  <p className="truncate text-xs text-[var(--text-dim)]">
                     {formatAuthors(b.authors)}
                   </p>
                 </div>
@@ -514,7 +513,7 @@ function LogSearchPanel({
                   <Link
                     to="/book/$id"
                     params={{ id: b.id }}
-                    className="shrink-0 rounded-full border border-[var(--line)] px-2.5 py-1 text-[10px] uppercase tracking-[0.08em] text-[var(--sea-ink-soft)] hover:text-[var(--sea-ink)]"
+                    className="shrink-0 rounded-full border border-[var(--line)] px-2.5 py-1 text-[10px] uppercase tracking-[0.08em] text-[var(--text-dim)] hover:text-[var(--text)]"
                   >
                     In log
                   </Link>
@@ -537,30 +536,28 @@ function LogSearchPanel({
             className="flex w-full items-center justify-between gap-2 text-left"
             aria-expanded={hardcoverExpanded}
           >
-            <h3 className="island-kicker text-[11px]">
+            <h3 className="eyebrow text-[11px]">
               From Hardcover
               {hardcover.length > 0 && (
-                <span className="ml-1 text-[var(--sea-ink-soft)] normal-case tracking-normal">
+                <span className="ml-1 text-[var(--text-dim)] normal-case tracking-normal">
                   · {hardcover.length}
                 </span>
               )}
             </h3>
             <ChevronRight
               aria-hidden
-              className={`h-4 w-4 text-[var(--sea-ink)] transition-transform ${hardcoverExpanded ? "rotate-90" : ""}`}
+              className={`h-4 w-4 text-[var(--text)] transition-transform ${hardcoverExpanded ? "rotate-90" : ""}`}
             />
           </button>
           {hardcoverExpanded && (
             <div className="mt-2">
               {searchingHardcover && (
-                <p className="text-xs text-[var(--sea-ink-soft)]">
+                <p className="text-xs text-[var(--text-dim)]">
                   Searching Hardcover…
                 </p>
               )}
               {hardcoverError && (
-                <p className="text-xs text-[color:var(--rarity-legendary)]">
-                  {hardcoverError}
-                </p>
+                <p className="text-xs text-[var(--danger)]">{hardcoverError}</p>
               )}
               {hardcover.length > 0 && (
                 <ul className="space-y-2">
@@ -580,19 +577,19 @@ function LogSearchPanel({
                       <div className="min-w-0 flex-1">
                         <p
                           title={h.title}
-                          className="line-clamp-1 text-sm font-semibold text-[var(--sea-ink)] [overflow-wrap:anywhere]"
+                          className="line-clamp-1 text-sm font-semibold text-[var(--text)] [overflow-wrap:anywhere]"
                         >
                           {h.title}
                           {h.demoted && h.demoteReason && (
                             // Demoted hits stay selectable but get a
                             // small inline tag so the user can see
                             // why the ranker pushed them down.
-                            <span className="ml-2 inline-block rounded-sm bg-[var(--surface-muted)] px-1.5 py-0.5 align-middle text-[9px] font-medium uppercase tracking-[0.06em] text-[var(--sea-ink-soft)]">
+                            <span className="ml-2 inline-block rounded-sm bg-[var(--surface-muted)] px-1.5 py-0.5 align-middle text-[9px] font-medium uppercase tracking-[0.06em] text-[var(--text-dim)]">
                               {demoteReasonLabel(h.demoteReason)}
                             </span>
                           )}
                         </p>
-                        <p className="truncate text-xs text-[var(--sea-ink-soft)]">
+                        <p className="truncate text-xs text-[var(--text-dim)]">
                           {formatAuthors(h.authors)}
                           {h.releaseYear ? ` · ${h.releaseYear}` : ""}
                         </p>
@@ -636,7 +633,7 @@ function StatusPicker({
           type="button"
           disabled={disabled}
           onClick={() => onPick(c.key)}
-          className="rounded-full border border-[var(--line)] px-2.5 py-1 text-[10px] uppercase tracking-[0.08em] text-[var(--sea-ink)] hover:bg-[var(--surface-muted)] disabled:opacity-50"
+          className="rounded-full border border-[var(--line)] px-2.5 py-1 text-[10px] uppercase tracking-[0.08em] text-[var(--text)] hover:bg-[var(--surface-muted)] disabled:opacity-50"
         >
           {c.label}
         </button>
@@ -656,12 +653,4 @@ function formatAuthors(authors: ReadonlyArray<string>): string {
   if (authors.length === 0) return "Unknown author";
   if (authors.length === 1) return authors[0]!;
   return `${authors[0]!} +${authors.length - 1}`;
-}
-
-function formatDate(ms: number): string {
-  return new Date(ms).toLocaleDateString(undefined, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
 }

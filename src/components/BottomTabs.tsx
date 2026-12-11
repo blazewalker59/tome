@@ -1,21 +1,16 @@
 import { useLayoutEffect, useRef } from "react";
 import { Link } from "@tanstack/react-router";
-import { BookOpen, Home, Rss, Sparkles } from "lucide-react";
+import { Home, Layers, LayoutGrid, Rss, Sparkles } from "lucide-react";
 
 /**
- * Mobile-only bottom tab bar. Hidden on `sm` and up where the top header
- * carries the inline nav. Each tab is a 56-px (≥44 minimum + breathing
- * room) hit target, thumb-reachable. Sits above the iOS home-indicator
- * via env(safe-area-inset-bottom).
+ * Mobile-only bottom tab bar: a floating pill with five 52px targets
+ * (Home · Binder · Rip · Feed · Decks), Rip raised in volt at the center.
+ * Hidden on `sm` and up, where the header carries the pill nav. Sits above
+ * the iOS home indicator via env(safe-area-inset-bottom).
  *
- * Background is intentionally opaque (--bg-base) rather than the
- * translucent --header-bg the top chrome uses. On pages without enough
- * scrollable content to pass under the bar (home, rip), the translucent
- * fill made the safe-area-inset-bottom padding zone below the icons
- * read as empty space — the nav's full 56px+inset height was there, but
- * only the icon row looked "filled", so the inset zone appeared as a
- * floating gap beneath the bar. Solid fill makes the whole bar height
- * (including the home-indicator-hugging inset zone) read as one piece.
+ * The pill itself is near-opaque so page content scrolling beneath it
+ * never competes with the labels; the strip around it is transparent and
+ * click-through.
  *
  * Chrome-height contract: we measure the nav's rendered outer height
  * (content + safe-area padding) and publish it as `--chrome-bottom` on
@@ -76,37 +71,42 @@ export default function BottomTabs() {
   }, []);
 
   return (
+    // The <nav> is a transparent full-width strip; the visible bar is the
+    // floating pill inside it. Measuring the strip (padding included) is
+    // what keeps --chrome-bottom honest about the space it occupies.
     <nav
       ref={navRef}
       aria-label="Primary"
-      className="fixed inset-x-0 bottom-0 z-50 border-t border-[var(--line)] bg-[var(--bg-base)] pb-[env(safe-area-inset-bottom)] sm:hidden"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-50 px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-2 sm:hidden"
     >
-      <ul className="mx-auto flex max-w-md items-stretch justify-around">
+      <ul className="pointer-events-auto mx-auto grid max-w-md grid-cols-5 items-center gap-1 rounded-[22px] border border-[var(--line-strong)] bg-[rgba(20,20,31,0.94)] p-1.5 shadow-[0_18px_40px_-12px_rgba(0,0,0,0.9)] backdrop-blur-xl">
         <Tab
           to="/"
           label="Home"
+          exact
           icon={<Home aria-hidden className="h-5 w-5" />}
         />
         <Tab
+          to="/library/collection"
+          label="Binder"
+          icon={<LayoutGrid aria-hidden className="h-5 w-5" />}
+        />
+        {/* Rip is the raised volt action in the middle — the loop's payoff. */}
+        <Tab
           to="/rip"
           label="Rip"
+          rip
           icon={<Sparkles aria-hidden className="h-5 w-5" />}
         />
-        {/* Feed is fourth so the rip CTA stays visually centered in
-            a 3-icon mental model — Home + Rip + Library remain the
-            primary loop, with Feed an adjacent surface. Order tested
-            against thumb reachability: Feed at the right edge keeps
-            the chord on the dominant hand for right-handed users
-            (the majority) without crowding the rip tap target. */}
         <Tab
           to="/feed"
           label="Feed"
           icon={<Rss aria-hidden className="h-5 w-5" />}
         />
         <Tab
-          to="/library/collection"
-          label="Library"
-          icon={<BookOpen aria-hidden className="h-5 w-5" />}
+          to="/packs"
+          label="Decks"
+          icon={<Layers aria-hidden className="h-5 w-5" />}
         />
       </ul>
     </nav>
@@ -117,25 +117,26 @@ function Tab({
   to,
   label,
   icon,
+  rip = false,
+  exact = false,
 }: {
   to: string;
   label: string;
   icon: React.ReactNode;
+  rip?: boolean;
+  exact?: boolean;
 }) {
+  const base = rip ? "bottom-tab is-rip" : "bottom-tab";
   return (
-    <li className="flex-1">
+    <li>
       <Link
-        // String `to` is fine here; TanStack typed-routes can't infer the
-        // union without per-route typing, so we cast through `any` rather
-        // than leave a `@ts-expect-error` that flickers between TS releases.
         to={to as never}
-        className="bottom-tab"
-        activeProps={{ className: "bottom-tab is-active" }}
+        className={base}
+        activeOptions={{ exact }}
+        activeProps={{ className: `${base} is-active` }}
       >
         {icon}
-        <span className="text-[10px] font-semibold uppercase tracking-[0.12em]">
-          {label}
-        </span>
+        <span>{label}</span>
       </Link>
     </li>
   );

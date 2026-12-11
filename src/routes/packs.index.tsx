@@ -1,6 +1,7 @@
 import { Link, createFileRoute, redirect } from "@tanstack/react-router";
 
 import type { MyPackSummary } from "@/server/user-packs";
+import { formatDate } from "@/lib/format/date";
 import { getMeFn } from "@/server/admin";
 import { listMyPacksFn } from "@/server/user-packs";
 
@@ -40,27 +41,24 @@ function MyPacksPage() {
     <main className="page-wrap py-6 sm:py-12">
       <header className="mb-6 flex flex-wrap items-end justify-between gap-3 sm:mb-8">
         <div>
-          <p className="island-kicker">Your shelf</p>
-          <h1 className="display-title mt-2 text-3xl font-bold text-[var(--sea-ink)] sm:text-4xl">
+          <p className="eyebrow">Your shelf</p>
+          <h1 className="display mt-2 text-3xl font-bold text-[var(--text)] sm:text-4xl">
             My packs
           </h1>
-          <p className="mt-2 max-w-2xl text-sm text-[var(--sea-ink-soft)]">
+          <p className="mt-2 max-w-2xl text-sm text-[var(--text-dim)]">
             Drafts stay private; only you can see them here. Publish a pack to
             make it show up on your profile and available for anyone to rip.
           </p>
         </div>
-        <Link
-          to="/packs/new"
-          className="btn-primary rounded-full px-4 py-2 text-xs uppercase tracking-[0.16em]"
-        >
+        <Link to="/packs/new" className="btn-primary rounded-2xl px-4 text-xs">
           Build a new pack
         </Link>
       </header>
 
       <section className="mb-8">
-        <h2 className="island-kicker mb-3">Drafts · {drafts.length}</h2>
+        <h2 className="eyebrow mb-3">Drafts · {drafts.length}</h2>
         {drafts.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-[var(--line)] p-6 text-center text-xs text-[var(--sea-ink-soft)]">
+          <p className="rounded-2xl border border-dashed border-[var(--line)] p-6 text-center text-xs text-[var(--text-dim)]">
             No drafts in progress. Start one and it&rsquo;ll live here until you
             publish.
           </p>
@@ -74,9 +72,9 @@ function MyPacksPage() {
       </section>
 
       <section>
-        <h2 className="island-kicker mb-3">Published · {published.length}</h2>
+        <h2 className="eyebrow mb-3">Published · {published.length}</h2>
         {published.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-[var(--line)] p-6 text-center text-xs text-[var(--sea-ink-soft)]">
+          <p className="rounded-2xl border border-dashed border-[var(--line)] p-6 text-center text-xs text-[var(--text-dim)]">
             Nothing published yet. Your drafts move here once they meet the
             composition rules and you hit publish.
           </p>
@@ -118,17 +116,17 @@ function PackCard({
         <Link
           to="/packs/$id/edit"
           params={{ id: pack.id }}
-          className="island-shell flex h-full flex-col gap-2 rounded-3xl p-4 no-underline hover:border-[var(--lagoon)]"
+          className="panel flex h-full flex-col gap-2 rounded-3xl p-4 no-underline hover:border-[var(--accent)]"
         >
           <div className="flex items-center justify-between gap-2">
-            <p className="text-sm font-semibold text-[var(--sea-ink)]">
+            <p className="text-sm font-semibold text-[var(--text)]">
               {pack.name}
             </p>
-            <span className="rounded-full border border-[var(--line)] bg-[var(--surface)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--sea-ink-soft)]">
+            <span className="font-mono rounded-full border border-[var(--line)] bg-[var(--surface)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--text-dim)]">
               Draft
             </span>
           </div>
-          <p className="text-xs text-[var(--sea-ink-soft)]">
+          <p className="text-xs text-[var(--text-dim)]">
             {pack.bookCount} {pack.bookCount === 1 ? "book" : "books"} ·
             Continue building →
           </p>
@@ -142,7 +140,7 @@ function PackCard({
   // stopPropagation so the parent card doesn't also fire.
   return (
     <li>
-      <div className="island-shell relative flex h-full flex-col gap-2 rounded-3xl p-4 hover:border-[var(--lagoon)]">
+      <div className="panel relative flex h-full flex-col gap-2 rounded-3xl p-4 hover:border-[var(--accent)]">
         <Link
           to="/u/$username/$slug"
           params={{ username: username ?? "", slug: pack.slug }}
@@ -150,7 +148,7 @@ function PackCard({
           aria-label={`View ${pack.name}`}
         />
         <div className="flex items-center justify-between gap-2">
-          <p className="text-sm font-semibold text-[var(--sea-ink)]">
+          <p className="text-sm font-semibold text-[var(--text)]">
             {pack.name}
           </p>
           <Link
@@ -159,16 +157,14 @@ function PackCard({
             onClick={(e) => e.stopPropagation()}
             // `relative` lifts this above the full-card overlay Link so
             // clicking "Edit" goes to the builder, not the public view.
-            className="relative z-10 rounded-full border border-[var(--line)] bg-[var(--surface)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--sea-ink)] no-underline hover:bg-[var(--link-bg-hover)]"
+            className="font-mono relative z-10 rounded-full border border-[var(--line)] bg-[var(--surface)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--text)] no-underline hover:bg-[var(--link-bg-hover)]"
           >
             Edit
           </Link>
         </div>
-        <p className="text-xs text-[var(--sea-ink-soft)]">
+        <p className="text-xs text-[var(--text-dim)]">
           {pack.bookCount} {pack.bookCount === 1 ? "book" : "books"}
-          {pack.publishedAt && (
-            <> · Published {new Date(pack.publishedAt).toLocaleDateString()}</>
-          )}
+          {pack.publishedAt && <> · Published {formatDate(pack.publishedAt)}</>}
         </p>
       </div>
     </li>

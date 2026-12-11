@@ -1,92 +1,89 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AnimatePresence,
   motion,
+  useAnimationControls,
   useMotionValue,
   useTransform,
 } from "motion/react";
-import { Card } from "./Card";
+import { Link } from "@tanstack/react-router";
+import { Card, CardBack } from "./Card";
 import type { ReactNode, PointerEvent as ReactPointerEvent } from "react";
-import type { PanInfo, Variants } from "motion/react";
-import type { CardData } from "@/lib/cards/types";
-import {
-  packBoxShadow,
-  packGradient,
-  packHeroBoxShadow,
-} from "@/lib/packs/gradient";
-
-/**
- * Reveal animation for the card currently on top of the stack.
- *
- * `exit` is a function of the swipe direction passed down via `custom`, so the
- * card flies out the way it was thrown (and floats up when advanced by the
- * button, where `dir` is 0). Motion only accepts a dynamic variant inside a
- * `variants` map — an inline `exit={(dir) => ...}` is a type error, because
- * the direction has nowhere to come from without the variant indirection.
- */
-const cardVariants: Variants = {
-  initial: { opacity: 0, y: 30, scale: 0.92 },
-  animate: { opacity: 1, y: 0, scale: 1 },
-  exit: (dir: -1 | 0 | 1) => ({
-    opacity: 0,
-    x: dir === 0 ? 0 : dir * 320,
-    y: dir === 0 ? -30 : 0,
-    scale: 0.96,
-    transition: { duration: 0.28, ease: [0.4, 0, 0.2, 1] },
-  }),
-};
+import type { CardData, Rarity } from "@/lib/cards/types";
+import type { PullCallout } from "@/lib/cards/reveal";
+import { Booster, boosterTitle } from "@/components/Booster";
+import { RARITIES_DESC, RARITY_STYLES } from "@/lib/cards/style";
+import { pullCallout, revealOrder } from "@/lib/cards/reveal";
+import { useReducedMotionPref } from "@/lib/ui/holo-tilt";
 
 export interface PackRipProps {
+  /** The pulled cards, in pull order (what the server records). */
   cards: ReadonlyArray<CardData>;
   packName: string;
-  /**
-   * Pack slug. Used as the back-compat fallback for the gradient
-   * helper when `packGenreTags` is missing or unrecognized. Optional
-   * so callers that don't have a slug in scope (tests, scratch
-   * mounts) still work against the default lagoon→palm palette.
-   */
+  /** Pack slug — palette fallback when genre tags are missing. */
   packSlug?: string | null;
-  /**
-   * Pack's editorial genre tags (kebab-case). The first entry drives
-   * the wrapper gradient. Optional for the same reasons as `packSlug`;
-   * the gradient helper falls back to slug-keyed art and then the
-   * default if neither is provided.
-   */
+  /** Pack genre tags; the first drives the booster palette. */
   packGenreTags?: ReadonlyArray<string> | null;
-  /**
-   * Optional pack cover art. When set, the sealed seal renders the
-   * cover image instead of the genre gradient — the cover *is* the
-   * pack's art direction, and we shouldn't paint a gradient over it.
-   * The opening-flash and revealed-card tray still use the gradient
-   * because they're transitions/states, not the seal itself.
-   */
+  /** Optional bespoke pack art for the booster face. */
   packCoverImageUrl?: string | null;
-  /** Called once every card has been revealed. */
+  /** A few covers from the pack's pool for the booster art (never the pull). */
+  packCovers?: ReadonlyArray<string | null>;
+  /** Per-card duplicate flags, aligned with `cards`. */
+  duplicates?: ReadonlyArray<boolean>;
+  /** Shards refunded per duplicate, for the badge on dupes. */
+  shardsPerDupe?: number;
+  /** Called once every card has been revealed (commits the rip). */
   onComplete?: () => void;
-  /** Called when the user taps "Rip another" on the done screen. */
+  /** Called when the user taps "Rip another" on the summary. */
   onRipAnother?: () => void;
-  /** Optional summary node rendered on the done screen (new/dupe/shards). */
+  /** Optional node on the summary (shard net, save errors). */
   summary?: ReactNode;
 }
 
-type Phase = "idle" | "opening" | "revealing" | "done";
+type Phase = "idle" | "tearing" | "revealing" | "done";
 
-// Swipe threshold: trigger advance when the user drags past 100 px
-// horizontally OR releases with enough velocity to imply a flick.
-const SWIPE_DISTANCE = 100;
-const SWIPE_VELOCITY = 500;
+// The tear strip sits on the top crimp. Dragging horizontally through the
+// band advances the tear; release past the threshold commits.
+const TEAR_STRIP_TOP_PCT = 0.09;
+const TEAR_STRIP_BAND_PCT = 0.09;
+const TEAR_COMMIT_THRESHOLD = 0.8;
+
+const CALLOUT_TEXT: Record<Exclude<PullCallout, null>, string> = {
+  mythic: "Mythic pull!",
+  holo: "Holo foil pull!",
+  rare: "Rare pull!",
+};
+
+const BURST_COLOR: Record<Rarity, string> = {
+  common: "rgba(183, 140, 255, 0.22)",
+  uncommon: "rgba(61, 224, 165, 0.28)",
+  rare: "rgba(255, 201, 61, 0.38)",
+  foil: "rgba(183, 140, 255, 0.5)",
+  legendary: "rgba(255, 122, 69, 0.55)",
+};
+
+function buzz(pattern: number | Array<number>) {
+  if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+    navigator.vibrate?.(pattern);
+  }
+}
 
 /**
- * The pack-rip experience. Designed to live inside a `.viewport-stage` so
- * the page never scrolls: the component fills its parent column, devotes
- * every spare pixel to the card stage, and uses container queries to fit
- * the 2:3 card to whichever axis constrains first.
+ * The pack-rip experience. Lives inside a `.viewport-stage`: the component
+ * fills its parent column and never scrolls the page.
  *
- * During the reveal phase the card accepts BOTH:
- *   - tap → flips the card (Card's own onClick), and
- *   - horizontal swipe → advances to the next card.
- * Motion's drag-vs-tap heuristic handles the distinction natively: small
- * pointer movements pass through as clicks, larger ones become drags.
+ *   idle      → a live booster. Swipe across the top crimp (or press "Tear it
+ *               open" / Enter) to rip.
+ *   tearing   → the crimp strip flies off, the pouch drops away behind a light
+ *               burst, five face-down cards rise out in a fan.
+ *   revealing → one card at a time, most common first and rarest last, so the
+ *               pack builds. A rare-or-better card's back glows its tier color
+ *               before you flip it. Rare+ reveals get a burst and a callout;
+ *               Holo Foil and Mythic add a short shake and a haptic.
+ *   done      → the whole pull, a rarity tally, and the shard net.
+ *
+ * Reduced motion keeps every step and every piece of information but drops
+ * the shake, the rays, the idle float and the springy flips.
  */
 export function PackRip({
   cards,
@@ -94,492 +91,716 @@ export function PackRip({
   packSlug,
   packGenreTags,
   packCoverImageUrl,
+  packCovers = [],
+  duplicates = [],
+  shardsPerDupe = 0,
   onComplete,
   onRipAnother,
   summary,
 }: PackRipProps) {
+  const reduceMotion = useReducedMotionPref();
   const [phase, setPhase] = useState<Phase>("idle");
-  const [revealedCount, setRevealedCount] = useState(0);
-  // Direction the current card should fly off-screen: -1 left, 1 right, 0 up.
-  const [exitDir, setExitDir] = useState<-1 | 0 | 1>(0);
+  const order = useMemo(() => revealOrder(cards), [cards]);
+  // Position in `order` of the card on stage, and whether it's face-up.
+  const [step, setStep] = useState(0);
+  const [faceUp, setFaceUp] = useState(false);
+  const stageControls = useAnimationControls();
+  const completedRef = useRef(false);
 
-  // Resolve once; every sub-phase paints the same wrapper colors so the
-  // seal, opening flash, and revealed cards stay visually continuous.
-  const gradient = packGradient(packSlug, packGenreTags);
-  // `packCoverImageUrl` is forwarded to `PackSealDrag` so the idle
-  // seal can render the cover as the seal face. Sub-phases (opening
-  // flash, card tray) still use the gradient because they're
-  // transition states, not the seal itself — keeping color
-  // continuity through the rip matters more there than fidelity to
-  // the cover.
-
-  // Warm the browser cache with every cover the moment the pack mounts so the
-  // user never sees an image fade in mid-reveal.
+  // Warm the cache with every cover the moment the pack mounts so nothing
+  // fades in mid-reveal.
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const preloaded: Array<HTMLImageElement> = [];
     for (const card of cards) {
       const img = new Image();
       img.decoding = "async";
       img.src = card.coverUrl;
-      preloaded.push(img);
     }
-    return () => {
-      preloaded.length = 0;
-    };
   }, [cards]);
 
-  function startRip() {
-    setPhase("opening");
-    setRevealedCount(0);
-    setTimeout(() => setPhase("revealing"), 700);
-  }
+  const currentIndex = order[step] ?? 0;
+  const current = cards[currentIndex];
+  const callout = faceUp && current ? pullCallout(current.rarity) : null;
 
-  function revealNext(direction: -1 | 0 | 1 = 0) {
-    setExitDir(direction);
-    const next = revealedCount + 1;
-    setRevealedCount(next);
-    if (next >= cards.length) {
-      setPhase("done");
+  function finish() {
+    setPhase("done");
+    if (!completedRef.current) {
+      completedRef.current = true;
       onComplete?.();
     }
   }
 
-  function handleDragEnd(_: unknown, info: PanInfo) {
-    const passedDistance = Math.abs(info.offset.x) > SWIPE_DISTANCE;
-    const passedVelocity = Math.abs(info.velocity.x) > SWIPE_VELOCITY;
-    if (passedDistance || passedVelocity) {
-      revealNext(info.offset.x < 0 ? -1 : 1);
+  function tear() {
+    if (phase !== "idle") return;
+    if (!reduceMotion) buzz(14);
+    setPhase("tearing");
+    window.setTimeout(() => setPhase("revealing"), reduceMotion ? 50 : 1250);
+  }
+
+  function flip() {
+    if (!current || faceUp) return;
+    setFaceUp(true);
+    const c = pullCallout(current.rarity);
+    if (!reduceMotion && (c === "mythic" || c === "holo")) {
+      buzz(c === "mythic" ? [20, 40, 30] : 18);
+      void stageControls.start({
+        x: [0, -9, 9, -6, 6, -2, 0],
+        transition: { duration: 0.45, delay: 0.18 },
+      });
     }
   }
 
+  function advance() {
+    if (!faceUp) return flip();
+    if (step >= order.length - 1) return finish();
+    setFaceUp(false);
+    setStep((s) => s + 1);
+  }
+
   function reset() {
-    onRipAnother?.();
+    completedRef.current = false;
+    setStep(0);
+    setFaceUp(false);
     setPhase("idle");
-    setRevealedCount(0);
-    setExitDir(0);
+    onRipAnother?.();
   }
 
-  if (phase === "idle") {
+  // ── idle / tearing ───────────────────────────────────────────────────
+  if (phase === "idle" || phase === "tearing") {
+    const tearing = phase === "tearing";
     return (
-      <div className="flex min-h-0 flex-1 flex-col items-center gap-4 px-4 pb-4">
-        <div className="card-stage">
-          <PackSealDrag
-            packName={packName}
-            gradient={gradient}
-            coverImageUrl={packCoverImageUrl}
-            onRip={startRip}
-          />
-        </div>
-        <p className="text-[10px] uppercase tracking-[0.18em] text-[var(--sea-ink-soft)]">
-          Drag across the perforation to rip
-        </p>
-      </div>
-    );
-  }
-
-  if (phase === "opening") {
-    return (
-      <div className="flex min-h-0 flex-1 flex-col px-4 pb-4">
-        <div className="card-stage">
-          <motion.div
-            initial={{ scale: 1, opacity: 1 }}
-            animate={{ scale: 1.4, opacity: 0 }}
-            transition={{ duration: 0.7, ease: "easeIn" }}
-            className="card-fit rounded-2xl"
-            style={{
-              background: gradient.background,
-              boxShadow: packHeroBoxShadow(gradient),
-            }}
-          />
-        </div>
-      </div>
-    );
-  }
-
-  if (phase === "done") {
-    return (
-      <div className="flex min-h-0 flex-1 flex-col gap-3 px-4 pb-4">
-        <div className="text-center">
-          <p className="display-title text-lg font-bold text-[var(--sea-ink)]">
-            Pack opened
-          </p>
-          {summary && <div className="mt-2">{summary}</div>}
-        </div>
-        {/* Internal scroll keeps the page itself locked. */}
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="grid grid-cols-2 justify-items-center gap-3 pb-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-            {cards.map((card, idx) => (
-              <Card key={`${card.id}-${idx}`} card={card} />
-            ))}
+      <div className="relative flex min-h-0 flex-1 flex-col items-center gap-4 overflow-hidden px-4 pb-5">
+        <Burst
+          color={BURST_COLOR.foil}
+          visible={tearing}
+          reduceMotion={reduceMotion}
+        />
+        <div className="card-stage relative">
+          <div className="card-fit relative">
+            <AnimatePresence>
+              {!tearing && (
+                <TearableBooster
+                  key="booster"
+                  packName={packName}
+                  packSlug={packSlug}
+                  packGenreTags={packGenreTags}
+                  packCoverImageUrl={packCoverImageUrl}
+                  packCovers={packCovers}
+                  reduceMotion={reduceMotion}
+                  onTear={tear}
+                />
+              )}
+            </AnimatePresence>
+            {tearing && (
+              <TearSequence
+                packName={packName}
+                packSlug={packSlug}
+                packGenreTags={packGenreTags}
+                packCoverImageUrl={packCoverImageUrl}
+                packCovers={packCovers}
+                count={cards.length}
+                reduceMotion={reduceMotion}
+              />
+            )}
           </div>
         </div>
-        <button
-          type="button"
-          onClick={reset}
-          className="btn-primary mx-auto w-full max-w-[320px] rounded-full px-6 py-2.5 text-sm sm:w-auto"
-        >
-          Rip another
-        </button>
+        <div className="flex flex-col items-center gap-2">
+          <button
+            type="button"
+            onClick={tear}
+            disabled={tearing}
+            className="btn-primary w-full max-w-[320px] rounded-2xl px-8 text-sm sm:w-auto"
+          >
+            Tear it open
+          </button>
+          <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--text-dim)]">
+            or swipe across the top crimp
+          </p>
+        </div>
       </div>
     );
   }
 
-  // Revealing
-  const currentCard = cards[revealedCount];
-  const isFinalCard = revealedCount === cards.length - 1;
-
-  return (
-    <div className="flex min-h-0 flex-1 flex-col items-center gap-3 px-4 pb-4">
-      <div className="text-[11px] uppercase tracking-[0.16em] text-[var(--sea-ink-soft)]">
-        Card {Math.min(revealedCount + 1, cards.length)} of {cards.length}
+  // ── done ─────────────────────────────────────────────────────────────
+  if (phase === "done") {
+    const best = cards[order[order.length - 1] ?? 0];
+    const bestCallout = best ? pullCallout(best.rarity) : null;
+    const tally = RARITIES_DESC.map(
+      (r) => [r, cards.filter((c) => c.rarity === r).length] as const,
+    ).filter(([, n]) => n > 0);
+    return (
+      <div className="flex min-h-0 flex-1 flex-col gap-4 px-4 pb-4">
+        <div className="text-center">
+          <p className="eyebrow">{boosterTitle(packName)} · pack opened</p>
+          <h2
+            className={`display mt-2 text-2xl font-black sm:text-4xl ${bestCallout ? calloutClass(bestCallout) : "text-[var(--text)]"}`}
+          >
+            {bestCallout
+              ? `Best pull: ${RARITY_STYLES[best!.rarity].label}`
+              : "Pack opened"}
+          </h2>
+          <ul
+            className="mt-3 flex flex-wrap items-center justify-center gap-2"
+            aria-label="Rarity tally"
+          >
+            {tally.map(([r, n]) => (
+              <li
+                key={r}
+                className="inline-flex items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--panel)] px-3 py-1.5 font-mono text-xs"
+              >
+                <span className={RARITY_STYLES[r].gem} aria-hidden />
+                {n} {RARITY_STYLES[r].label}
+              </li>
+            ))}
+          </ul>
+          {summary && <div className="mt-3">{summary}</div>}
+        </div>
+        {/* Internal scroll keeps the page itself locked. */}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <ul className="mx-auto grid max-w-5xl grid-cols-2 justify-items-center gap-x-3 gap-y-6 pb-3 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-5">
+            {order.map((i, pos) => {
+              const card = cards[i]!;
+              return (
+                <motion.li
+                  key={`${card.id}-${i}`}
+                  className="relative w-full max-w-[220px] pt-3"
+                  initial={reduceMotion ? false : { opacity: 0, y: 24 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: reduceMotion ? 0 : pos * 0.06 }}
+                >
+                  {duplicates[i] && <DupeBadge shards={shardsPerDupe} />}
+                  <Card
+                    card={card}
+                    className="w-full"
+                    detailHref={`/book/${card.id}`}
+                  />
+                </motion.li>
+              );
+            })}
+          </ul>
+        </div>
+        <div className="flex flex-col items-center justify-center gap-2 sm:flex-row">
+          <button
+            type="button"
+            onClick={reset}
+            className="btn-primary w-full max-w-[320px] rounded-2xl px-8 text-sm sm:w-auto"
+          >
+            Rip another
+          </button>
+          <Link
+            to="/library/collection"
+            className="btn-secondary w-full max-w-[320px] rounded-2xl px-8 text-sm sm:w-auto"
+          >
+            Open binder
+          </Link>
+        </div>
       </div>
+    );
+  }
 
-      <div className="card-stage">
-        <AnimatePresence mode="wait" custom={exitDir}>
-          {currentCard && (
-            <motion.div
-              key={currentCard.id}
-              custom={exitDir}
-              drag="x"
-              dragConstraints={{ left: 0, right: 0 }}
-              dragElastic={0.4}
-              onDragEnd={handleDragEnd}
-              variants={cardVariants}
-              initial="initial"
-              animate="animate"
-              exit="exit"
-              transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-              className="card-fit cursor-grab active:cursor-grabbing"
+  // ── revealing ────────────────────────────────────────────────────────
+  const tell = current && !faceUp ? current.rarity : null;
+  return (
+    <div className="relative flex min-h-0 flex-1 flex-col items-center gap-3 overflow-hidden px-4 pb-4">
+      <Burst
+        color={current ? BURST_COLOR[current.rarity] : BURST_COLOR.common}
+        visible={faceUp && callout !== null}
+        reduceMotion={reduceMotion}
+      />
+
+      <div
+        className="relative z-10 flex h-14 items-center justify-center text-center sm:h-16"
+        aria-live="polite"
+      >
+        <AnimatePresence mode="wait">
+          {callout ? (
+            <motion.p
+              key={`callout-${step}`}
+              className={`display text-2xl font-black sm:text-4xl ${calloutClass(callout)}`}
+              initial={
+                reduceMotion
+                  ? { opacity: 0 }
+                  : { opacity: 0, scale: 0.6, y: 10 }
+              }
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{
+                type: "spring",
+                stiffness: 320,
+                damping: 18,
+                delay: reduceMotion ? 0 : 0.2,
+              }}
             >
-              <Card card={currentCard} />
-            </motion.div>
+              {CALLOUT_TEXT[callout]}
+            </motion.p>
+          ) : (
+            <motion.p
+              key={`count-${step}`}
+              className="font-mono text-xs uppercase tracking-[0.12em] text-[var(--text-dim)]"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+            >
+              Card {step + 1} of {order.length}
+              {current && faceUp
+                ? ` · ${RARITY_STYLES[current.rarity].label}`
+                : ""}
+            </motion.p>
           )}
         </AnimatePresence>
       </div>
 
-      <button
-        type="button"
-        onClick={() => revealNext(0)}
-        className="btn-secondary w-full max-w-[320px] rounded-full px-6 py-2.5 text-sm sm:w-auto"
+      <motion.div className="card-stage relative z-10" animate={stageControls}>
+        <AnimatePresence mode="popLayout" initial={false}>
+          {current && (
+            <motion.div
+              key={`${current.id}-${currentIndex}`}
+              className="card-fit relative cursor-pointer"
+              initial={
+                reduceMotion
+                  ? { opacity: 0 }
+                  : { opacity: 0, y: 60, scale: 0.9 }
+              }
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={
+                reduceMotion
+                  ? { opacity: 0 }
+                  : {
+                      opacity: 0,
+                      x: -140,
+                      y: -40,
+                      rotate: -10,
+                      scale: 0.7,
+                      transition: { duration: 0.3 },
+                    }
+              }
+              transition={{ type: "spring", stiffness: 240, damping: 24 }}
+              drag={reduceMotion ? false : "x"}
+              dragConstraints={{ left: 0, right: 0 }}
+              dragElastic={0.35}
+              onDragEnd={(_, info) => {
+                if (
+                  Math.abs(info.offset.x) > 90 ||
+                  Math.abs(info.velocity.x) > 500
+                )
+                  advance();
+              }}
+              onClick={advance}
+            >
+              {duplicates[currentIndex] && faceUp && (
+                <DupeBadge shards={shardsPerDupe} />
+              )}
+              <div className="relative h-full w-full [perspective:1200px]">
+                <motion.div
+                  className="relative h-full w-full [transform-style:preserve-3d]"
+                  initial={false}
+                  animate={{ rotateY: faceUp ? 0 : 180 }}
+                  transition={
+                    reduceMotion
+                      ? { duration: 0 }
+                      : { type: "spring", stiffness: 160, damping: 17, mass: 1 }
+                  }
+                >
+                  <div className="absolute inset-0 [backface-visibility:hidden]">
+                    <Card
+                      card={current}
+                      live
+                      flippable={false}
+                      className="w-full"
+                    />
+                  </div>
+                  <div className="absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)]">
+                    <TellGlow rarity={tell} reduceMotion={reduceMotion} />
+                    <CardBack />
+                  </div>
+                </motion.div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </motion.div>
+
+      {/* Revealed tray — small gems for the cards already turned. */}
+      <ol
+        className="relative z-10 flex items-center gap-1.5"
+        aria-label="Reveal progress"
       >
-        {isFinalCard ? "See your pull" : "Next card"}
-      </button>
-      <p className="text-[10px] uppercase tracking-[0.16em] text-[var(--sea-ink-soft)]">
-        Tap to flip · swipe to advance
-      </p>
+        {order.map((i, pos) => {
+          const done = pos < step || (pos === step && faceUp);
+          return (
+            <li
+              key={`${cards[i]!.id}-${i}`}
+              className={`grid h-7 w-5 place-items-center rounded-md border ${
+                pos === step ? "border-[var(--text)]" : "border-[var(--line)]"
+              } bg-[var(--panel)]`}
+            >
+              {done ? (
+                <span
+                  className={`${RARITY_STYLES[cards[i]!.rarity].gem} !h-2 !w-2`}
+                  aria-label={RARITY_STYLES[cards[i]!.rarity].label}
+                />
+              ) : (
+                <span className="sr-only">face down</span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+
+      <div className="relative z-10 flex w-full flex-col items-center gap-2 sm:flex-row sm:justify-center">
+        <button
+          type="button"
+          onClick={advance}
+          autoFocus
+          className="btn-primary w-full max-w-[320px] rounded-2xl px-8 text-sm sm:w-auto"
+        >
+          {!faceUp
+            ? "Flip"
+            : step >= order.length - 1
+              ? "See your pull"
+              : "Next card"}
+        </button>
+        <button
+          type="button"
+          onClick={finish}
+          className="rounded-2xl px-4 py-2 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--text-dim)] hover:text-[var(--text)]"
+        >
+          Reveal all
+        </button>
+      </div>
     </div>
   );
 }
 
-// --- Drag-to-rip pack seal --------------------------------------------------
+function calloutClass(c: Exclude<PullCallout, null>): string {
+  if (c === "mythic")
+    return "bg-[image:var(--ember)] bg-clip-text text-transparent";
+  if (c === "holo") return "text-holo";
+  return "text-[var(--rarity-rare)]";
+}
 
-// The tear-strip band sits this far down from the top of the pack. 14%
-// matches where the perforation is printed on real foil booster packs;
-// more importantly it leaves enough room above for the top strip to
-// visibly peel off on commit without overlapping the pack title.
-const TEAR_STRIP_TOP_PCT = 0.14;
-// Vertical tolerance around the strip (as a fraction of pack height).
-// Finger must stay within TEAR_STRIP_TOP_PCT ± this for progress to
-// advance. Forgiving enough that casual horizontal drags work, strict
-// enough that a random mid-pack swipe is a no-op.
-const TEAR_STRIP_BAND_PCT = 0.08;
-// Fraction of the pack width the user must traverse to commit the rip.
-// Below this, release springs back to 0. 0.85 (not 1.0) so a determined
-// drag that slightly undershoots still feels successful.
-const TEAR_COMMIT_THRESHOLD = 0.85;
+function DupeBadge({ shards }: { shards: number }) {
+  return (
+    <span className="absolute top-0 left-1/2 z-30 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-[var(--accent)] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--on-accent)] shadow-md">
+      Dupe{shards > 0 ? ` +${shards} ◆` : ""}
+    </span>
+  );
+}
 
-interface PackSealDragProps {
+/** Rarity "tell": a colored halo behind a face-down rare-or-better card. */
+function TellGlow({
+  rarity,
+  reduceMotion,
+}: {
+  rarity: Rarity | null;
+  reduceMotion: boolean;
+}) {
+  if (!rarity || rarity === "common" || rarity === "uncommon") return null;
+  const color =
+    rarity === "legendary"
+      ? "var(--rarity-legendary)"
+      : rarity === "foil"
+        ? "var(--rarity-foil)"
+        : "var(--rarity-rare)";
+  return (
+    <motion.div
+      aria-hidden
+      className="pointer-events-none absolute -inset-3 rounded-[2rem]"
+      style={{ boxShadow: `0 0 40px 6px ${color}` }}
+      animate={
+        reduceMotion ? { opacity: 0.8 } : { opacity: [0.35, 0.95, 0.35] }
+      }
+      transition={
+        reduceMotion
+          ? undefined
+          : { duration: 1.4, repeat: Infinity, ease: "easeInOut" }
+      }
+    />
+  );
+}
+
+/** Light burst behind the stage: a radial core plus slow rotating rays. */
+function Burst({
+  color,
+  visible,
+  reduceMotion,
+}: {
+  color: string;
+  visible: boolean;
+  reduceMotion: boolean;
+}) {
+  return (
+    <AnimatePresence>
+      {visible && (
+        <motion.div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: reduceMotion ? 0.15 : 0.35 }}
+        >
+          {!reduceMotion && (
+            <motion.div
+              className="absolute left-1/2 top-1/2 h-[1400px] w-[1400px] -translate-x-1/2 -translate-y-1/2"
+              style={{
+                background: `repeating-conic-gradient(from 0deg, ${color} 0 3deg, transparent 3deg 9deg)`,
+                maskImage: "radial-gradient(circle, #000 6%, transparent 52%)",
+                WebkitMaskImage:
+                  "radial-gradient(circle, #000 6%, transparent 52%)",
+              }}
+              animate={{ rotate: 360 }}
+              transition={{ duration: 40, repeat: Infinity, ease: "linear" }}
+            />
+          )}
+          <div
+            className="absolute left-1/2 top-1/2 h-[560px] w-[560px] -translate-x-1/2 -translate-y-1/2 rounded-full"
+            style={{
+              background: `radial-gradient(circle, rgba(255,255,255,0.35), ${color} 30%, transparent 66%)`,
+            }}
+          />
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+interface BoosterArtProps {
   packName: string;
-  gradient: ReturnType<typeof packGradient>;
-  /** Optional bespoke cover art. When provided, the seal face renders
-   *  this image in place of the genre gradient. */
-  coverImageUrl?: string | null;
-  onRip: () => void;
+  packSlug?: string | null;
+  packGenreTags?: ReadonlyArray<string> | null;
+  packCoverImageUrl?: string | null;
+  packCovers: ReadonlyArray<string | null>;
+}
+
+/** Five card backs fanning up out of a pouch that drops away. */
+function TearSequence({
+  count,
+  reduceMotion,
+  ...art
+}: BoosterArtProps & { count: number; reduceMotion: boolean }) {
+  const spread = [-22, -11, 0, 11, 22];
+  return (
+    <div className="absolute inset-0">
+      {/* Torn crimp strip flying off */}
+      {!reduceMotion && (
+        <motion.div
+          aria-hidden
+          className="absolute inset-x-0 top-0 z-30 h-[9%] overflow-hidden"
+          initial={{ x: 0, y: 0, rotate: 0, opacity: 1 }}
+          animate={{ x: 220, y: -160, rotate: 38, opacity: 0 }}
+          transition={{ duration: 0.75, ease: [0.2, 0.7, 0.3, 1] }}
+        >
+          <div className="h-[1100%]">
+            <Booster
+              name={boosterTitle(art.packName)}
+              slug={art.packSlug}
+              genreTags={art.packGenreTags}
+              covers={art.packCovers}
+              coverImageUrl={art.packCoverImageUrl}
+            />
+          </div>
+        </motion.div>
+      )}
+      {/* Pouch body dropping away */}
+      <motion.div
+        aria-hidden
+        className="absolute inset-0 z-20 [clip-path:inset(9%_0_0_0)]"
+        initial={{ y: 0, opacity: 1 }}
+        animate={{ y: reduceMotion ? 0 : "55%", opacity: 0 }}
+        transition={{
+          duration: reduceMotion ? 0.05 : 0.8,
+          delay: reduceMotion ? 0 : 0.3,
+          ease: "easeIn",
+        }}
+      >
+        <Booster
+          name={boosterTitle(art.packName)}
+          slug={art.packSlug}
+          genreTags={art.packGenreTags}
+          covers={art.packCovers}
+          coverImageUrl={art.packCoverImageUrl}
+        />
+      </motion.div>
+      {/* Card backs rising into a fan */}
+      {Array.from({ length: count }, (_, i) => (
+        <motion.div
+          key={i}
+          aria-hidden
+          className="absolute inset-x-[12%] top-[10%] z-10"
+          style={{ transformOrigin: "50% 140%" }}
+          initial={{ y: "30%", rotate: 0, opacity: 0 }}
+          animate={
+            reduceMotion
+              ? { y: 0, rotate: 0, opacity: 1 }
+              : { y: "-4%", rotate: spread[i] ?? 0, opacity: 1 }
+          }
+          transition={
+            reduceMotion
+              ? { duration: 0.05 }
+              : {
+                  type: "spring",
+                  stiffness: 200,
+                  damping: 18,
+                  delay: 0.38 + i * 0.07,
+                }
+          }
+        >
+          <CardBack />
+        </motion.div>
+      ))}
+    </div>
+  );
 }
 
 /**
- * Interactive pack seal. The user tears the pack open by dragging
- * horizontally across a perforation band near the top of the pack —
- * inspired by Pokémon TCG Pocket's pack-opening gesture, which uses a
- * position-gated drag (vs. a free swipe) for the "you're physically
- * opening this" feel.
- *
- * Mechanics:
- *   - A `tearProgress` motion value tracks 0 → 1 across the pack width.
- *   - Progress only advances while the pointer is vertically within the
- *     perforation band; a drag through the middle of the pack is a
- *     no-op, matching the physical metaphor.
- *   - The top strip's visible height shrinks with progress (clip-path),
- *     giving the illusion of the foil tearing away behind the finger.
- *   - On release: commit if past threshold (calls `onRip`), else spring
- *     the tear back to 0 so the user can try again.
- *   - Haptic pulses at the commit boundary on supporting devices.
+ * The interactive sealed booster. Dragging horizontally across the top crimp
+ * tears it; the tear only advances while the pointer is inside the strip, so
+ * a drag through the middle of the pack is a no-op — the physical metaphor.
+ * Enter/Space also tear (and the page has an explicit button).
  */
-function PackSealDrag({
-  packName,
-  gradient,
-  coverImageUrl,
-  onRip,
-}: PackSealDragProps) {
-  const packRef = useRef<HTMLDivElement | null>(null);
-  const hasCover = Boolean(coverImageUrl);
-  // 0 = sealed, 1 = fully torn. Drives the visual via useTransform below
-  // so we never re-render React during the drag — the tear updates
-  // every frame on the GPU.
+function TearableBooster({
+  onTear,
+  reduceMotion,
+  ...art
+}: BoosterArtProps & { onTear: () => void; reduceMotion: boolean }) {
+  const ref = useRef<HTMLDivElement | null>(null);
   const progress = useMotionValue(0);
-  const [isDragging, setIsDragging] = useState(false);
-  const [isCommitting, setIsCommitting] = useState(false);
-  // Track whether we've already fired the commit haptic this drag so
-  // we don't buzz on every frame past threshold.
-  const committedBuzzRef = useRef(false);
-  const pointerIdRef = useRef<number | null>(null);
-
-  // Top-strip clip: as progress grows, the strip is torn away from the
-  // user's starting edge. We use a polygon that shrinks horizontally.
-  // Start edge is whichever side the user began dragging from (stored
-  // at pointer-down); for simplicity we always tear left→right from
-  // the *opposite* edge of wherever they first touched. A left-start
-  // tear reveals from the left; a right-start from the right.
-  const tearOriginRef = useRef<"left" | "right">("left");
-  // Derived clip-path for the "torn" section (what gets hidden). We
-  // animate via a CSS var on the pack element that the clip-path
-  // references; using useTransform → motion template keeps it on the
-  // compositor.
   const tornWidth = useTransform(progress, (p) => `${Math.min(p, 1) * 100}%`);
+  const [dragging, setDragging] = useState(false);
+  const pointerIdRef = useRef<number | null>(null);
+  const originRef = useRef<"left" | "right">("left");
+  const buzzedRef = useRef(false);
 
-  function pctToStripWindow(yPct: number) {
-    return Math.abs(yPct - TEAR_STRIP_TOP_PCT) <= TEAR_STRIP_BAND_PCT;
+  const inStrip = (yPct: number) =>
+    Math.abs(yPct - TEAR_STRIP_TOP_PCT) <= TEAR_STRIP_BAND_PCT;
+
+  function locate(e: ReactPointerEvent<HTMLDivElement>) {
+    const r = ref.current!.getBoundingClientRect();
+    return {
+      x: (e.clientX - r.left) / r.width,
+      y: (e.clientY - r.top) / r.height,
+    };
   }
 
-  function handlePointerDown(e: ReactPointerEvent<HTMLDivElement>) {
-    if (isCommitting) return;
-    const rect = packRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    const xPct = (e.clientX - rect.left) / rect.width;
-    const yPct = (e.clientY - rect.top) / rect.height;
-    // Only arm the drag if the initial touch lands inside the strip.
-    // Lets the user tap the pack body without accidentally starting
-    // a rip; matches the "grip the perforation" affordance.
-    if (!pctToStripWindow(yPct)) return;
+  function onPointerDown(e: ReactPointerEvent<HTMLDivElement>) {
+    if (!ref.current) return;
+    const { x, y } = locate(e);
+    if (!inStrip(y)) return;
     pointerIdRef.current = e.pointerId;
-    tearOriginRef.current = xPct < 0.5 ? "left" : "right";
-    setIsDragging(true);
-    committedBuzzRef.current = false;
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    originRef.current = x < 0.5 ? "left" : "right";
+    buzzedRef.current = false;
+    setDragging(true);
+    e.currentTarget.setPointerCapture(e.pointerId);
   }
 
-  function handlePointerMove(e: ReactPointerEvent<HTMLDivElement>) {
-    if (pointerIdRef.current !== e.pointerId) return;
-    const rect = packRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    const xPct = (e.clientX - rect.left) / rect.width;
-    const yPct = (e.clientY - rect.top) / rect.height;
-    // If the finger leaves the strip vertically we *freeze* progress
-    // rather than resetting it — feels more forgiving than snapping
-    // back mid-motion. Resume advancing when they return to the band.
-    if (!pctToStripWindow(yPct)) return;
-    const origin = tearOriginRef.current;
-    // Distance traveled from the origin edge toward the opposite edge.
-    // Clamped to [0, 1] so overshooting doesn't matter.
-    const traveled = origin === "left" ? xPct : 1 - xPct;
+  function onPointerMove(e: ReactPointerEvent<HTMLDivElement>) {
+    if (pointerIdRef.current !== e.pointerId || !ref.current) return;
+    const { x, y } = locate(e);
+    if (!inStrip(y)) return;
+    const traveled = originRef.current === "left" ? x : 1 - x;
     const clamped = Math.max(0, Math.min(1, traveled));
-    // Progress only ever moves forward during a single drag; otherwise
-    // wobbling the finger back and forth would replay the tear.
     if (clamped > progress.get()) {
       progress.set(clamped);
-      if (!committedBuzzRef.current && clamped >= TEAR_COMMIT_THRESHOLD) {
-        committedBuzzRef.current = true;
-        if (typeof navigator !== "undefined" && "vibrate" in navigator) {
-          navigator.vibrate?.(12);
-        }
+      if (!buzzedRef.current && clamped >= TEAR_COMMIT_THRESHOLD) {
+        buzzedRef.current = true;
+        if (!reduceMotion) buzz(10);
       }
     }
   }
 
-  function handlePointerUp(e: ReactPointerEvent<HTMLDivElement>) {
+  function onPointerUp(e: ReactPointerEvent<HTMLDivElement>) {
     if (pointerIdRef.current !== e.pointerId) return;
     pointerIdRef.current = null;
-    setIsDragging(false);
-    (e.currentTarget as HTMLElement).releasePointerCapture?.(e.pointerId);
-    const p = progress.get();
-    if (p >= TEAR_COMMIT_THRESHOLD) {
-      // Animate the last bit to 1 for visual completeness, then hand
-      // off to the opening phase. We pin the progress and toggle a
-      // `isCommitting` flag so further pointer events don't retrigger.
-      setIsCommitting(true);
-      // Short delay lets the tear visually finish sealing the top off
-      // before the opening flash kicks in (handled by parent).
+    setDragging(false);
+    e.currentTarget.releasePointerCapture?.(e.pointerId);
+    if (progress.get() >= TEAR_COMMIT_THRESHOLD) {
       progress.set(1);
-      setTimeout(onRip, 180);
+      onTear();
     } else {
-      // Spring back to sealed. We animate via a simple rAF loop rather
-      // than `animate()` to keep this file framework-agnostic; a
-      // 160ms ease-out feels tactile without blocking a retry.
-      springBackToZero(progress);
-    }
-  }
-
-  // Keyboard fallback: Enter or Space commits the rip for users who
-  // can't or don't want to drag. Still gives pointer users the tactile
-  // affordance while not locking anyone out.
-  function handleKey(e: React.KeyboardEvent) {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      onRip();
+      progress.set(0);
     }
   }
 
   return (
     <motion.div
-      ref={packRef}
+      ref={ref}
       role="button"
       tabIndex={0}
-      aria-label={`Rip ${packName}`}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onPointerCancel={handlePointerUp}
-      onKeyDown={handleKey}
-      // Idle idle-state wobble; we pause it while the user is dragging
-      // so the rotation doesn't fight the drag gesture.
-      animate={
-        isDragging || isCommitting
-          ? { rotate: 0, y: 0 }
-          : { rotate: [-2, 2, -2], y: [0, -4, 0] }
-      }
-      transition={
-        isDragging || isCommitting
-          ? { duration: 0.2 }
-          : { duration: 4, repeat: Infinity, ease: "easeInOut" }
-      }
-      className="card-fit relative touch-none select-none overflow-hidden rounded-2xl shadow-2xl outline-none focus-visible:ring-2 focus-visible:ring-[var(--lagoon)]"
-      style={{
-        // Cover art replaces the gradient when present; without art,
-        // the genre gradient owns the seal as before.
-        background: hasCover ? undefined : gradient.background,
-        // Box-shadow halo stays genre-tinted in both cases — the
-        // ambient light around the pack should still feel like its
-        // genre, even if the seal face is a photograph.
-        boxShadow: packBoxShadow(gradient),
-        // `touch-none` disables native scrolling so the pointer events
-        // reach us cleanly on touch devices; `select-none` prevents
-        // text-selection flicker on long drags.
+      aria-label={`Rip ${art.packName}`}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerUp}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onTear();
+        }
       }}
+      className="relative h-full w-full touch-none select-none rounded-[1rem]"
+      initial={{ opacity: 0, scale: 0.94 }}
+      animate={
+        reduceMotion || dragging
+          ? { opacity: 1, scale: 1, y: 0, rotate: 0 }
+          : { opacity: 1, scale: 1, y: [0, -6, 0], rotate: [-1.2, 1.2, -1.2] }
+      }
+      exit={{ opacity: 0 }}
+      transition={
+        reduceMotion || dragging
+          ? { duration: 0.2 }
+          : {
+              opacity: { duration: 0.3 },
+              scale: { duration: 0.3 },
+              y: { duration: 4, repeat: Infinity, ease: "easeInOut" },
+              rotate: { duration: 4, repeat: Infinity, ease: "easeInOut" },
+            }
+      }
     >
-      {/* Cover art layer. Rendered as the bottom-most paint so the
-          tear strip, sparkle field, and label scrim all stack on top. */}
-      {hasCover && (
-        <img
-          src={coverImageUrl ?? undefined}
-          alt=""
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-          referrerPolicy="no-referrer"
-          draggable={false}
-        />
-      )}
-
-      {/* Dotted sparkle gradient — pure decoration, unchanged from
-          the previous seal design. Suppressed when a cover image is
-          owning the seal so the photo isn't speckled. */}
-      {!hasCover && (
-        <div className="absolute inset-0 opacity-20 [background-image:radial-gradient(circle_at_30%_20%,white,transparent_45%),radial-gradient(circle_at_70%_80%,white,transparent_45%)]" />
-      )}
-
-      {/* Bottom-up scrim under the title — only over cover art, to
-          keep the title + "drag to rip" hint readable on any photo. */}
-      {hasCover && (
-        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgba(0,0,0,0.7)_0%,rgba(0,0,0,0.3)_50%,rgba(0,0,0,0.15)_100%)]" />
-      )}
-
-      {/* Pack content (under the tear strip). Laid out the same way as
-          the old static seal so the pack "feels" unchanged until the
-          user interacts with the perforation. */}
-      <div className="relative flex h-full flex-col items-center justify-center p-6 text-center text-[var(--on-accent)]">
-        <div>
-          <h2 className="display-title text-2xl font-bold leading-tight">
-            {packName}
-          </h2>
-          <p className="mt-2 text-xs uppercase tracking-[0.18em] text-[var(--on-accent)]/70">
-            5 books
-          </p>
-        </div>
-        <div className="mt-6 text-[10px] uppercase tracking-[0.2em] text-[var(--on-accent)]/60">
-          drag the seal to rip
-        </div>
-      </div>
-
-      {/* Tear indicator. Hidden by default — the pack looks sealed
-          until the user actually starts dragging. On pointer-down we
-          flip `isDragging`, which fades the dashed line in; the line
-          then extends from the origin edge behind the finger as
-          progress grows. Driven by a CSS custom property so the whole
-          update stays on the compositor.
-          A single tiny notch stays visible pre-drag as a "something
-          happens here" breadcrumb, without committing to a full
-          perforation graphic. */}
+      <Booster
+        name={boosterTitle(art.packName)}
+        slug={art.packSlug}
+        genreTags={art.packGenreTags}
+        covers={art.packCovers}
+        coverImageUrl={art.packCoverImageUrl}
+        live
+        className="h-full w-full"
+      />
+      {/* Forgiving hit zone for the tear: spans past the booster's sides
+          (people start the swipe at or beyond the edge, and the floating
+          booster is slightly rotated) at the strip's height. Events bubble
+          to the handlers on this element. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute left-0 right-0 flex h-3 items-center"
+        className="absolute -inset-x-10 z-10 cursor-grab active:cursor-grabbing"
+        style={{
+          top: `${Math.max(0, TEAR_STRIP_TOP_PCT - TEAR_STRIP_BAND_PCT) * 100}%`,
+          height: `${TEAR_STRIP_BAND_PCT * 2 * 100}%`,
+        }}
+      />
+      {/* Tear line: a hint notch at rest; a glowing seam that follows the
+          finger while dragging. */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 flex h-3 items-center"
         style={{
           top: `${TEAR_STRIP_TOP_PCT * 100}%`,
           transform: "translateY(-50%)",
         }}
       >
-        {/* Minimal pre-drag hint: a small pill centered on the strip.
-            Fades out once the user is dragging so it doesn't compete
-            with the growing dashed line. */}
         <motion.div
-          className="absolute left-1/2 -translate-x-1/2 h-1 w-8 rounded-full bg-[var(--on-accent)]/50"
-          animate={{ opacity: isDragging || isCommitting ? 0 : 1 }}
-          transition={{ duration: 0.15 }}
+          className="absolute left-1/2 h-1 w-10 -translate-x-1/2 rounded-full bg-white/70"
+          animate={{ opacity: dragging ? 0 : 1 }}
         />
-
-        {/* The dashed line itself — a single growing segment anchored
-            to whichever edge the user started dragging from. Width
-            comes from the motion value via --torn-w, so it extends
-            behind the finger in real time. Opacity is bound to
-            `isDragging` so the line only exists while the gesture is
-            active. */}
         <motion.div
           className="absolute inset-y-0 flex items-center"
-          style={{
-            width: "var(--torn-w)",
-            [tearOriginRef.current === "left" ? "left" : "right"]: "0",
-            ["--torn-w" as string]: tornWidth,
-          }}
-          animate={{ opacity: isDragging || isCommitting ? 1 : 0 }}
+          style={{ width: tornWidth, [originRef.current]: 0 }}
+          animate={{ opacity: dragging ? 1 : 0 }}
           transition={{ duration: 0.1 }}
         >
-          <div
-            className="h-px w-full"
-            style={{
-              backgroundImage:
-                "repeating-linear-gradient(90deg, rgba(255,255,255,0.9) 0 6px, transparent 6px 12px)",
-            }}
-          />
+          <div className="h-[3px] w-full rounded-full bg-[var(--accent)] shadow-[0_0_12px_2px_var(--accent)]" />
         </motion.div>
       </div>
     </motion.div>
   );
-}
-
-/**
- * Spring a motion value back to 0 over ~160 ms with an ease-out curve.
- * Standalone so PackSealDrag doesn't need to pull in motion's `animate`
- * helper (we only need this one behavior). rAF loop is cheap and
- * avoids any dependency on motion's imperative animation runtime.
- */
-function springBackToZero(mv: ReturnType<typeof useMotionValue<number>>) {
-  const start = mv.get();
-  const startTime = performance.now();
-  const duration = 160;
-  function tick(now: number) {
-    const t = Math.min(1, (now - startTime) / duration);
-    // easeOutCubic
-    const eased = 1 - Math.pow(1 - t, 3);
-    mv.set(start * (1 - eased));
-    if (t < 1) requestAnimationFrame(tick);
-  }
-  requestAnimationFrame(tick);
 }

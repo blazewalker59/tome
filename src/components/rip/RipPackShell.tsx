@@ -1,14 +1,14 @@
 import { useMemo, useState } from "react";
 import { Link, useRouter } from "@tanstack/react-router";
-import { BookOpen, ChevronLeft, Info, Sparkles } from "lucide-react";
+import { BookOpen, ChevronLeft, Info } from "lucide-react";
 import type { CardData } from "@/lib/cards/types";
 import type { PoolEntry, RipOutcome } from "@/lib/cards/pull";
 import type { CollectionPayload, PackPayload } from "@/server/collection";
 import { PackRip } from "@/components/cards/PackRip";
 import { PackContentsSheet } from "@/components/PackContentsSheet";
-import { useToast } from "@/components/Toast";
 import { bookRowToCardData } from "@/lib/cards/book-to-card";
 import { applyRip, pullPack } from "@/lib/cards/pull";
+import { duplicateFlags } from "@/lib/cards/reveal";
 import { INSUFFICIENT_SHARDS_PREFIX, recordRipFn } from "@/server/collection";
 
 /**
@@ -70,7 +70,6 @@ export function RipPackShell({
   backLabel = "All packs",
 }: RipPackShellProps) {
   const router = useRouter();
-  const toast = useToast();
 
   // Memoise pool + lookup map derived from server data so re-rolls don't
   // re-compute them on every "Rip another" click.
@@ -112,35 +111,16 @@ export function RipPackShell({
     setCommittedKey(ripKey);
     setSavingError(null);
     try {
-      const result = await recordRipFn({
+      await recordRipFn({
         data: {
           packId: pack.packId,
           pulledBookIds: ripState.outcome.pulls.map((p) => p.bookId),
         },
       });
 
-      // Surface the net shard change as a toast. We show the net
-      // (refund - cost) rather than just the refund because it's
-      // the number the user actually cares about — "did this rip
-      // make me richer or poorer?". Skip the toast entirely on a
-      // zero-dupe rip where refund == 0 and net == -packCost; the
-      // summary strip on the rip screen already shows "0 dupes".
-      if (result.shardsAwarded > 0) {
-        const net = result.shardsAwarded - result.packCost;
-        toast.push({
-          title:
-            result.duplicateBookIds.length === 1
-              ? "1 duplicate refunded"
-              : `${result.duplicateBookIds.length} duplicates refunded`,
-          description:
-            net >= 0
-              ? `Net +${net} shards on this rip.`
-              : `Net ${net} shards (pack cost ${result.packCost}).`,
-          tone: "shard",
-          amount: result.shardsAwarded,
-        });
-      }
-
+      // No toast here: the summary line under "Pack opened" already shows
+      // new/dupes/refund/net, and a toast at the top of the stage covered
+      // it. Failures still surface through `savingError` below.
       // Refresh the loader so the next render sees the new collection.
       await router.invalidate();
     } catch (err) {
@@ -164,81 +144,72 @@ export function RipPackShell({
   }
 
   const { outcome } = ripState;
+  const dupeFlags = useMemo(
+    () =>
+      duplicateFlags(
+        ripState.outcome.pulls.map((p) => p.bookId),
+        ownedBookIds,
+      ),
+    [ripState, ownedBookIds],
+  );
+  // Booster art comes from the pack's pool — never from the pull, so the
+  // wrapper can't spoil what's inside.
+  const packCovers = useMemo(
+    () =>
+      pack.books
+        .map((b) => b.coverUrl)
+        .filter((c): c is string => Boolean(c))
+        .slice(0, 3),
+    [pack.books],
+  );
 
   return (
     <main className="viewport-stage">
-      <header className="relative px-4 pt-3 pb-2 text-center sm:pt-5 sm:pb-3">
-        {/* Back link. Absolutely positioned so the pack name below
-            remains visually centered regardless of the link's width;
-            on mobile it sits as a pure icon to claim minimal space.
-            `backTo` is a plain string href (not a typed Link `to`)
-            so this component can serve both editorial and user-pack
-            flows without knowing the route catalog. */}
+      <header className="relative px-4 pb-2 pt-3 text-center sm:pb-3 sm:pt-5">
+        {/* Back link. Absolutely positioned so the pack name stays centered;
+            a plain href so this shell serves both editorial and user packs. */}
         <a
           href={backTo}
           aria-label={`Back to ${backLabel.toLowerCase()}`}
-          className="absolute left-3 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-2 py-1 text-[10px] uppercase tracking-[0.14em] text-[var(--sea-ink-soft)] no-underline hover:text-[var(--sea-ink)] sm:left-4 sm:px-3 sm:py-1.5"
+          className="absolute left-3 top-1/2 inline-flex min-h-9 -translate-y-1/2 items-center gap-1 rounded-full border border-[var(--line)] bg-[var(--panel)] px-2.5 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--text-dim)] no-underline hover:text-[var(--text)] sm:left-4 sm:px-3"
         >
-          <ChevronLeft aria-hidden className="h-3.5 w-3.5" />
+          <ChevronLeft aria-hidden className="h-4 w-4" />
           <span className="hidden sm:inline">{backLabel}</span>
         </a>
 
-        {/* Info chip — mirrors the back-link chip on the opposite edge.
-            Opens a bottom sheet showing every book in the pack grouped
-            by rarity, so the user can see what they're rolling into
-            before committing a rip. */}
+        {/* Contents chip — opens a sheet listing every book in the pack by
+            rarity, so the user can see what they're rolling into. */}
         <button
           type="button"
           onClick={() => setContentsOpen(true)}
           aria-label="See what's in this pack"
-          className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-2 py-1 text-[10px] uppercase tracking-[0.14em] text-[var(--sea-ink-soft)] hover:text-[var(--sea-ink)] sm:right-4 sm:px-3 sm:py-1.5"
+          className="absolute right-3 top-1/2 inline-flex min-h-9 -translate-y-1/2 items-center gap-1 rounded-full border border-[var(--line)] bg-[var(--panel)] px-2.5 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--text-dim)] hover:text-[var(--text)] sm:right-4 sm:px-3"
         >
-          <Info aria-hidden className="h-3.5 w-3.5" />
+          <Info aria-hidden className="h-4 w-4" />
           <span className="hidden sm:inline">Contents</span>
         </button>
 
-        <p className="island-kicker">{pack.name}</p>
-        {/* Header stats strip. Shows the two numbers the user needs
-            to decide whether to rip: the pack's price and how many
-            shards they have available to spend. "Available" rather
-            than "Balance" — this is a spending decision, not a
-            statement of net worth. Balance turns red when they can't
-            afford the pack so the reason for the gate below is
-            obvious at a glance. Icon is `Sparkles` tinted lagoon —
-            same glyph the profile dropdown uses for the shard
-            balance, so the visual language for "shards" stays
-            consistent across the app. */}
-        <div className="mt-1 flex items-center justify-center gap-3 text-[11px] uppercase tracking-[0.16em] text-[var(--sea-ink-soft)]">
-          <span className="inline-flex items-center gap-1.5">
-            Cost
-            <span className="inline-flex items-center gap-1 text-[var(--sea-ink)]">
-              {economy.packCost}
-              <Sparkles
-                aria-hidden
-                className="h-3.5 w-3.5 text-[var(--lagoon)]"
-              />
-            </span>
+        <p className="eyebrow">{pack.name}</p>
+        {/* Price vs. balance — the two numbers behind the decision to rip.
+            Balance turns red when the pack isn't affordable. */}
+        <div className="mt-1.5 flex items-center justify-center gap-2 font-mono text-xs text-[var(--text-dim)]">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--panel)] px-2.5 py-1">
+            Cost <span className="text-[var(--text)]">{economy.packCost}</span>
+            <span className="gem gem-foil" aria-hidden />
           </span>
-          <span aria-hidden>·</span>
-          <span className="inline-flex items-center gap-1.5">
-            Balance
-            <span
-              className={`inline-flex items-center gap-1 ${
-                canAfford
-                  ? "text-[var(--sea-ink)]"
-                  : "text-[color:var(--rarity-legendary)]"
-              }`}
-            >
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 ${
+              canAfford
+                ? "border-[var(--line)] bg-[var(--panel)]"
+                : "border-[color:var(--danger)]/40 bg-[var(--danger-soft)] text-[var(--danger)]"
+            }`}
+          >
+            Balance{" "}
+            <span className={canAfford ? "text-[var(--text)]" : undefined}>
               {collection.shardBalance}
-              <Sparkles
-                aria-hidden
-                className={`h-3.5 w-3.5 ${
-                  canAfford
-                    ? "text-[var(--lagoon)]"
-                    : "text-[color:var(--rarity-legendary)]"
-                }`}
-              />
             </span>
+            <span className="gem gem-foil" aria-hidden />
+            <span className="sr-only">shards</span>
           </span>
         </div>
       </header>
@@ -251,11 +222,15 @@ export function RipPackShell({
           packSlug={pack.slug}
           packGenreTags={pack.genreTags}
           packCoverImageUrl={pack.coverImageUrl}
+          packCovers={packCovers}
+          duplicates={dupeFlags}
+          shardsPerDupe={economy.shardsPerDupe}
           onComplete={handleRipComplete}
           onRipAnother={handleRipAnother}
           summary={
             <RipSummary
               shardsEarned={outcome.shardsEarned}
+              packCost={economy.packCost}
               newCount={outcome.newCards.length}
               duplicateCount={outcome.duplicates.length}
               error={savingError}
@@ -296,54 +271,59 @@ function InsufficientShardsState({
   packCost: number;
 }) {
   const shortfall = Math.max(0, packCost - shardBalance);
+  const pct = Math.min(
+    100,
+    Math.round((shardBalance / Math.max(1, packCost)) * 100),
+  );
   return (
-    <section className="px-4 pt-8 pb-16 sm:pt-12">
+    <section className="overflow-y-auto px-4 pb-16 pt-8 sm:pt-12">
       <div className="mx-auto max-w-md">
-        <div className="island-shell rounded-3xl p-6 text-center sm:p-8">
-          <div className="mx-auto mb-4 inline-flex h-12 w-12 items-center justify-center rounded-full bg-[color:var(--rarity-legendary-soft)] text-[color:var(--rarity-legendary)]">
-            <Sparkles aria-hidden className="h-6 w-6" />
-          </div>
-          <p className="island-kicker">Not enough shards</p>
-          <h2 className="display-title mt-2 text-xl font-bold text-[var(--sea-ink)] sm:text-2xl">
-            You need {shortfall} more to rip this pack
+        <div className="panel rounded-3xl p-6 text-center sm:p-8">
+          <p className="eyebrow">Not enough shards</p>
+          <h2 className="display mt-3 text-2xl font-bold text-[var(--text)] sm:text-3xl">
+            {shortfall} more to rip this pack
           </h2>
-          <p className="mt-3 text-sm text-[var(--sea-ink-soft)]">
-            Shards are earned by reading. Mark a book as <em>reading</em> for a
-            small boost, and finishing a book pays out a full pack's worth.
+          <p className="mt-3 text-sm text-[var(--text-dim)]">
+            Shards come from reading. Starting a book earns a little; finishing
+            one pays out a full pack&rsquo;s worth.
           </p>
 
-          {/* Balance vs cost, shown numerically so the gap isn't
-              ambiguous. Tabular numerals so the two rows line up. */}
-          <dl className="mt-5 grid grid-cols-2 gap-3 text-xs tabular-nums">
-            <div className="rounded-xl border border-[var(--chip-line)] bg-[var(--chip-bg)] px-3 py-2">
-              <dt className="uppercase tracking-[0.14em] text-[var(--sea-ink-soft)]">
-                You have
-              </dt>
-              <dd className="mt-1 text-lg font-semibold text-[var(--sea-ink)]">
-                {shardBalance}
-              </dd>
+          <div className="mt-6 text-left">
+            <div className="flex justify-between font-mono text-xs text-[var(--text-dim)]">
+              <span>
+                You have{" "}
+                <span className="text-[var(--text)]">{shardBalance}</span>
+              </span>
+              <span>
+                Pack <span className="text-[var(--text)]">{packCost}</span>
+              </span>
             </div>
-            <div className="rounded-xl border border-[var(--chip-line)] bg-[var(--chip-bg)] px-3 py-2">
-              <dt className="uppercase tracking-[0.14em] text-[var(--sea-ink-soft)]">
-                Pack cost
-              </dt>
-              <dd className="mt-1 text-lg font-semibold text-[var(--sea-ink)]">
-                {packCost}
-              </dd>
-            </div>
-          </dl>
-
-          <div className="mt-6 flex flex-col items-center gap-2 sm:flex-row sm:justify-center">
-            <Link
-              to="/library/collection"
-              className="btn-primary w-full rounded-full px-6 py-3 text-sm uppercase tracking-[0.16em] sm:w-auto"
+            <div
+              className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--track-bg)]"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={packCost}
+              aria-valuenow={shardBalance}
+              aria-label="Shards toward this pack"
             >
-              <BookOpen aria-hidden className="mr-1.5 inline-block h-4 w-4" />
-              Go read
+              <div
+                className="h-full rounded-full bg-[image:var(--holo)]"
+                style={{ width: `${pct}%` }}
+              />
+            </div>
+          </div>
+
+          <div className="mt-7 flex flex-col items-center gap-2 sm:flex-row sm:justify-center">
+            <Link
+              to="/library/reading"
+              className="btn-primary w-full rounded-2xl px-6 text-sm sm:w-auto"
+            >
+              <BookOpen aria-hidden className="h-4 w-4" />
+              Log a book
             </Link>
             <Link
               to="/rip"
-              className="btn-secondary w-full rounded-full px-6 py-3 text-sm uppercase tracking-[0.16em] sm:w-auto"
+              className="btn-secondary w-full rounded-2xl px-6 text-sm sm:w-auto"
             >
               Back to packs
             </Link>
@@ -356,38 +336,40 @@ function InsufficientShardsState({
 
 function RipSummary({
   shardsEarned,
+  packCost,
   newCount,
   duplicateCount,
   error,
 }: {
   shardsEarned: number;
+  packCost: number;
   newCount: number;
   duplicateCount: number;
   error: string | null;
 }) {
   if (error) {
     return (
-      <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] uppercase tracking-[0.16em]">
-        <span className="rounded-full border border-[color:var(--rarity-legendary)]/40 bg-[color:var(--rarity-legendary-soft)] px-3 py-1 text-[color:var(--rarity-legendary)]">
-          Save failed — {error}
-        </span>
-      </div>
+      <p
+        role="alert"
+        className="mx-auto inline-flex max-w-md items-center rounded-xl border border-[color:var(--danger)]/40 bg-[var(--danger-soft)] px-3 py-2 text-sm text-[var(--danger)]"
+      >
+        Save failed — {error}
+      </p>
     );
   }
   if (newCount === 0 && duplicateCount === 0) return null;
+  const net = shardsEarned - packCost;
   return (
-    <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] uppercase tracking-[0.16em]">
-      <span className="rounded-full border border-[color:var(--rarity-uncommon)]/40 bg-[color:var(--rarity-uncommon-soft)] px-3 py-1 text-[color:var(--rarity-uncommon)]">
-        {newCount} new
-      </span>
-      <span className="rounded-full border border-[color:var(--rarity-common)]/40 bg-[color:var(--rarity-common-soft)] px-3 py-1 text-[color:var(--rarity-common)]">
-        {duplicateCount} dupe{duplicateCount === 1 ? "" : "s"}
-      </span>
+    <p className="font-mono text-xs text-[var(--text-dim)]">
+      <span className="text-[var(--text)]">{newCount} new</span> ·{" "}
+      {duplicateCount} dupe{duplicateCount === 1 ? "" : "s"}
       {shardsEarned > 0 && (
-        <span className="rounded-full border border-[color:var(--rarity-rare)]/40 bg-[color:var(--rarity-rare-soft)] px-3 py-1 text-[color:var(--rarity-rare)]">
-          +{shardsEarned} shards
+        <span className="text-[var(--accent)]">
+          {" "}
+          · +{shardsEarned} ◆ refunded
         </span>
-      )}
-    </div>
+      )}{" "}
+      · net {net >= 0 ? `+${net}` : net} ◆
+    </p>
   );
 }

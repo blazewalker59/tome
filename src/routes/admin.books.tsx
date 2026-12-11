@@ -16,6 +16,8 @@ import type {
   AdminPackSummary,
   SortDir,
 } from "@/server/catalog";
+import { TimeAgo } from "@/components/TimeAgo";
+import { formatNumber } from "@/lib/format/date";
 import { AdminForbidden } from "@/components/AdminForbidden";
 import { CoverImage } from "@/components/CoverImage";
 import { checkAdminFn } from "@/server/admin";
@@ -47,7 +49,7 @@ const RARITY_OPTIONS: ReadonlyArray<Rarity> = [
 // most common rows.
 const RARITY_CHIP_CLASSES: Record<string, string> = {
   common:
-    "border border-[var(--chip-line)] bg-[var(--chip-bg)] text-[var(--sea-ink-soft)]",
+    "border border-[var(--chip-line)] bg-[var(--chip-bg)] text-[var(--text-dim)]",
   uncommon:
     "border border-[color:var(--rarity-uncommon)]/40 bg-[color:var(--rarity-uncommon-soft)] text-[color:var(--rarity-uncommon)]",
   rare: "border border-[color:var(--rarity-rare)]/40 bg-[color:var(--rarity-rare-soft)] text-[color:var(--rarity-rare)]",
@@ -341,16 +343,16 @@ function BooksWorkspace() {
     <main className="page-wrap py-6 sm:py-12">
       <header className="mb-6 flex flex-col gap-3 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="island-kicker">
-            <Link to="/admin" className="hover:text-[var(--sea-ink)]">
+          <p className="eyebrow">
+            <Link to="/admin" className="hover:text-[var(--text)]">
               Admin
             </Link>{" "}
             · books
           </p>
-          <h1 className="display-title mt-2 text-3xl font-bold text-[var(--sea-ink)] sm:text-4xl">
+          <h1 className="display mt-2 text-3xl font-bold text-[var(--text)] sm:text-4xl">
             Browse catalog
           </h1>
-          <p className="mt-2 max-w-2xl text-sm text-[var(--sea-ink-soft)]">
+          <p className="mt-2 max-w-2xl text-sm text-[var(--text-dim)]">
             Edit genre, mood tags, and rarity in place (saves on change). Click
             a row&rsquo;s <em>Packs</em> to manage memberships. Use the{" "}
             <RefreshCw
@@ -384,7 +386,7 @@ function BooksWorkspace() {
             className="input-field min-h-[40px] w-full rounded-full px-4 text-sm"
             aria-label="Search catalog"
           />
-          <p className="mt-2 text-[11px] text-[var(--sea-ink-soft)]">
+          <p className="mt-2 text-[11px] text-[var(--text-dim)]">
             {loadState.kind === "loading"
               ? "Loading…"
               : `${books.length} shown · ${total} total`}
@@ -393,12 +395,12 @@ function BooksWorkspace() {
               the working set focused on live curation. Toggle on to
               audit / restore tombstoned rows; the listBooksFn call
               re-runs with includeDeleted=true and the same search. */}
-          <label className="mt-2 flex cursor-pointer items-center gap-2 text-[11px] text-[var(--sea-ink-soft)]">
+          <label className="mt-2 flex cursor-pointer items-center gap-2 text-[11px] text-[var(--text-dim)]">
             <input
               type="checkbox"
               checked={includeDeleted}
               onChange={(e) => setIncludeDeleted(e.target.checked)}
-              className="h-3.5 w-3.5 cursor-pointer accent-[color:var(--lagoon)]"
+              className="h-3.5 w-3.5 cursor-pointer accent-[color:var(--accent)]"
             />
             Show deleted
           </label>
@@ -412,7 +414,7 @@ function BooksWorkspace() {
       <div className="mb-4 flex items-center gap-2 sm:hidden">
         <label
           htmlFor="sort-select"
-          className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--sea-ink-soft)]"
+          className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-dim)]"
         >
           Sort
         </label>
@@ -441,13 +443,13 @@ function BooksWorkspace() {
       {loadState.kind === "error" && (
         <p
           role="alert"
-          className="mb-4 rounded-xl border border-[color:var(--rarity-legendary)]/40 bg-[color:var(--rarity-legendary-soft)] px-3 py-2 text-xs text-[color:var(--rarity-legendary)]"
+          className="mb-4 rounded-xl border border-[color:var(--danger)]/40 bg-[var(--danger-soft)] px-3 py-2 text-xs text-[var(--danger)]"
         >
           {loadState.message}
         </p>
       )}
 
-      {/* The outer island-shell is itself the horizontal scroll container.
+      {/* The outer panel is itself the horizontal scroll container.
           `min-w-[980px]` on the table guarantees every column keeps enough
           room for its content (cover thumb, longest author name, wide mood
           input, pack chips) no matter how narrow the viewport — the table
@@ -458,7 +460,7 @@ function BooksWorkspace() {
           squeezed). Fixed layout pins each column to exactly its `<col>`
           width, so on mobile the table really does become 980px and the
           parent's `overflow-x-auto` scrolls instead of cramping. */}
-      <div className="island-shell overflow-hidden rounded-3xl">
+      <div className="panel overflow-hidden rounded-3xl">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[980px] table-fixed text-sm">
             <colgroup>
@@ -470,7 +472,7 @@ function BooksWorkspace() {
               <col className="w-[110px]" />
               <col className="w-[240px]" />
             </colgroup>
-            <thead className="border-b border-[var(--line)] text-left text-[11px] uppercase tracking-[0.14em] text-[var(--sea-ink-soft)]">
+            <thead className="font-mono border-b border-[var(--line)] text-left text-[11px] uppercase tracking-[0.12em] text-[var(--text-dim)]">
               <tr>
                 <th className="px-4 py-3">
                   <SortHeader
@@ -510,7 +512,7 @@ function BooksWorkspace() {
                 <tr>
                   <td
                     colSpan={7}
-                    className="px-4 py-10 text-center text-xs text-[var(--sea-ink-soft)]"
+                    className="px-4 py-10 text-center text-xs text-[var(--text-dim)]"
                   >
                     No books match.
                   </td>
@@ -630,31 +632,31 @@ function BookRow({
             }
           />
           <div className="min-w-0">
-            <p className="flex items-center gap-2 truncate font-semibold text-[var(--sea-ink)]">
+            <p className="flex items-center gap-2 truncate font-semibold text-[var(--text)]">
               <span className="truncate">
                 {book.title}
                 {book.publishedYear && (
-                  <span className="ml-1 text-xs font-normal text-[var(--sea-ink-soft)]">
+                  <span className="ml-1 text-xs font-normal text-[var(--text-dim)]">
                     ({book.publishedYear})
                   </span>
                 )}
               </span>
               {isDeleted && (
                 <span
-                  className="shrink-0 rounded-full border border-[color:var(--lagoon)]/30 bg-[color:var(--lagoon)]/10 px-2 py-0.5 text-[10px] uppercase tracking-[0.12em] text-[color:var(--lagoon)]"
+                  className="font-mono shrink-0 rounded-full border border-[color:var(--accent)]/30 bg-[color:var(--accent)]/10 px-2 py-0.5 text-[10px] uppercase tracking-[0.12em] text-[color:var(--accent)]"
                   title="This book is soft-deleted; restore it to put it back in circulation."
                 >
                   Deleted
                 </span>
               )}
             </p>
-            <p className="mt-1 flex items-center gap-2 text-[11px] uppercase tracking-[0.14em] text-[var(--sea-ink-soft)]">
+            <p className="font-mono mt-1 flex items-center gap-2 text-[11px] uppercase tracking-[0.12em] text-[var(--text-dim)]">
               <span>
                 hc#{book.hardcoverId}
                 {book.averageRating != null &&
                   ` · ★ ${Number(book.averageRating).toFixed(2)}`}
                 {book.ratingsCount > 0 &&
-                  ` · ${book.ratingsCount.toLocaleString()} ratings`}
+                  ` · ${formatNumber(book.ratingsCount)} ratings`}
               </span>
               {/* Re-fetch this book from Hardcover. Useful when the
                   cover URL has gone stale (most common failure mode)
@@ -674,7 +676,7 @@ function BookRow({
                 disabled={refreshing}
                 title="Refresh title, authors, and cover from Hardcover"
                 aria-label={`Refresh ${book.title} from Hardcover`}
-                className="inline-flex shrink-0 items-center justify-center rounded-md border border-[var(--chip-line)] bg-[var(--chip-bg)] p-1 text-[var(--sea-ink-soft)] transition hover:text-[var(--lagoon)] disabled:cursor-progress disabled:opacity-60"
+                className="inline-flex shrink-0 items-center justify-center rounded-md border border-[var(--chip-line)] bg-[var(--chip-bg)] p-1 text-[var(--text-dim)] transition hover:text-[var(--accent)] disabled:cursor-progress disabled:opacity-60"
               >
                 <RefreshCw
                   aria-hidden
@@ -692,7 +694,7 @@ function BookRow({
                   onClick={() => void onRestore(book.id)}
                   title="Restore this book to the live catalog"
                   aria-label={`Restore ${book.title}`}
-                  className="inline-flex shrink-0 items-center justify-center rounded-md border border-[var(--chip-line)] bg-[var(--chip-bg)] p-1 text-[var(--sea-ink-soft)] transition hover:text-[color:var(--lagoon)]"
+                  className="inline-flex shrink-0 items-center justify-center rounded-md border border-[var(--chip-line)] bg-[var(--chip-bg)] p-1 text-[var(--text-dim)] transition hover:text-[color:var(--accent)]"
                 >
                   <RotateCcw aria-hidden className="h-3.5 w-3.5" />
                 </button>
@@ -702,7 +704,7 @@ function BookRow({
                   onClick={() => void onSoftDelete(book.id)}
                   title="Soft-delete this book (reversible)"
                   aria-label={`Delete ${book.title}`}
-                  className="inline-flex shrink-0 items-center justify-center rounded-md border border-[var(--chip-line)] bg-[var(--chip-bg)] p-1 text-[var(--sea-ink-soft)] transition hover:border-red-500/40 hover:text-red-600"
+                  className="inline-flex shrink-0 items-center justify-center rounded-md border border-[var(--chip-line)] bg-[var(--chip-bg)] p-1 text-[var(--text-dim)] transition hover:border-red-500/40 hover:text-red-600"
                 >
                   <Trash2 aria-hidden className="h-3.5 w-3.5" />
                 </button>
@@ -711,9 +713,9 @@ function BookRow({
           </div>
         </div>
       </td>
-      <td className="px-3 py-3 text-xs text-[var(--sea-ink)]">
+      <td className="px-3 py-3 text-xs text-[var(--text)]">
         {book.authors.length === 0 ? (
-          <span className="text-[var(--sea-ink-soft)]">Unknown</span>
+          <span className="text-[var(--text-dim)]">Unknown</span>
         ) : (
           // First author on its own line (what we sort by); remaining
           // authors follow in softer text so the column stays scannable
@@ -721,20 +723,15 @@ function BookRow({
           <>
             <span className="font-semibold">{book.authors[0]}</span>
             {book.authors.length > 1 && (
-              <span className="block text-[var(--sea-ink-soft)]">
+              <span className="block text-[var(--text-dim)]">
                 +{book.authors.slice(1).join(", ")}
               </span>
             )}
           </>
         )}
       </td>
-      <td className="px-3 py-3 text-xs text-[var(--sea-ink-soft)] whitespace-nowrap">
-        <time
-          dateTime={new Date(book.createdAt).toISOString()}
-          title={new Date(book.createdAt).toLocaleString()}
-        >
-          {formatIngestDate(book.createdAt)}
-        </time>
+      <td className="px-3 py-3 text-xs text-[var(--text-dim)] whitespace-nowrap">
+        <TimeAgo ms={book.createdAt} />
       </td>
       <td className="px-3 py-3">
         <input
@@ -774,7 +771,7 @@ function BookRow({
             void onRarityChange(book.id, e.target.value as Rarity)
           }
           aria-label={`Rarity for ${book.title}`}
-          className={`cursor-pointer appearance-none rounded-full px-2 py-0.5 text-[10px] uppercase tracking-[0.14em] outline-none transition-shadow hover:shadow-sm focus-visible:ring-2 focus-visible:ring-[color:var(--lagoon)]/40 ${
+          className={`cursor-pointer appearance-none rounded-full px-2 py-0.5 text-[10px] uppercase tracking-[0.14em] outline-none transition-shadow hover:shadow-sm focus-visible:ring-2 focus-visible:ring-[color:var(--accent)]/40 ${
             RARITY_CHIP_CLASSES[book.rarity] ?? RARITY_CHIP_CLASSES.common
           }`}
         >
@@ -788,12 +785,12 @@ function BookRow({
       <td className="px-3 py-3">
         <div className="flex flex-wrap items-center gap-1.5">
           {book.packs.length === 0 ? (
-            <span className="text-xs text-[var(--sea-ink-soft)]">—</span>
+            <span className="text-xs text-[var(--text-dim)]">—</span>
           ) : (
             book.packs.map((p) => (
               <span
                 key={p.id}
-                className="rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-2 py-0.5 text-[10px] uppercase tracking-[0.12em] text-[var(--sea-ink)]"
+                className="font-mono rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-2 py-0.5 text-[10px] uppercase tracking-[0.12em] text-[var(--text)]"
                 title={p.slug}
               >
                 {p.name}
@@ -806,10 +803,10 @@ function BookRow({
             // Visually identical to the pack chips above so the row
             // reads as a single chip cluster — Edit just opens the
             // assignment dialog. Keep it as a <button> for keyboard
-            // affordance; hover swaps to the lagoon accent so it
+            // affordance; hover swaps to the accent accent so it
             // still reads as interactive without breaking the chip
             // rhythm.
-            className="rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-2 py-0.5 text-[10px] uppercase tracking-[0.12em] text-[var(--sea-ink)] transition-colors hover:border-[color:var(--lagoon)]/40 hover:text-[color:var(--lagoon)]"
+            className="font-mono rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-2 py-0.5 text-[10px] uppercase tracking-[0.12em] text-[var(--text)] transition-colors hover:border-[color:var(--accent)]/40 hover:text-[color:var(--accent)]"
           >
             Edit
           </button>
@@ -847,8 +844,8 @@ function SortHeader({
       }
       className={`inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.14em] ${
         isActive
-          ? "text-[var(--sea-ink)]"
-          : "text-[var(--sea-ink-soft)] hover:text-[var(--sea-ink)]"
+          ? "text-[var(--text)]"
+          : "text-[var(--text-dim)] hover:text-[var(--text)]"
       }`}
     >
       {label}
@@ -865,32 +862,6 @@ function SortHeader({
       )}
     </button>
   );
-}
-
-/**
- * Compact ingest-time formatter: "2h ago", "3d ago", "Oct 14", or
- * "Oct 14 2024" once we're in a different calendar year. Full ISO
- * timestamp is on the `title` attribute for exact lookups.
- */
-function formatIngestDate(epochMs: number): string {
-  const now = Date.now();
-  const diffMs = now - epochMs;
-  const minute = 60_000;
-  const hour = 60 * minute;
-  const day = 24 * hour;
-
-  if (diffMs < minute) return "just now";
-  if (diffMs < hour) return `${Math.floor(diffMs / minute)}m ago`;
-  if (diffMs < day) return `${Math.floor(diffMs / hour)}h ago`;
-  if (diffMs < 7 * day) return `${Math.floor(diffMs / day)}d ago`;
-
-  const d = new Date(epochMs);
-  const sameYear = d.getFullYear() === new Date(now).getFullYear();
-  return d.toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-    ...(sameYear ? {} : { year: "numeric" }),
-  });
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -950,15 +921,15 @@ function AssignPacksModal({
       onClick={onClose}
     >
       <div
-        className="island-shell w-full max-w-lg rounded-3xl p-5"
+        className="panel w-full max-w-lg rounded-3xl p-5"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex items-center justify-between">
           <div>
-            <p className="island-kicker">Assign packs</p>
+            <p className="eyebrow">Assign packs</p>
             <h2
               id="assign-packs-title"
-              className="display-title mt-1 text-lg font-bold text-[var(--sea-ink)]"
+              className="display mt-1 text-lg font-bold text-[var(--text)]"
             >
               {book.title}
             </h2>
@@ -966,7 +937,7 @@ function AssignPacksModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full p-1 text-[var(--sea-ink-soft)] hover:bg-[var(--link-bg-hover)] hover:text-[var(--sea-ink)]"
+            className="rounded-full p-1 text-[var(--text-dim)] hover:bg-[var(--link-bg-hover)] hover:text-[var(--text)]"
             aria-label="Close"
           >
             <X className="h-4 w-4" />
@@ -984,7 +955,7 @@ function AssignPacksModal({
 
         <ul className="max-h-72 overflow-y-auto rounded-2xl border border-[var(--line)]">
           {filtered.length === 0 ? (
-            <li className="p-4 text-center text-xs text-[var(--sea-ink-soft)]">
+            <li className="p-4 text-center text-xs text-[var(--text-dim)]">
               {allPacks.length === 0 ? (
                 <>
                   No packs yet.{" "}
@@ -1012,10 +983,10 @@ function AssignPacksModal({
                 />
                 <label
                   htmlFor={`pack-${p.id}`}
-                  className="flex-1 cursor-pointer text-sm text-[var(--sea-ink)]"
+                  className="flex-1 cursor-pointer text-sm text-[var(--text)]"
                 >
                   <span className="font-semibold">{p.name}</span>
-                  <span className="ml-2 text-[11px] text-[var(--sea-ink-soft)]">
+                  <span className="ml-2 text-[11px] text-[var(--text-dim)]">
                     {p.slug} · {p.bookCount} books
                   </span>
                 </label>
@@ -1028,14 +999,14 @@ function AssignPacksModal({
           <button
             type="button"
             onClick={onClose}
-            className="btn-secondary rounded-full px-4 py-2 text-xs uppercase tracking-[0.14em]"
+            className="btn-secondary rounded-2xl px-4 text-xs"
           >
             Cancel
           </button>
           <button
             type="button"
             onClick={() => onSubmit([...selected])}
-            className="btn-primary rounded-full px-4 py-2 text-xs uppercase tracking-[0.16em]"
+            className="btn-primary rounded-2xl px-4 text-xs"
           >
             Save
           </button>

@@ -41,6 +41,7 @@ import {
   or,
   sql,
 } from "drizzle-orm";
+import { loadPreviewCovers } from "./pack-previews";
 
 import { fetchBookById, searchBooks } from "./hardcover";
 import { normalizeKebab } from "./catalog";
@@ -1284,6 +1285,8 @@ export interface PublicPackSummary {
   genreTags: ReadonlyArray<string>;
   publishedAt: number | null;
   bookCount: number;
+  /** Up to three covers (by pack position) for the booster wrapper art. */
+  previewCovers: ReadonlyArray<string>;
   /** Rip count in the trailing 7-day window. Used for sorting; the
    *  UI may also surface it as a "🔥 N rips this week" chip. */
   ripsThisWeek: number;
@@ -1404,10 +1407,15 @@ export const listPublicPacksFn = createServerFn({ method: "GET" })
           .orderBy(...orderBy)
           .limit(limit);
 
+        const covers = await loadPreviewCovers(
+          database,
+          rows.map((r) => r.id),
+        );
         return rows.map((r) => ({
           ...r,
           genreTags: r.genreTags ?? [],
           publishedAt: r.publishedAt?.getTime() ?? null,
+          previewCovers: covers[r.id] ?? [],
         }));
       },
     ),

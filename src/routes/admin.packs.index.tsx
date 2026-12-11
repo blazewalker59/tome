@@ -68,16 +68,16 @@ function PacksWorkspace() {
   return (
     <main className="page-wrap py-6 sm:py-12">
       <header className="mb-6 sm:mb-8">
-        <p className="island-kicker">
-          <Link to="/admin" className="hover:text-[var(--sea-ink)]">
+        <p className="eyebrow">
+          <Link to="/admin" className="hover:text-[var(--text)]">
             Admin
           </Link>{" "}
           · packs
         </p>
-        <h1 className="display-title mt-2 text-3xl font-bold text-[var(--sea-ink)] sm:text-4xl">
+        <h1 className="display mt-2 text-3xl font-bold text-[var(--text)] sm:text-4xl">
           Editorial packs
         </h1>
-        <p className="mt-2 max-w-2xl text-sm text-[var(--sea-ink-soft)]">
+        <p className="mt-2 max-w-2xl text-sm text-[var(--text-dim)]">
           Packs group books for release drops. New packs are created as{" "}
           <code className="rounded bg-[var(--surface-muted)] px-1 py-0.5 text-xs">
             editorial
@@ -88,23 +88,23 @@ function PacksWorkspace() {
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <section>
-          <h2 className="island-kicker mb-3">Packs · {packs.length}</h2>
+          <h2 className="eyebrow mb-3">Packs · {packs.length}</h2>
 
           {error && (
             <p
               role="alert"
-              className="mb-3 rounded-xl border border-[color:var(--rarity-legendary)]/40 bg-[color:var(--rarity-legendary-soft)] px-3 py-2 text-xs text-[color:var(--rarity-legendary)]"
+              className="mb-3 rounded-xl border border-[color:var(--danger)]/40 bg-[var(--danger-soft)] px-3 py-2 text-xs text-[var(--danger)]"
             >
               {error}
             </p>
           )}
 
           {loading ? (
-            <p className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 text-center text-xs text-[var(--sea-ink-soft)]">
+            <p className="rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-6 text-center text-xs text-[var(--text-dim)]">
               Loading…
             </p>
           ) : packs.length === 0 ? (
-            <p className="rounded-2xl border border-dashed border-[var(--line)] p-6 text-center text-xs text-[var(--sea-ink-soft)]">
+            <p className="rounded-2xl border border-dashed border-[var(--line)] p-6 text-center text-xs text-[var(--text-dim)]">
               No packs yet. Create one on the right.
             </p>
           ) : (
@@ -114,7 +114,7 @@ function PacksWorkspace() {
                   <Link
                     to="/admin/packs/$slug"
                     params={{ slug: p.slug }}
-                    className="flex items-center gap-3 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-3 no-underline hover:border-[var(--lagoon)]"
+                    className="flex items-center gap-3 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-3 no-underline hover:border-[var(--accent)]"
                   >
                     {p.coverImageUrl ? (
                       <img
@@ -124,18 +124,18 @@ function PacksWorkspace() {
                         referrerPolicy="no-referrer"
                       />
                     ) : (
-                      <div className="h-14 w-14 shrink-0 rounded-xl bg-[linear-gradient(135deg,var(--lagoon),var(--palm))]" />
+                      <div className="h-14 w-14 shrink-0 rounded-xl bg-[linear-gradient(135deg,var(--accent),var(--violet))]" />
                     )}
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-[var(--sea-ink)]">
+                      <p className="truncate text-sm font-semibold text-[var(--text)]">
                         {p.name}
                       </p>
-                      <p className="mt-0.5 truncate text-xs text-[var(--sea-ink-soft)]">
+                      <p className="mt-0.5 truncate text-xs text-[var(--text-dim)]">
                         {p.slug} · {p.bookCount} books ·{" "}
                         {p.creatorId === null ? "editorial" : "user"}
                       </p>
                       {p.description && (
-                        <p className="mt-1 line-clamp-1 text-xs text-[var(--sea-ink-soft)]">
+                        <p className="mt-1 line-clamp-1 text-xs text-[var(--text-dim)]">
                           {p.description}
                         </p>
                       )}
@@ -202,11 +202,8 @@ function CreatePackForm({ onCreated }: { onCreated: () => Promise<void> }) {
 
   return (
     <section>
-      <h2 className="island-kicker mb-3">New pack</h2>
-      <form
-        onSubmit={onSubmit}
-        className="island-shell space-y-4 rounded-3xl p-5"
-      >
+      <h2 className="eyebrow mb-3">New pack</h2>
+      <form onSubmit={onSubmit} className="panel space-y-4 rounded-3xl p-5">
         <Field label="Name" required>
           <input
             type="text"
@@ -254,7 +251,7 @@ function CreatePackForm({ onCreated }: { onCreated: () => Promise<void> }) {
         {error && (
           <p
             role="alert"
-            className="rounded-xl border border-[color:var(--rarity-legendary)]/40 bg-[color:var(--rarity-legendary-soft)] px-3 py-2 text-xs text-[color:var(--rarity-legendary)]"
+            className="rounded-xl border border-[color:var(--danger)]/40 bg-[var(--danger-soft)] px-3 py-2 text-xs text-[var(--danger)]"
           >
             {error}
           </p>
@@ -263,7 +260,7 @@ function CreatePackForm({ onCreated }: { onCreated: () => Promise<void> }) {
         <button
           type="submit"
           disabled={submitting || !name.trim() || !slug.trim()}
-          className="btn-primary w-full rounded-full px-4 py-2 text-xs uppercase tracking-[0.16em] disabled:cursor-not-allowed disabled:opacity-60"
+          className="btn-primary w-full rounded-2xl px-4 text-xs disabled:cursor-not-allowed disabled:opacity-60"
         >
           {submitting ? "Creating…" : "Create pack"}
         </button>
@@ -285,15 +282,13 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--sea-ink-soft)]">
+      <span className="font-mono mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--text-dim)]">
         {label}
-        {required && (
-          <span className="ml-1 text-[color:var(--rarity-legendary)]">*</span>
-        )}
+        {required && <span className="ml-1 text-[var(--danger)]">*</span>}
       </span>
       {children}
       {hint && (
-        <span className="mt-1.5 block text-[11px] text-[var(--sea-ink-soft)]">
+        <span className="mt-1.5 block text-[11px] text-[var(--text-dim)]">
           {hint}
         </span>
       )}

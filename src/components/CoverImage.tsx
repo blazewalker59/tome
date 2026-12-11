@@ -11,7 +11,7 @@ import type { ImgHTMLAttributes, ReactNode } from "react";
  *
  * In either case we render `fallback` instead of a broken-image icon.
  * Callers that already have a styled bg on the wrapping container
- * (e.g. Card's `bg-[var(--sand)]` or PackContentsSheet's
+ * (e.g. Card's `bg-[var(--panel-2)]` or PackContentsSheet's
  * `bg-[var(--track-bg)]`) can omit `fallback` and let the parent's
  * own background show through.
  *

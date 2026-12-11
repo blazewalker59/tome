@@ -37,7 +37,7 @@ import {
   fetchBookById,
   searchBooks,
 } from "../src/server/hardcover";
-import { db } from "./_db";
+import { closeDb, db } from "./_db";
 import type { IngestCuration } from "../src/lib/cards/hardcover";
 import type { HardcoverSearchHit } from "../src/server/hardcover";
 
@@ -551,4 +551,6 @@ try {
 } catch (err) {
   console.error("[editor-packs] ✗ failed:", err);
   process.exitCode = 1;
+} finally {
+  await closeDb();
 }

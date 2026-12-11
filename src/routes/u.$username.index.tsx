@@ -3,6 +3,7 @@ import { Link, createFileRoute, notFound } from "@tanstack/react-router";
 
 import type { PublicProfilePayload } from "@/server/user-packs";
 import type { FollowStatePayload } from "@/server/social";
+import { Booster } from "@/components/Booster";
 import { getPublicProfileFn } from "@/server/user-packs";
 import { getFollowStateFn } from "@/server/social";
 import { getMeFn } from "@/server/admin";
@@ -75,17 +76,17 @@ function ProfilePage() {
             referrerPolicy="no-referrer"
           />
         ) : (
-          <div className="h-16 w-16 rounded-full bg-[linear-gradient(135deg,var(--lagoon),var(--palm))]" />
+          <div className="h-16 w-16 rounded-full bg-[image:var(--ember)]" />
         )}
-        <div className="min-w-0 flex-1">
-          <p className="island-kicker">@{user.username}</p>
-          <h1 className="display-title mt-1 text-3xl font-bold text-[var(--sea-ink)] sm:text-4xl">
+        <div className="min-w-[12rem] flex-1">
+          <p className="eyebrow">@{user.username}</p>
+          <h1 className="display mt-2 text-3xl font-black text-[var(--text)] [overflow-wrap:normal] sm:text-5xl">
             {user.displayName ?? user.username}
           </h1>
           {/* Counts row. Plural-aware so "1 follower" / "2 followers"
               reads naturally. Tabular nums keeps the digits aligned
               when the counts tick during an optimistic follow. */}
-          <p className="mt-1 text-xs text-[var(--sea-ink-soft)]">
+          <p className="mt-1 text-xs text-[var(--text-dim)]">
             <span className="tabular-nums">{followerCount}</span>{" "}
             {followerCount === 1 ? "follower" : "followers"}
             <span className="mx-2 opacity-50">·</span>
@@ -110,7 +111,7 @@ function ProfilePage() {
           // friction we'll fix when the redirect param lands.
           <Link
             to="/sign-in"
-            className="btn-primary inline-flex items-center justify-center rounded-full px-5 py-2 text-xs uppercase tracking-[0.16em]"
+            className="btn-primary inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-2xl px-5 text-xs"
           >
             Sign in to follow
           </Link>
@@ -118,9 +119,9 @@ function ProfilePage() {
       </header>
 
       <section>
-        <h2 className="island-kicker mb-3">Published packs · {packs.length}</h2>
+        <h2 className="eyebrow mb-3">Published packs · {packs.length}</h2>
         {packs.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-[var(--line)] p-6 text-center text-xs text-[var(--sea-ink-soft)]">
+          <p className="rounded-2xl border border-dashed border-[var(--line)] p-6 text-center text-xs text-[var(--text-dim)]">
             No published packs yet.
           </p>
         ) : (
@@ -130,30 +131,34 @@ function ProfilePage() {
                 <Link
                   to="/u/$username/$slug"
                   params={{ username: user.username, slug: p.slug }}
-                  className="island-shell flex h-full flex-col gap-2 rounded-3xl p-4 no-underline hover:border-[var(--lagoon)]"
+                  className="panel flex h-full items-center gap-4 rounded-3xl p-4 no-underline hover:border-[var(--line-strong)]"
                 >
-                  {p.coverImageUrl ? (
-                    <img
-                      src={p.coverImageUrl}
-                      alt=""
-                      className="aspect-[2/1] w-full rounded-2xl object-cover"
-                      referrerPolicy="no-referrer"
+                  <div className="w-24 shrink-0">
+                    <Booster
+                      name={p.name}
+                      slug={p.slug}
+                      genreTags={p.genreTags}
+                      coverImageUrl={p.coverImageUrl}
+                      series={`@${user.username}`}
+                      meta={`${p.bookCount}`}
                     />
-                  ) : (
-                    <div className="aspect-[2/1] w-full rounded-2xl bg-[linear-gradient(135deg,var(--lagoon),var(--palm))]" />
-                  )}
-                  <p className="text-sm font-semibold text-[var(--sea-ink)]">
-                    {p.name}
-                  </p>
-                  <p className="text-xs text-[var(--sea-ink-soft)]">
-                    {p.bookCount} books
-                    {p.genreTags.length > 0 && <> · {p.genreTags.join(", ")}</>}
-                  </p>
-                  {p.description && (
-                    <p className="line-clamp-2 text-xs text-[var(--sea-ink-soft)]">
-                      {p.description}
+                  </div>
+                  <div className="min-w-0 space-y-1.5">
+                    <p className="display text-lg font-bold text-[var(--text)]">
+                      {p.name}
                     </p>
-                  )}
+                    <p className="text-xs text-[var(--text-dim)]">
+                      {p.bookCount} books
+                      {p.genreTags.length > 0 && (
+                        <> · {p.genreTags.join(", ")}</>
+                      )}
+                    </p>
+                    {p.description && (
+                      <p className="line-clamp-2 text-xs text-[var(--text-dim)]">
+                        {p.description}
+                      </p>
+                    )}
+                  </div>
                 </Link>
               </li>
             ))}

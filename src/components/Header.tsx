@@ -1,35 +1,20 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "@tanstack/react-router";
-import {
-  BookOpen,
-  LogIn,
-  LogOut,
-  Package,
-  ShieldCheck,
-  Sparkles,
-  User,
-} from "lucide-react";
-import ThemeToggle, { ThemeSegmented } from "./ThemeToggle";
+import { Link, useRouterState } from "@tanstack/react-router";
+import { LogIn, LogOut, Package, ShieldCheck, User } from "lucide-react";
 import { signOut, useAuth, useIsAdmin } from "@/lib/auth/hooks";
 import { getShardBalanceFn } from "@/server/collection";
 
 /**
  * Top app bar.
  *
- * Mobile (< sm): collapsed to essentials — the Tome wordmark on the
- * left and an account/profile button on the right. Everything else
- * (theme selector, sign-in link, sign-out, admin shortcut) lives
- * inside the dropdown. Primary navigation lives in the bottom tab bar
- * (see `BottomTabs`) so the top bar is intentionally spare.
+ * Mobile (< sm): the Tome mark on the left, shard balance + account button
+ * on the right. Primary navigation lives in the floating bottom tab bar
+ * (see `BottomTabs`) so the top bar stays spare.
  *
- * Desktop (≥ sm): the top bar also carries the inline nav links and
- * the stand-alone theme-mode pill.
+ * Desktop (≥ sm): adds the pill nav (Home · Rip · Binder · Feed).
  *
- * Auth: while the session is still loading we render a neutral
- * placeholder so we don't flash a "Sign in" UI to a logged-in user.
- * Once resolved the button either shows the user's avatar (authed)
- * or a generic silhouette (anonymous) — both open the same dropdown
- * shell, just with different items inside.
+ * Auth: while the session is loading we reserve the account button's
+ * footprint so a signed-in user never sees a "Sign in" flash.
  */
 export default function Header() {
   // Publish the header's rendered height to CSS as `--header-h` so
@@ -59,63 +44,98 @@ export default function Header() {
   return (
     <header
       ref={headerRef}
-      className="sticky top-0 z-50 border-b border-[var(--line)] bg-[var(--header-bg)] px-4 pt-[env(safe-area-inset-top)] backdrop-blur-lg"
+      className="sticky top-0 z-50 border-b border-[var(--line)] bg-[var(--header-bg)] px-4 pt-[env(safe-area-inset-top)] backdrop-blur-xl"
     >
-      <nav className="page-wrap flex items-center gap-3 py-2 sm:py-4">
+      <nav
+        aria-label="Main"
+        className="page-wrap flex items-center gap-3 py-2.5 sm:gap-6 sm:py-3.5"
+      >
         <Link
           to="/"
           aria-label="Tome — home"
-          className="inline-flex items-center gap-2 rounded-full text-sm font-semibold text-[var(--sea-ink)] no-underline sm:h-11 sm:border sm:border-[var(--chip-line)] sm:bg-[var(--chip-bg)] sm:px-4"
+          className="inline-flex items-center gap-2.5 rounded-xl text-[var(--text)] no-underline"
         >
-          <BookOpen
-            aria-hidden
-            className="h-7 w-7 text-[var(--lagoon)] sm:h-5 sm:w-5"
-          />
-          <span className="hidden sm:inline">Tome</span>
+          <Logo />
         </Link>
 
-        {/* Desktop-only inline nav */}
-        <div className="ml-4 hidden items-center gap-x-5 text-sm font-semibold sm:flex">
-          <Link
-            to="/"
-            className="nav-link"
-            activeProps={{ className: "nav-link is-active" }}
-          >
-            Home
-          </Link>
-          <Link
-            to="/rip"
-            className="nav-link"
-            activeProps={{ className: "nav-link is-active" }}
-          >
-            Rip
-          </Link>
-          <Link
-            to="/feed"
-            className="nav-link"
-            activeProps={{ className: "nav-link is-active" }}
-          >
-            Feed
-          </Link>
-          <Link
-            to="/library/collection"
-            className="nav-link"
-            activeProps={{ className: "nav-link is-active" }}
-          >
-            Library
-          </Link>
+        {/* Desktop-only pill nav; phones use the bottom tab bar. */}
+        <div className="hidden items-center gap-1 rounded-full border border-[var(--line)] bg-[var(--panel)] p-1 text-sm sm:flex">
+          {[
+            { to: "/", label: "Home" },
+            { to: "/rip", label: "Rip" },
+            { to: "/library/collection", label: "Binder" },
+            { to: "/feed", label: "Feed" },
+          ].map((item) => (
+            <Link
+              key={item.to}
+              to={item.to as never}
+              className="nav-link"
+              activeOptions={{ exact: item.to === "/" }}
+              activeProps={{ className: "nav-link is-active" }}
+            >
+              {item.label}
+            </Link>
+          ))}
         </div>
 
         <div className="ml-auto flex items-center gap-2">
+          <ShardPill />
           <AccountSlot />
-          {/* Desktop-only standalone theme pill. On mobile the theme
-              control is inside the account dropdown instead. */}
-          <div className="hidden sm:block">
-            <ThemeToggle />
-          </div>
         </div>
       </nav>
     </header>
+  );
+}
+
+/** The Tome mark: a tilted holo card tile + Unbounded wordmark. */
+export function Logo() {
+  return (
+    <>
+      <span
+        aria-hidden
+        className="inline-block h-7 w-5 -rotate-[8deg] rounded-[5px] bg-[image:var(--holo)] shadow-[0_0_18px_rgba(183,140,255,0.55)]"
+      />
+      <span className="font-[family-name:var(--font-display)] text-xl font-black tracking-[-0.03em]">
+        TOME
+      </span>
+    </>
+  );
+}
+
+/**
+ * Shard balance chip for signed-in users. Refetched whenever the path
+ * changes, so it settles to the new balance after a rip or a reading
+ * grant without any cross-component plumbing.
+ */
+function ShardPill() {
+  const { status } = useAuth();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const [shards, setShards] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (status !== "authenticated") return;
+    let cancelled = false;
+    void getShardBalanceFn()
+      .then((res) => {
+        if (!cancelled) setShards(res?.shards ?? 0);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [status, pathname]);
+
+  if (status !== "authenticated" || shards === null) return null;
+  return (
+    <Link
+      to="/library/reading"
+      title="Shards — earn more by reading"
+      className="inline-flex min-h-9 items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--panel)] px-3 font-mono text-sm tabular-nums text-[var(--text)] no-underline hover:border-[var(--line-strong)]"
+    >
+      <span aria-hidden className="gem gem-foil" />
+      {shards}
+      <span className="sr-only">shards</span>
+    </Link>
   );
 }
 
@@ -126,7 +146,7 @@ function AccountSlot() {
   if (status === "loading") {
     // Reserve the circular footprint of the final button so the layout
     // doesn't jump when auth resolves.
-    return <span className="h-9 w-9" aria-hidden />;
+    return <span className="h-10 w-10" aria-hidden />;
   }
 
   if (status === "anonymous") {
@@ -153,9 +173,9 @@ function AccountSlot() {
  * states so the header has exactly one trailing control regardless of
  * auth. Contents differ:
  *
- *   - Anonymous: theme selector + "Sign in" link.
+ *   - Anonymous: "Sign in" link.
  *   - Authenticated: profile header block, (optional) Admin shortcut,
- *     theme selector, Sign out.
+ *     My packs, Sign out.
  *
  * Keyboard / a11y:
  *   - Button has `aria-haspopup="menu"` and `aria-expanded`.
@@ -234,7 +254,7 @@ function AccountMenu({
         aria-expanded={open}
         aria-label={buttonLabel}
         title={authed ? label : "Account"}
-        className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] text-[var(--sea-ink)] hover:bg-[var(--link-bg-hover)]"
+        className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--line)] bg-[var(--panel)] text-[var(--text)] hover:border-[var(--line-strong)]"
       >
         {authed && avatarUrl ? (
           <img
@@ -244,7 +264,7 @@ function AccountMenu({
             referrerPolicy="no-referrer"
           />
         ) : authed ? (
-          <span className="grid h-7 w-7 place-items-center rounded-full bg-[var(--lagoon)] text-[10px] font-bold text-[var(--on-accent)]">
+          <span className="grid h-8 w-8 place-items-center rounded-full bg-[image:var(--ember)] font-[family-name:var(--font-display)] text-xs font-black text-[var(--bg)]">
             {initial}
           </span>
         ) : (
@@ -257,21 +277,21 @@ function AccountMenu({
           ref={menuRef}
           role="menu"
           aria-label="Account"
-          // Solid --bg-base rather than the translucent --header-bg
+          // Solid --bg rather than the translucent --header-bg
           // because the dropdown extends past the sticky header's box
           // and so can't inherit its backdrop blur. Mobile Safari in
           // particular drops backdrop-filter on descendants that escape
           // the filtered ancestor's bounds, so any alpha here would
           // show the page scrolling through.
-          className="absolute right-0 z-40 mt-2 w-64 overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--bg-base)] shadow-lg"
+          className="absolute right-0 z-40 mt-2 w-64 overflow-hidden rounded-2xl border border-[var(--line-strong)] bg-[var(--panel)] shadow-xl"
         >
           {authed && (
             <div className="border-b border-[var(--line)] px-4 py-3">
-              <p className="truncate text-sm font-semibold text-[var(--sea-ink)]">
+              <p className="truncate text-sm font-semibold text-[var(--text)]">
                 {label}
               </p>
               {email && email !== label && (
-                <p className="mt-0.5 truncate text-xs text-[var(--sea-ink-soft)]">
+                <p className="mt-0.5 truncate text-xs text-[var(--text-dim)]">
                   {email}
                 </p>
               )}
@@ -281,12 +301,9 @@ function AccountMenu({
                   number fades in once the lazy fetch resolves — a
                   dash placeholder avoids the "0 → real value" flash
                   for users with any balance. */}
-              <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-[var(--sea-ink-soft)]">
-                <Sparkles
-                  aria-hidden
-                  className="h-3.5 w-3.5 text-[var(--lagoon)]"
-                />
-                <span className="tabular-nums text-[var(--sea-ink)]">
+              <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-[var(--text-dim)]">
+                <span aria-hidden className="gem gem-foil" />
+                <span className="tabular-nums text-[var(--text)]">
                   {shards === null ? "—" : shards}
                 </span>
                 <span>shards</span>
@@ -299,11 +316,11 @@ function AccountMenu({
               to="/admin"
               role="menuitem"
               onClick={() => setOpen(false)}
-              className="flex items-center gap-2 border-b border-[var(--line)] px-4 py-3 text-sm font-semibold text-[var(--sea-ink)] no-underline hover:bg-[var(--link-bg-hover)]"
+              className="flex items-center gap-2 border-b border-[var(--line)] px-4 py-3 text-sm font-semibold text-[var(--text)] no-underline hover:bg-[var(--link-bg-hover)]"
             >
               <ShieldCheck
                 aria-hidden
-                className="h-4 w-4 text-[var(--lagoon)]"
+                className="h-4 w-4 text-[var(--accent)]"
               />
               <span>Admin</span>
             </Link>
@@ -314,9 +331,9 @@ function AccountMenu({
               to="/packs"
               role="menuitem"
               onClick={() => setOpen(false)}
-              className="flex items-center gap-2 border-b border-[var(--line)] px-4 py-3 text-sm font-semibold text-[var(--sea-ink)] no-underline hover:bg-[var(--link-bg-hover)]"
+              className="flex items-center gap-2 border-b border-[var(--line)] px-4 py-3 text-sm font-semibold text-[var(--text)] no-underline hover:bg-[var(--link-bg-hover)]"
             >
-              <Package aria-hidden className="h-4 w-4 text-[var(--lagoon)]" />
+              <Package aria-hidden className="h-4 w-4 text-[var(--accent)]" />
               <span>My packs</span>
             </Link>
           )}
@@ -327,13 +344,6 @@ function AccountMenu({
               dedicated dropdown entry duplicates the discovery and
               is omitted. */}
 
-          <div className="border-b border-[var(--line)] px-4 py-3">
-            <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--sea-ink-soft)]">
-              Theme
-            </p>
-            <ThemeSegmented />
-          </div>
-
           {authed ? (
             <button
               type="button"
@@ -342,7 +352,7 @@ function AccountMenu({
                 setOpen(false);
                 void signOut();
               }}
-              className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold text-[var(--sea-ink-soft)] hover:bg-[var(--link-bg-hover)] hover:text-[var(--sea-ink)]"
+              className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-semibold text-[var(--text-dim)] hover:bg-[var(--link-bg-hover)] hover:text-[var(--text)]"
             >
               <LogOut aria-hidden className="h-4 w-4" />
               <span>Sign out</span>
@@ -352,9 +362,9 @@ function AccountMenu({
               to="/sign-in"
               role="menuitem"
               onClick={() => setOpen(false)}
-              className="flex items-center gap-2 px-4 py-3 text-sm font-semibold text-[var(--sea-ink)] no-underline hover:bg-[var(--link-bg-hover)]"
+              className="flex items-center gap-2 px-4 py-3 text-sm font-semibold text-[var(--text)] no-underline hover:bg-[var(--link-bg-hover)]"
             >
-              <LogIn aria-hidden className="h-4 w-4 text-[var(--lagoon)]" />
+              <LogIn aria-hidden className="h-4 w-4 text-[var(--accent)]" />
               <span>Sign in</span>
             </Link>
           )}
