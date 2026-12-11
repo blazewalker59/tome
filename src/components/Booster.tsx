@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { packGradient } from "@/lib/packs/gradient";
 import { useHoloTilt } from "@/lib/ui/holo-tilt";
 
@@ -45,6 +45,19 @@ export function Booster({
   useHoloTilt(ref, { maxTilt: 8, disabled: !live });
   const p = packGradient(slug, genreTags);
   const fan = covers.filter((c): c is string => Boolean(c)).slice(0, 3);
+  // Bespoke pack art can be hosted somewhere that forbids cross-origin
+  // embedding (production's Midjourney URLs answer with a same-origin CORP
+  // header and never render). Fall back to the cover fan when it fails —
+  // including a failure that happened before hydration, which React can't
+  // report through onError, hence the `complete && !naturalWidth` check.
+  const artRef = useRef<HTMLImageElement | null>(null);
+  const [artFailed, setArtFailed] = useState(false);
+  useEffect(() => {
+    setArtFailed(false);
+    const img = artRef.current;
+    if (img && img.complete && img.naturalWidth === 0) setArtFailed(true);
+  }, [coverImageUrl]);
+  const showArt = Boolean(coverImageUrl) && !artFailed;
 
   return (
     <div
@@ -55,11 +68,13 @@ export function Booster({
       style={{ ["--p1" as string]: p.from, ["--p2" as string]: p.to }}
     >
       <div className="booster-skin">
-        {coverImageUrl ? (
+        {showArt ? (
           <img
-            src={coverImageUrl}
+            ref={artRef}
+            src={coverImageUrl ?? undefined}
             alt=""
-            className="absolute inset-0 h-full w-full object-cover opacity-90 mix-blend-luminosity"
+            onError={() => setArtFailed(true)}
+            className="absolute inset-0 h-full w-full object-cover"
             referrerPolicy="no-referrer"
             draggable={false}
           />
