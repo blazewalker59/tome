@@ -1,127 +1,84 @@
 # Tome
 
-> A trading-card app for readers. Rip themed packs, discover books, build decks to share.
+> A card game for readers. A daily book puzzle up front; underneath, Ex
+> Libris: every book you read becomes your own numbered card.
 
-See **[SPEC.md](./SPEC.md)** for the full v1 product specification.
+- **Daily puzzle** (`/daily`, no account needed): seven game types rotate
+  through the week on the same 15-book board. Rating modes ask you to find a
+  trio by Hardcover's community ratings; word modes have you name an author
+  or title letter by letter. See [docs/daily-puzzle.md](./docs/daily-puzzle.md).
+- **Ex Libris** (`/binder`): cards are proofs (unread) → reading → bound
+  (read), with a bookplate: reader number, date, and a finish from your own
+  rating. Packs are earned (one a day, one for finishing the puzzle, a First
+  Edition after importing from Hardcover). See
+  [docs/ex-libris-spec.md](./docs/ex-libris-spec.md).
+- **Hardcover** is the only data source and the only import path. Fetches run
+  inside the Worker, where the token lives.
 
 ## Stack
 
-- **Framework:** [TanStack Start](https://tanstack.com/start) (Vite + Router + server functions)
-- **DB:** [Cloudflare D1](https://developers.cloudflare.com/d1/) (SQLite) + [Drizzle ORM](https://orm.drizzle.team)
-- **Auth:** [Better Auth](https://better-auth.com) (Google OAuth)
-- **Books data:** [Hardcover GraphQL API](https://hardcover.app) (not yet wired)
-- **UI:** React 19 + Tailwind v4 + Motion
-- **Tests:** Vitest + MSW
-- **Deploy:** Cloudflare Workers via [@cloudflare/vite-plugin](https://developers.cloudflare.com/workers/vite-plugin/)
+TanStack Start (React 19, Router, server functions) · Cloudflare Workers + D1
+(SQLite) via Drizzle · Better Auth (Google) · Tailwind v4 + Motion · Vitest,
+`@cloudflare/vitest-pool-workers`, MSW and tear (property + model tests).
 
-## Setup
+## Local setup
 
 ```bash
 bun install
-cp .dev.vars.example .dev.vars   # fill in BETTER_AUTH_*, GOOGLE_*, HARDCOVER_*
-bun run db:migrate:local         # create the local D1 database
-bun run db:seed-editor-packs     # ingest the editorial starter packs (LOCAL D1)
+cp .dev.vars.example .dev.vars     # BETTER_AUTH_SECRET, GOOGLE_*; set ADMIN_EMAILS to your test email
+bun run db:migrate:local           # create the local D1 (one migration)
+bun run db:seed-local              # load the Hardcover fixture catalog into the LOCAL D1
+bun run dev                        # http://localhost:3000
 ```
 
-> **Scripts default to your local database.** Every `db:*` script that
-> writes rows (`db:seed-editor-packs`, `db:rebucket`, `db:reset-my-collection`,
-> `db:delete-booker-pack`) targets the local D1 under `.wrangler/state/` unless
-> you pass `--remote` (alias `--prod`). A remote run prints a red
-> **REMOTE PRODUCTION D1** banner and refuses to send a single query until you
-> type the database name (`tome-db`) at the prompt; non-interactive runs must
-> also pass `--yes`. See [Scripts and production](#scripts-and-production).
+There is no Hardcover token locally, by design: the reseed (`/admin`) and the
+import (`/welcome`, username `demo-reader`) fall back to the committed
+fixtures in `fixtures/`. That fallback is compiled out of production builds.
 
-`bun run dev` runs inside workerd via `@cloudflare/vite-plugin`, so it gets a
-real local D1 (miniflare-backed, stored under `.wrangler/state/`) rather than
-a stub. Dev and production hit the same binding.
-
-## Common commands
+## Commands
 
 ```bash
-bun run dev             # dev server on http://localhost:3000 (real D1 binding)
-bun run test            # unit + tear properties, then the real-D1 integration suite
-bun run test:watch      # watch the unit suite
-bun run test:model      # tear model test of the shard ledger (real local D1)
-bun run fmt:check       # prettier --check
-bun run lint            # eslint, zero warnings
-bun run typecheck       # tsc --noEmit
-bun run build           # production Cloudflare Workers build
-bun run ci              # everything CI runs, in one command
-bun run ship            # ci + migrate:remote + deploy:dist + smoke (production)
-```
-
-## Database
-
-```bash
+bun run dev             # dev server (real local D1 via the Cloudflare Vite plugin)
+bun run ci              # everything CI runs: format, lint, types, tests, model test, build
+bun run test            # unit suite, then the real-D1 integration suite
+bun run test:model      # tear model test: packs and reader numbers under concurrency
+bun run puzzle:stats    # generator stats per mode, from the fixture pool
 bun run db:generate     # create a migration from schema changes
-bun run db:migrate:local   # apply migrations to the local D1
-bun run migrate:remote     # apply migrations to production D1
-bun run db:studio       # browse the DB in a browser UI
-bun run db:seed-editor-packs  # ingest 5 real-Hardcover editorial starter packs (local)
-bun run db:rebucket     # recompute rarity buckets across the catalog (local)
+bun run db:migrate:local
+bun run db:seed-local   # local only; there is no remote seed script
 ```
 
-### Scripts and production
+## Data
 
-```bash
-bun run db:seed-editor-packs                 # local D1 (default)
-bun run db:seed-editor-packs -- --remote     # PRODUCTION: banner + type "tome-db" to confirm
-bun run db:seed-editor-packs -- --remote --yes  # PRODUCTION, no prompt (deliberate CI-style runs only)
-```
+Schema: [`src/db/schema.ts`](./src/db/schema.ts), a single migration
+`drizzle/0000_ex_libris_init.sql` (history was squashed when the database was
+reset for Ex Libris; see [docs/launch-runbook.md](./docs/launch-runbook.md)).
 
-Production runs need `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_DATABASE_ID` and
-`CLOUDFLARE_D1_TOKEN` in `.env.local`; local runs need none of them.
-`db:seed-editor-packs` also needs `HARDCOVER_API_TOKEN` either way.
+| Table | What |
+|---|---|
+| `books` | The catalog, keyed by Hardcover id. Genre + moods from community tags, rating/readers for the puzzle, readership rarity, `in_pool` |
+| `cards` | A user's copy of a book: state, source, reader number, dates, rating |
+| `book_readers` | Per-book counter behind reader numbers |
+| `packs` | Earned packs, one per (user, kind, day); rolled server-side on open |
+| `daily_puzzles` | Each Tome day's generated puzzle, frozen on first request |
+| `daily_plays` | Signed-in completions (the puzzle-pack grant) |
+| `users`, `sessions`, `accounts`, `verifications` | Better Auth |
 
-Schema lives at [`src/db/schema.ts`](./src/db/schema.ts). Migrations are SQL
-files in `drizzle/`, applied by wrangler (which tracks what it has run in D1's
-own `d1_migrations` table) — not by drizzle-kit.
+Production catalog: sign in as an admin (`ADMIN_EMAILS`) and use **/admin →
+Reseed catalog**, which pages the Hardcover API inside the Worker. Admins also
+get **/admin/demo** to reset their own state and replay any day or mode.
 
-### Tests
+D1 notes that shape the code: no interactive transactions (use `db.batch`),
+max 100 bound parameters per statement, and raw SQL goes through
+`db.$client.prepare` (drizzle can't batch raw `sql` statements).
 
-Two suites, deliberately separate:
+## Tests
 
 | | runtime | covers |
-| --- | --- | --- |
-| `bun run test:unit` | node / jsdom | pure logic, components, server-fn branch behaviour against fakes |
-| `bun run test:integration` | workerd + real D1 | anything that touches the database |
-
-The split exists because two bugs shipped that no amount of unit testing could
-have caught. Both type-checked, both passed unit tests against a hand-written
-fake, and neither could execute:
-
-- `spendShards` batched a statement built with ``db.run(sql`...`)``. Drizzle's
-  D1 batch reaches for a `.stmt` that raw statements never have, so every pack
-  rip threw `Cannot read properties of undefined (reading 'bind')`.
-- `grantShards` targeted the partial unique index with
-  `onConflictDoNothing({ target, where })`. Drizzle emits the index predicate
-  *after* `DO NOTHING`; SQLite requires it before, and rejects the statement.
-
-The integration suite applies the same `./drizzle` migrations wrangler applies
-to production, so schema drift surfaces there too. It needs no Cloudflare
-credentials — miniflare runs D1 locally.
-
-### Things D1 does not have
-
-The app moved off Neon Postgres, and three differences shape the code:
-
-- **No interactive transactions.** `db.transaction()` on the D1 driver runs
-  the callback with *no* `BEGIN` — it gives no atomicity while looking like it
-  does. Use `db.batch([...])`, which D1 executes atomically.
-- **No `SELECT ... FOR UPDATE`.** The shard ledger debits with a
-  compare-and-swap (`WHERE shards >= amount`, checking rows affected) instead
-  of a row lock. See [`src/lib/economy/ledger.ts`](./src/lib/economy/ledger.ts).
-- **No arrays.** `books.authors` and friends are JSON columns. Since no index
-  can serve a predicate inside a JSON array, `books.authors_text` carries a
-  flattened copy for search. Both are written through one helper —
-  [`src/db/authors.ts`](./src/db/authors.ts) — and never separately.
-
-Node scripts in `scripts/` cannot use the Worker binding directly, so
-`scripts/_db.ts` picks a target: by default the local D1 (through wrangler's
-`getPlatformProxy`, the same `.wrangler/state` the dev server uses), or — only
-with `--remote` plus confirmation — production over D1's HTTP API. The
-`CLOUDFLARE_*` variables in `.env.example` are for those remote runs; the app
-itself needs none of them.
+|---|---|---|
+| `test:unit` | node / jsdom | pure logic (puzzle generators, mapper, import plan), components, Hardcover client via MSW, admin/demo access (401/403 on every endpoint) |
+| `test:integration` | workerd + real D1 | card transitions, reader numbers, packs, catalog reseed, daily store, import |
+| `test:model` | tear over bun:sqlite D1 | concurrent pack claims/opens and binds |
 
 ## Auth
 
@@ -161,7 +118,7 @@ All runtime secrets live in Worker secrets, not in the `vars` block of `wrangler
 | `BETTER_AUTH_URL`      | Server (Worker) | plain `vars` in `wrangler.jsonc` — not a secret |
 | `GOOGLE_CLIENT_ID`     | Server (Worker) | `wrangler secret put` (prod) / `.dev.vars` (dev) |
 | `GOOGLE_CLIENT_SECRET` | Server (Worker) | `wrangler secret put` (prod) / `.dev.vars` (dev) |
-| `HARDCOVER_API_TOKEN`  | Server (Worker) | `wrangler secret put` (prod) / `.dev.vars` (dev) |
+| `HARDCOVER_API_TOKEN`  | Server (Worker) | `wrangler secret put` (prod only; local dev uses `fixtures/`) |
 | `ADMIN_EMAILS`         | Server (Worker) | `wrangler secret put` (prod) / `.dev.vars` (dev) |
 
 ### CI deploys
@@ -195,31 +152,16 @@ No build-time public env vars are needed — the client bundle has no embedded a
 
 ```
 src/
-├── db/                    # Drizzle schema, client, migrations
-├── lib/                   # Pure logic (rarity bucketing, deck rules, etc.)
-│   └── auth/              # Better Auth server + client + session helpers
-├── components/            # React components
-├── routes/                # TanStack Router file-based routes
-├── server/                # Server-only modules (createServerFn targets)
-├── server.ts              # Worker fetch entry (pre-dispatches /api/auth/*)
-├── styles.css             # Tailwind + theme tokens
-└── __tests__/             # All tests (mirror source paths)
-    ├── _setup/            # vitest setup, MSW handlers, factories
-    ├── components/
-    └── lib/
+├── db/                 # Drizzle schema + D1 client
+├── lib/
+│   ├── catalog/        # Hardcover → book rows, pool, rarity, catalog store
+│   ├── puzzle/         # schedule, rating-mode and word-mode generators, play rules, store
+│   ├── cards/          # card view model, transitions + reader numbers, pulls, import plan
+│   ├── packs/          # pack grants/opens (+ booster gradients)
+│   └── auth/           # Better Auth server/client/session helpers
+├── server/             # server functions (thin) → server/impl/* (logic, server-only)
+├── routes/             # /, /daily, /packs, /binder, /card/$id, /welcome, /admin, /admin/demo, /sign-in
+├── components/         # Card, PackRip, Booster, daily/*, chrome
+└── __tests__/          # unit, integration, model tests
+fixtures/               # Hardcover-shaped catalog + library for local dev and tests
 ```
-
-## Path aliases
-
-- `@/*` → `src/*`
-- `@test/*` → `src/__tests__/_setup/*`
-- `#/*` → `src/*` (legacy from scaffold)
-
-## Testing rules
-
-See [`/Users/blazewalker/AGENTS.md`](file:///Users/blazewalker/AGENTS.md) for the full agent rules. Short version:
-
-- All tests live under `src/__tests__/`, mirroring source paths.
-- Default test environment is **node**. Component tests opt into jsdom with `// @vitest-environment jsdom` at the top of the file.
-- HTTP is mocked with **MSW** (`src/__tests__/_setup/msw/handlers.ts`).
-- Domain mocks come from **factories** (`src/__tests__/_setup/factories/`).

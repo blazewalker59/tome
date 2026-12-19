@@ -1,5 +1,59 @@
 # Ex Libris: product + system spec
 
+> **As built: branch `feat/ex-libris` (2026-12-18).** The original proposal
+> follows below, unchanged; where it differs, this section wins.
+>
+> **Decisions from the owner**
+> - Daily puzzle = front door, rotating game types (now 7: Highest, Name the
+>   Author, Closest, Lowest, Name the Title, Exact, Middle). See
+>   `docs/daily-puzzle.md`.
+> - Hardcover is the only data source and the only import path; the catalog
+>   is reseeded from Hardcover inside the Worker (the token is a Worker secret).
+> - Economy: packs only. One free pack per Tome day on sign-in plus one for
+>   **completing** the daily puzzle (win or lose). Shards, the ledger, pack
+>   prices and every other currency are gone (§5.4 is dropped: nothing needs
+>   a second currency once packs can't be bought and dupes can't happen).
+> - The database was rewritable: clean schema, single migration, old data and
+>   concepts deleted rather than migrated (§8/§9 are superseded by
+>   `docs/launch-runbook.md`).
+> - Admin demo mode for the owner only (ADMIN_EMAILS, server-enforced).
+>
+> **Built differently from the proposal**
+> - Packs never contain books you already hold, so there are no dupes and no
+>   "pass a proof" refund (§5.3/§5.4).
+> - Binding a book earns no pack (the user's economy decision); reading is
+>   rewarded by the bookplate, reader number and finish only.
+> - Rarity is a single scale: **readership rarity**, i.e. fewest Hardcover
+>   readers = rarest (Common 45% · Uncommon 30% · Rare 15% · Holo Foil 7% ·
+>   Mythic 3% of the pool), frozen at reseed time. The proposal's separate
+>   "book rarity" (popularity) gem is dropped.
+> - No CSV import and no "pick favourites" path (Hardcover-only); the puzzle's
+>   "keep today's books / mark the ones you've read" is the non-Hardcover way in.
+> - Sets, Shelves (decks), year-in-review and social are not built yet (§6.2–6.4, §7 phases 6–7).
+> - Card states: proof → reading → bound ("set aside" returns reading → proof;
+>   DNF isn't a state). Bound is permanent; re-rating is allowed.
+>
+> **Defaults chosen for the open questions (§13); change any of them**
+> 1. Hints: optional toggle, **off** by default, locked once you guess,
+>    flagged in the share string.
+> 2. Card face shows readership rarity (one scale).
+> 3. Import reads the user's **public** Hardcover shelves by username with
+>    Tome's server token; users never paste a token. (Unverified until the
+>    first production probe; the query has fallbacks.)
+> 4. Packs earned only; no shard shop.
+> 5. Reading is honor-system with personal-only rewards (nothing competitive
+>    depends on it).
+> 6. Old rarities are irrelevant: the database was reset.
+> 7. Puzzle pool: up to 2,000 most-read Hardcover books with ≥50 ratings
+>    (rating modes use the ≥100-rating subset), deduped, covers required.
+> 8. Day boundary: global midnight **America/New_York**; no public archive.
+> 9. Exact mode stays tail-only (structural); Closest moved to per-book
+>    distance so mid-range targets work.
+> 10. Puzzle completion (not victory) earns the pack.
+
+---
+
+
 *Design doc, 2026-12-18. Status: proposal for review. Nothing here is implemented except the daily puzzle prototype (branch `proto/daily-puzzle`).*
 *Context: [`options.md`](./options.md) (Direction B), [`audit.md`](./audit.md), puzzle prototype in [`puzzle/`](./puzzle/).*
 
