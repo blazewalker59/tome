@@ -1,26 +1,40 @@
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Lock } from "lucide-react";
+import { motion, useReducedMotion } from "motion/react";
 import type { DailyView, DemoParams } from "@/server/daily";
-import type { WordClue, WordMode } from "@/lib/puzzle/types";
+import type { WordMode } from "@/lib/puzzle/types";
+import type { WordMoveResult } from "@/lib/puzzle/word";
 import { Card } from "@/components/cards/Card";
+import { ClueDeck } from "@/components/daily/ClueDeck";
 import { DailyEnd } from "@/components/daily/DailyEnd";
 import { Masthead } from "@/components/daily/Masthead";
 import { useDailyGame } from "@/components/daily/useDailyGame";
 import { wordShareText } from "@/lib/puzzle/play";
 
 /**
- * Word modes: guess the hidden author (or title) letter by letter. A wrong
- * letter or a wrong solve is a miss and unlocks the next clue; six misses
- * and the shelf wins.
+ * Word modes: name the author (or title) from a stack of clue cards.
+ *
+ * The answer is one unbroken run of letter blanks: no word gaps, so "New
+ * Moon" is 7 blanks and you type "newmoon". Every guess must be exactly that
+ * many letters. A wrong guess is a miss: it unlocks the next clue card and
+ * any letters it had in the right place stay lit. Six misses ends it.
  */
-
-const ROWS = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
 
 const HEADING: Record<WordMode, string> = {
   author: "Name the author",
   title: "Name the title",
 };
+
+const toLetters = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toUpperCase()
+    .replace(/[^A-Z]/g, "");
+
+/** Tiles per row: one row when it fits, else fixed rows of 10 (never at word breaks). */
+function columns(n: number): number {
+  return n <= 10 ? n : 10;
+}
 
 export function WordGame({
   view,
@@ -33,19 +47,15 @@ export function WordGame({
   const mode = view.mode as WordMode;
   const game = useDailyGame(view, demo);
   const reduceMotion = useReducedMotion();
-  const [solve, setSolve] = useState("");
+  const [guess, setGuess] = useState("");
   const [shake, setShake] = useState(0);
   const state = game.play?.word?.state;
   const mask = state?.mask ?? word.mask;
   const clues = game.play?.word?.clues ?? word.clues;
   const misses = state?.misses ?? 0;
   const over = game.status !== "playing";
-  const hits = new Set(
-    state?.results
-      .filter((r) => r.hit && "letter" in r.move)
-      .map((r) => ("letter" in r.move ? r.move.letter : "")),
-  );
-  const guessed = new Set(state?.guessed ?? []);
+  const typed = toLetters(guess);
+  const results = (state?.results ?? []).filter((r) => !r.repeat);
   const endRef = useRef<HTMLDivElement>(null);
   const wasPlaying = useRef<boolean | null>(null);
 
@@ -61,38 +71,21 @@ export function WordGame({
     wasPlaying.current = !over;
   }, [over, game.hydrated, reduceMotion]);
 
-  async function guessLetter(letter: string) {
-    if (over || guessed.has(letter)) return;
-    const res = await game.move({ letter });
+  const alreadyTried = results.some((r) => r.letters === typed);
+  const ready = typed.length === word.length && !alreadyTried && !game.pending;
+
+  async function submit() {
+    if (!ready) return;
+    const res = await game.move({ solve: guess });
+    setGuess("");
     const last = res?.word?.state.results.at(-1);
     if (last && !last.hit) setShake((n) => n + 1);
   }
-
-  async function submitSolve() {
-    const text = solve.trim();
-    if (!text || over) return;
-    const res = await game.move({ solve: text });
-    setSolve("");
-    const last = res?.word?.state.results.at(-1);
-    if (last && !last.hit) setShake((n) => n + 1);
-  }
-
-  // Physical keyboards work too.
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (e.target instanceof HTMLInputElement) return;
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      const k = e.key.toUpperCase();
-      if (/^[A-Z]$/.test(k)) void guessLetter(k);
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  });
 
   const share = state
     ? wordShareText({ number: view.number, mode, state })
     : "";
-  const words = splitWords(mask);
+  const cols = columns(word.length);
 
   return (
     <div className="space-y-5 pb-[calc(var(--chrome-bottom)+1.5rem)]">
@@ -105,10 +98,10 @@ export function WordGame({
         )}
         status={
           game.status === "playing"
-            ? `${word.maxMisses - misses} misses left · ${word.length} characters`
+            ? `${word.length} letters · ${word.maxMisses - misses} guesses left`
             : game.status === "won"
               ? "Solved"
-              : "Out of misses"
+              : "Out of guesses"
         }
       />
 
@@ -118,117 +111,84 @@ export function WordGame({
           reduceMotion || shake === 0 ? undefined : { x: [0, -8, 8, -5, 5, 0] }
         }
         transition={{ duration: 0.36 }}
-        className="flex flex-wrap justify-center gap-x-4 gap-y-2"
-        aria-label={`Answer: ${mask.map((c) => c ?? "blank").join(" ")}`}
+        className="mx-auto grid w-fit gap-1.5"
+        style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 2.1rem))` }}
+        aria-label={`${word.length} letters: ${mask.map((c) => c ?? "blank").join(" ")}`}
       >
-        {words.map((w, wi) => (
-          <div key={wi} className="flex gap-1">
-            {w.map((c, ci) => (
-              <LetterTile
-                key={ci}
-                char={c}
-                won={game.status === "won"}
-                lost={game.status === "lost"}
-              />
-            ))}
-          </div>
-        ))}
+        {mask.map((known, i) => {
+          const preview = !over && !known ? typed[i] : undefined;
+          return (
+            <span
+              key={i}
+              className={`grid aspect-[4/5] place-items-center rounded-lg border font-mono text-lg font-bold ${
+                known
+                  ? game.status === "lost"
+                    ? "border-[var(--danger)] text-[var(--text)]"
+                    : "border-[var(--accent)] bg-[rgba(198,255,61,0.12)] text-[var(--accent)]"
+                  : preview
+                    ? "border-[var(--line-strong)] bg-[var(--panel)] text-[var(--text-dim)]"
+                    : "border-[var(--line-strong)] bg-[var(--surface-muted)]"
+              }`}
+            >
+              {known ?? preview ?? ""}
+            </span>
+          );
+        })}
       </motion.div>
 
-      <section aria-label="Clues" className="space-y-2">
-        <AnimatePresence initial={false}>
-          {clues.map((c, i) => (
-            <motion.div
-              key={i}
-              initial={reduceMotion ? false : { opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="panel flex gap-3 rounded-2xl px-4 py-3 text-left"
-            >
-              <ClueLine clue={c} />
-            </motion.div>
+      <ClueDeck clues={clues} total={word.totalClues} over={over} />
+
+      {results.length > 0 && (
+        <ol className="space-y-1.5" aria-label="Your guesses">
+          {results.map((r, i) => (
+            <li key={i}>
+              <GuessRow result={r} />
+            </li>
           ))}
-        </AnimatePresence>
-        {!over &&
-          Array.from(
-            { length: Math.max(0, word.totalClues - clues.length) },
-            (_, i) => (
-              <div
-                key={`locked-${i}`}
-                className="flex items-center gap-2 rounded-2xl border border-dashed border-[var(--line)] px-4 py-2.5 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--text-faint)]"
-              >
-                <Lock aria-hidden className="h-3 w-3" />
-                Clue {clues.length + i + 1} unlocks after a miss
-              </div>
-            ),
-          )}
-      </section>
+        </ol>
+      )}
 
       {!over && game.hydrated && (
-        <section aria-label="Guess" className="space-y-3">
-          <div className="space-y-1.5">
-            {ROWS.map((row) => (
-              <div key={row} className="flex justify-center gap-1">
-                {[...row].map((l) => {
-                  const used = guessed.has(l);
-                  const hit = hits.has(l);
-                  return (
-                    <button
-                      key={l}
-                      type="button"
-                      disabled={used || game.pending}
-                      onClick={() => void guessLetter(l)}
-                      aria-label={`Guess ${l}${used ? (hit ? ", in the name" : ", not in the name") : ""}`}
-                      className={`h-11 w-[8.6vw] max-w-9 rounded-lg font-mono text-sm font-bold transition ${
-                        used
-                          ? hit
-                            ? "bg-[var(--rarity-uncommon)] text-[var(--bg)]"
-                            : "bg-[var(--danger-soft)] text-[var(--danger)] line-through"
-                          : "border border-[var(--line-strong)] bg-[var(--panel)] text-[var(--text)] active:scale-95"
-                      }`}
-                    >
-                      {l}
-                    </button>
-                  );
-                })}
-              </div>
-            ))}
-          </div>
-          <form
-            className="flex gap-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void submitSolve();
-            }}
-          >
+        <form
+          className="space-y-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submit();
+          }}
+        >
+          <div className="flex gap-2">
             <input
-              value={solve}
-              onChange={(e) => setSolve(e.target.value)}
+              value={guess}
+              onChange={(e) => setGuess(e.target.value)}
               placeholder={
-                mode === "author"
-                  ? "Solve: the full name"
-                  : "Solve: the full title"
+                mode === "author" ? "Type the name" : "Type the title"
               }
-              aria-label="Solve the whole answer"
+              aria-label="Your guess"
               className="input-field min-w-0 flex-1 rounded-2xl px-4"
               autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="characters"
+              spellCheck={false}
             />
             <button
               type="submit"
-              disabled={!solve.trim() || game.pending}
+              disabled={!ready}
               className="btn-primary rounded-2xl px-5 text-sm disabled:opacity-40"
             >
-              Solve
+              Guess
             </button>
-          </form>
-          <p className="text-center text-xs text-[var(--text-dim)]">
-            A wrong solve costs a miss, same as a wrong letter.
+          </div>
+          <p className="text-center font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--text-dim)]">
+            {alreadyTried
+              ? "You've tried that one"
+              : `${typed.length} / ${word.length} letters · spaces don't count`}
           </p>
           {game.error && (
             <p className="text-center text-sm text-[var(--danger)]">
               {game.error}
             </p>
           )}
-        </section>
+        </form>
       )}
 
       <div ref={endRef} className="scroll-mt-24" />
@@ -239,7 +199,9 @@ export function WordGame({
           won={game.status === "won"}
           title={
             game.status === "won"
-              ? `Solved with ${misses} miss${misses === 1 ? "" : "es"}`
+              ? misses === 0
+                ? "First guess!"
+                : `Solved with ${misses} miss${misses === 1 ? "" : "es"}`
               : `It was ${game.reveal?.word?.answer ?? "…"}`
           }
           share={share}
@@ -271,59 +233,24 @@ export function WordGame({
   );
 }
 
-function ClueLine({ clue }: { clue: WordClue }) {
+function GuessRow({ result }: { result: WordMoveResult }) {
   return (
-    <>
-      <span className="w-16 shrink-0 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--kicker)]">
-        {clue.label}
-      </span>
-      <span className="text-sm leading-snug text-[var(--text)]">
-        {clue.text}
-      </span>
-    </>
-  );
-}
-
-/** Split the mask into words at spaces, keeping punctuation in place. */
-function splitWords(mask: Array<string | null>): Array<Array<string | null>> {
-  const out: Array<Array<string | null>> = [[]];
-  for (const c of mask) {
-    if (c === " ") out.push([]);
-    else out[out.length - 1]!.push(c);
-  }
-  return out.filter((w) => w.length > 0);
-}
-
-function LetterTile({
-  char,
-  won,
-  lost,
-}: {
-  char: string | null;
-  won: boolean;
-  lost: boolean;
-}) {
-  const isLetter = char !== null && /\p{L}/u.test(char);
-  if (char !== null && !isLetter) {
-    return (
-      <span className="grid h-11 w-4 place-items-end pb-1 font-mono text-lg text-[var(--text-dim)]">
-        {char}
-      </span>
-    );
-  }
-  return (
-    <span
-      className={`grid h-11 w-8 place-items-center rounded-lg border font-mono text-lg font-bold ${
-        char === null
-          ? "border-[var(--line-strong)] bg-[var(--surface-muted)]"
-          : won
-            ? "border-[var(--accent)] bg-[rgba(198,255,61,0.12)] text-[var(--accent)]"
-            : lost
-              ? "border-[var(--danger)] text-[var(--text)]"
-              : "border-[var(--line-strong)] bg-[var(--panel)] text-[var(--text)]"
-      }`}
+    <div
+      className="flex items-center justify-center gap-[3px]"
+      aria-label={`${result.letters}: ${result.hit ? "correct" : `${result.matches.filter(Boolean).length} letters in place`}`}
     >
-      {char?.toUpperCase() ?? ""}
-    </span>
+      {[...result.letters].map((ch, i) => (
+        <span
+          key={i}
+          className={`grid h-6 w-5 place-items-center rounded font-mono text-[11px] font-bold ${
+            result.hit || result.matches[i]
+              ? "bg-[var(--rarity-uncommon)] text-[var(--bg)]"
+              : "bg-[var(--surface-muted)] text-[var(--text-faint)]"
+          }`}
+        >
+          {ch}
+        </span>
+      ))}
+    </div>
   );
 }

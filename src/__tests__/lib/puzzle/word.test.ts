@@ -168,7 +168,7 @@ describe("Name the Title", () => {
 
 describe("replayWord", () => {
   const puzzle = {
-    answer: "Ann Leckie",
+    answer: "New Moon",
     clues: Array.from({ length: 8 }, (_, i) => ({
       label: "c",
       text: String(i),
@@ -176,58 +176,77 @@ describe("replayWord", () => {
     startClues: START_CLUES,
   };
 
-  it("reveals hit letters everywhere and counts misses", () => {
-    const s = replayWord(puzzle, [
-      { letter: "N" },
-      { letter: "Z" },
-      { letter: "E" },
-    ]);
-    expect(s.mask.map((c) => c ?? "_").join("")).toBe("_nn _e___e");
+  it("shows one unbroken run of letter blanks, no word gaps", () => {
+    const s = replayWord(puzzle, []);
+    expect(s.mask).toEqual(new Array(7).fill(null));
+    expect(s.cluesShown).toBe(START_CLUES);
+  });
+
+  it("wins on the letters alone: case, spaces and punctuation don't count", () => {
+    for (const solve of ["newmoon", "NEW MOON", "New-Moon!"]) {
+      const s = replayWord(puzzle, [{ solve }]);
+      expect(s.status, solve).toBe("won");
+      expect(s.mask.join("")).toBe("NEWMOON");
+    }
+  });
+
+  it("a wrong guess is a miss, unlocks a clue, and keeps right-position letters", () => {
+    const s = replayWord(puzzle, [{ solve: "nebulas" }]);
     expect(s.misses).toBe(1);
     expect(s.cluesShown).toBe(START_CLUES + 1);
-    expect(s.status).toBe("playing");
+    expect(s.results[0]!.matches).toEqual([
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]);
+    expect(s.mask.map((c) => c ?? "_").join("")).toBe("NE_____");
   });
 
-  it("ignores repeated letters without penalty", () => {
-    const s = replayWord(puzzle, [{ letter: "Z" }, { letter: "Z" }]);
+  it("ignores repeats and wrong-length guesses without penalty", () => {
+    const s = replayWord(puzzle, [
+      { solve: "nebulas" },
+      { solve: "Nebulas" },
+      { solve: "moon" },
+    ]);
     expect(s.misses).toBe(1);
-    expect(s.results[1]!.repeat).toBe(true);
+    expect(s.results.map((r) => r.repeat)).toEqual([false, true]);
   });
 
-  it("wins on a correct solve, ignoring case, spacing and punctuation", () => {
-    const s = replayWord(puzzle, [{ solve: "ann  LECKIE." }]);
-    expect(s.status).toBe("won");
-    expect(s.mask.every((c) => c !== null)).toBe(true);
-  });
-
-  it("wins when every letter is found", () => {
+  it(`loses at ${MAX_MISSES} misses, reveals the answer, ignores later moves`, () => {
+    const wrong = [
+      "aaaaaaa",
+      "bbbbbbb",
+      "ccccccc",
+      "ddddddd",
+      "eeeeeee",
+      "fffffff",
+      "newmoon",
+    ];
     const s = replayWord(
       puzzle,
-      "ANLECKI".split("").map((letter) => ({ letter })),
+      wrong.map((solve) => ({ solve })),
     );
-    expect(s.status).toBe("won");
-  });
-
-  it(`loses at ${MAX_MISSES} misses, revealing everything, and ignores later moves`, () => {
-    const moves = ["Q", "W", "X", "Z", "V", "J", "A"].map((letter) => ({
-      letter,
-    }));
-    const s = replayWord(puzzle, moves);
     expect(s.status).toBe("lost");
-    expect(s.misses).toBe(MAX_MISSES);
     expect(s.results).toHaveLength(MAX_MISSES);
-    expect(s.mask.join("")).toBe("Ann Leckie");
+    expect(s.mask.join("")).toBe("NEWMOON");
     expect(s.cluesShown).toBe(puzzle.clues.length);
   });
 
-  it("a wrong solve costs a miss", () => {
-    expect(replayWord(puzzle, [{ solve: "Anne Leckie" }]).misses).toBe(1);
+  it("keeps accents in the revealed letters", () => {
+    const s = replayWord({ ...puzzle, answer: "García Márquez" }, [
+      { solve: "garciamarquez" },
+    ]);
+    expect(s.mask.join("")).toBe("GARCÍAMÁRQUEZ");
   });
 
   it("validates moves", () => {
-    expect(parseMove({ letter: "a" })).toEqual({ letter: "A" });
-    expect(() => parseMove({ letter: "ab" })).toThrow(InvalidMoveError);
-    expect(() => parseMove({ solve: "" })).toThrow(InvalidMoveError);
+    expect(parseMove({ solve: " New Moon " })).toEqual({ solve: "New Moon" });
+    expect(() => parseMove({ letter: "a" })).toThrow(InvalidMoveError);
+    expect(() => parseMove({ solve: "!!" })).toThrow(InvalidMoveError);
     expect(() => parseMove(42)).toThrow(InvalidMoveError);
   });
 });

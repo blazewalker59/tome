@@ -196,7 +196,7 @@ export function trioShareText(args: {
   ].join("\n");
 }
 
-/** Word modes: one square per move (🟩 hit, 🟥 miss, 🎯 solved). */
+/** Word modes: one square per guess (🟥 miss, 🎯 solved). */
 export function wordShareText(args: {
   number: number;
   mode: "author" | "title";

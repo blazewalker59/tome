@@ -38,7 +38,7 @@ export function statusOf(play: PlayView | null): Status {
 }
 
 export function useDailyGame(view: DailyView, demo?: DemoParams) {
-  const key = `tome-daily:v2:${view.date}:${view.mode}:${demo?.salt ?? "live"}`;
+  const key = `tome-daily:v3:${view.date}:${view.mode}:${demo?.salt ?? "live"}`;
   const [saved, setSaved] = useState<Saved>(EMPTY);
   const [hydrated, setHydrated] = useState(false);
   const [pending, setPending] = useState(false);

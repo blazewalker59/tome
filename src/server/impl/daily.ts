@@ -38,7 +38,12 @@ import {
   recordPlay,
 } from "@/lib/puzzle/store";
 import { MAX_GUESSES, toCents } from "@/lib/puzzle/trio";
-import { MAX_MISSES, parseMove, replayWord } from "@/lib/puzzle/word";
+import {
+  MAX_MISSES,
+  lettersOnly,
+  parseMove,
+  replayWord,
+} from "@/lib/puzzle/word";
 
 export type { DemoParams };
 
@@ -179,7 +184,7 @@ export async function viewDaily(
     trio: null,
     word: {
       genre: puzzle.genre,
-      length: [...puzzle.answer].length,
+      length: lettersOnly(puzzle.answer).length,
       mask: state.mask,
       clues: puzzle.clues.slice(0, state.cluesShown),
       totalClues: puzzle.clues.length,

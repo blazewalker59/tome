@@ -1,14 +1,15 @@
 /**
- * Word modes: guess a hidden name letter by letter, wheel-puzzle style.
+ * Word modes: guess a hidden name from clue cards, as one run of letters.
  *
  *   author  "Name the Author": a genre, a career span, a rating band and,
  *           one by one, a few of their book titles.
  *   title   "Name the Title": genre + year, moods, length, a masked first
  *           line of the description, and finally the author.
  *
- * The name is shown as blanks (spaces and punctuation are given). Each turn
- * the player guesses a letter or solves the whole name. A wrong letter or a
- * wrong solve is a miss and uncovers the next clue; six misses ends the game.
+ * The answer is one unbroken run of letter blanks (no word gaps). Each turn
+ * the player types a full guess of that length; a wrong guess is a miss,
+ * keeps any right-position letters, and uncovers the next clue card. Six
+ * misses ends the game. (Rules in "Play" below.)
  *
  * Clues are built deterministically from Hardcover data, never by a model at
  * runtime: everything comes from the catalog row, so the same date always
@@ -26,7 +27,7 @@ import type {
 import { hashSeed, mulberry32, randInt, shuffled } from "@/lib/puzzle/rng";
 import { puzzleNumber } from "@/lib/puzzle/schedule";
 
-export const WORD_VERSION = "word-v1";
+export const WORD_VERSION = "word-v2";
 export const MAX_MISSES = 6;
 export const START_CLUES = 2;
 
@@ -49,10 +50,6 @@ export function fold(s: string): string {
 /** Just the guessable letters, for comparing full-name solves. */
 export function lettersOnly(s: string): string {
   return fold(s).replace(/[^A-Z]/g, "");
-}
-
-export function isGuessable(ch: string): boolean {
-  return /^[A-Z]$/.test(fold(ch));
 }
 
 /** Words of a name or title worth checking for leaks (≥3 letters, folded). */
@@ -340,20 +337,30 @@ export function generateWordPuzzle(
 // ─────────────────────────────────────────────────────────────────────────────
 // Play
 // ─────────────────────────────────────────────────────────────────────────────
+//
+// The answer is shown as ONE unbroken run of letter blanks: "New Moon" is 7
+// blanks, solved by typing "newmoon". No word gaps, so the length tells you
+// nothing about how many words there are. Each turn is a full guess of
+// exactly that many letters (case, spaces and punctuation ignored). A wrong
+// guess is a miss and unlocks the next clue card; letters it got in the
+// right position stay revealed. Six misses and the shelf wins.
 
-export type WordMove = { letter: string } | { solve: string };
+export type WordMove = { solve: string };
 
 export interface WordMoveResult {
   move: WordMove;
+  /** The guess as compared: folded letters only. */
+  letters: string;
   hit: boolean;
-  /** True for a repeated letter: ignored, costs nothing. */
+  /** Per answer position: did this guess have the right letter there? */
+  matches: Array<boolean>;
+  /** True for a repeated guess: ignored, costs nothing. */
   repeat: boolean;
 }
 
 export interface WordState {
-  /** One entry per answer character: the char, or null if still hidden. */
+  /** One entry per answer LETTER: the letter, or null if still hidden. */
   mask: Array<string | null>;
-  guessed: Array<string>;
   misses: number;
   results: Array<WordMoveResult>;
   cluesShown: number;
@@ -369,21 +376,23 @@ export class InvalidMoveError extends Error {
 
 export function parseMove(raw: unknown): WordMove {
   if (typeof raw === "object" && raw !== null) {
-    const r = raw as { letter?: unknown; solve?: unknown };
-    if (typeof r.letter === "string" && /^[A-Za-z]$/.test(r.letter)) {
-      return { letter: r.letter.toUpperCase() };
-    }
+    const r = raw as { solve?: unknown };
     if (
       typeof r.solve === "string" &&
-      r.solve.trim().length > 0 &&
+      lettersOnly(r.solve).length > 0 &&
       r.solve.length <= 80
     ) {
       return { solve: r.solve.trim() };
     }
   }
-  throw new InvalidMoveError(
-    "A move is { letter: 'A' } or { solve: 'Full Name' }",
-  );
+  throw new InvalidMoveError("A move is { solve: 'your guess' }");
+}
+
+/** The answer's letters as displayed once solved (accents kept, uppercase). */
+function displayLetters(answer: string): Array<string> {
+  return [...answer]
+    .filter((ch) => /^[A-Z]$/.test(fold(ch)))
+    .map((ch) => ch.toUpperCase());
 }
 
 /** Replay moves from scratch. Moves after the game ends are ignored. */
@@ -391,45 +400,36 @@ export function replayWord(
   puzzle: Pick<WordPuzzle, "answer" | "clues" | "startClues">,
   moves: ReadonlyArray<WordMove>,
 ): WordState {
-  const chars = [...puzzle.answer];
-  const target = new Set(chars.map(fold).filter((c) => /^[A-Z]$/.test(c)));
-  const found = new Set<string>();
-  const guessed: Array<string> = [];
+  const target = lettersOnly(puzzle.answer);
+  const shown = displayLetters(puzzle.answer);
+  const found = new Array<boolean>(target.length).fill(false);
   const results: Array<WordMoveResult> = [];
+  const tried = new Set<string>();
   let misses = 0;
   let solved = false;
 
   for (const move of moves) {
     if (solved || misses >= MAX_MISSES) break;
-    if ("letter" in move) {
-      const l = move.letter;
-      if (guessed.includes(l)) {
-        results.push({ move, hit: false, repeat: true });
-        continue;
-      }
-      guessed.push(l);
-      const hit = target.has(l);
-      if (hit) found.add(l);
-      else misses++;
-      results.push({ move, hit, repeat: false });
-      if ([...target].every((t) => found.has(t))) solved = true;
-    } else {
-      const hit = lettersOnly(move.solve) === lettersOnly(puzzle.answer);
-      if (hit) solved = true;
-      else misses++;
-      results.push({ move, hit, repeat: false });
+    const letters = lettersOnly(move.solve);
+    // Wrong-length guesses are refused outright (the UI won't send them).
+    if (letters.length !== target.length) continue;
+    const matches = [...target].map((ch, i) => letters[i] === ch);
+    if (tried.has(letters)) {
+      results.push({ move, letters, hit: false, matches, repeat: true });
+      continue;
     }
+    tried.add(letters);
+    const hit = letters === target;
+    if (hit) solved = true;
+    else misses++;
+    matches.forEach((m, i) => m && (found[i] = true));
+    results.push({ move, letters, hit, matches, repeat: false });
   }
 
   const status = solved ? "won" : misses >= MAX_MISSES ? "lost" : "playing";
   const reveal = status !== "playing";
   return {
-    mask: chars.map((ch) => {
-      const f = fold(ch);
-      if (!/^[A-Z]$/.test(f)) return ch;
-      return reveal || found.has(f) ? ch : null;
-    }),
-    guessed,
+    mask: shown.map((ch, i) => (reveal || found[i] ? ch : null)),
     misses,
     results,
     cluesShown: Math.min(
