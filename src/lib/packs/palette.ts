@@ -5,6 +5,7 @@
 
 export type PackLook =
   | "modern-fantasy"
+  | "science-fiction"
   | "contemporary-fiction"
   | "contemporary-nonfiction"
   | "classics"
@@ -31,6 +32,14 @@ export const PACK_PALETTE: Record<PackLook, PackPalette> = {
     hi: "#ebe3ff",
     crimp: ["#8a6cf0", "#d9ecff"],
     glow: "rgba(140,110,255,0.55)",
+  },
+  "science-fiction": {
+    foil: ["#c4ff5c", "#2440ff"],
+    ink: "#050b24",
+    inkSoft: "#101b45",
+    hi: "#efffd8",
+    crimp: ["#97e05a", "#e4ffcf"],
+    glow: "rgba(150,230,110,0.5)",
   },
   "contemporary-fiction": {
     foil: ["#ffb38a", "#d8407f"],
