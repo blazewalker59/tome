@@ -62,6 +62,7 @@ export default function Header() {
         <div className="hidden items-center gap-1 rounded-full border border-[var(--line)] bg-[var(--panel)] p-1 text-sm sm:flex">
           {[
             { to: "/", label: "Home" },
+            { to: "/daily", label: "Daily" },
             { to: "/rip", label: "Rip" },
             { to: "/library/collection", label: "Binder" },
             { to: "/feed", label: "Feed" },

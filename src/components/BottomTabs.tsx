@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import { Link } from "@tanstack/react-router";
-import { Home, Layers, LayoutGrid, Rss, Sparkles } from "lucide-react";
+import { Home, Layers, LayoutGrid, Puzzle, Sparkles } from "lucide-react";
 
 /**
  * Mobile-only bottom tab bar: a floating pill with five 52px targets
@@ -86,10 +86,12 @@ export default function BottomTabs() {
           exact
           icon={<Home aria-hidden className="h-5 w-5" />}
         />
+        {/* Prototype: the daily puzzle is the front door, so it takes the
+            second slot. Feed moves to desktop-only until it has content. */}
         <Tab
-          to="/library/collection"
-          label="Binder"
-          icon={<LayoutGrid aria-hidden className="h-5 w-5" />}
+          to="/daily"
+          label="Daily"
+          icon={<Puzzle aria-hidden className="h-5 w-5" />}
         />
         {/* Rip is the raised volt action in the middle — the loop's payoff. */}
         <Tab
@@ -99,9 +101,9 @@ export default function BottomTabs() {
           icon={<Sparkles aria-hidden className="h-5 w-5" />}
         />
         <Tab
-          to="/feed"
-          label="Feed"
-          icon={<Rss aria-hidden className="h-5 w-5" />}
+          to="/library/collection"
+          label="Binder"
+          icon={<LayoutGrid aria-hidden className="h-5 w-5" />}
         />
         <Tab
           to="/packs"

@@ -77,6 +77,7 @@ function Home() {
 
   return (
     <main className="page-wrap space-y-16 px-4 pb-12 pt-6 sm:space-y-20 sm:pt-12">
+      <DailyCallout />
       {collection ? (
         <WelcomeBack
           collection={collection}
@@ -96,6 +97,33 @@ function Home() {
         shardsPerDupe={economy.shardsPerDupe}
       />
     </main>
+  );
+}
+
+/**
+ * Prototype front door: the daily puzzle sits above everything, for
+ * signed-in and signed-out visitors alike. No account needed to play.
+ */
+function DailyCallout() {
+  return (
+    <Link
+      to="/daily"
+      className="panel rise-in flex items-center gap-4 rounded-3xl p-4 no-underline hover:-translate-y-0.5 sm:p-5"
+    >
+      <span className="display text-holo text-3xl font-black sm:text-4xl">
+        ★?.??
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="eyebrow block">Tome Daily · new every day</span>
+        <span className="mt-1 block text-sm text-[var(--text)] sm:text-base">
+          Fifteen books, one hidden trio. Find the three whose ratings average
+          the target in four guesses.
+        </span>
+      </span>
+      <span className="btn-primary shrink-0 rounded-2xl px-4 text-sm">
+        Play
+      </span>
+    </Link>
   );
 }
 
