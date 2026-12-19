@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CollectionRouteImport } from './routes/collection'
+import { Route as DailyRouteImport } from './routes/daily'
 import { Route as FeedRouteImport } from './routes/feed'
 import { Route as LibraryRouteImport } from './routes/library'
 import { Route as ReadingRouteImport } from './routes/reading'
@@ -42,6 +43,11 @@ const IndexRoute = IndexRouteImport.update({
 const CollectionRoute = CollectionRouteImport.update({
   id: '/collection',
   path: '/collection',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DailyRoute = DailyRouteImport.update({
+  id: '/daily',
+  path: '/daily',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FeedRoute = FeedRouteImport.update({
@@ -158,6 +164,7 @@ const RipUUsernameSlugRoute = RipUUsernameSlugRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/collection': typeof CollectionRoute
+  '/daily': typeof DailyRoute
   '/feed': typeof FeedRoute
   '/library': typeof LibraryRouteWithChildren
   '/reading': typeof ReadingRoute
@@ -184,6 +191,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/collection': typeof CollectionRoute
+  '/daily': typeof DailyRoute
   '/feed': typeof FeedRoute
   '/reading': typeof ReadingRoute
   '/sign-in': typeof SignInRoute
@@ -209,6 +217,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/collection': typeof CollectionRoute
+  '/daily': typeof DailyRoute
   '/feed': typeof FeedRoute
   '/library': typeof LibraryRouteWithChildren
   '/reading': typeof ReadingRoute
@@ -237,6 +246,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/collection'
+    | '/daily'
     | '/feed'
     | '/library'
     | '/reading'
@@ -263,6 +273,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/collection'
+    | '/daily'
     | '/feed'
     | '/reading'
     | '/sign-in'
@@ -287,6 +298,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/collection'
+    | '/daily'
     | '/feed'
     | '/library'
     | '/reading'
@@ -314,6 +326,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   CollectionRoute: typeof CollectionRoute
+  DailyRoute: typeof DailyRoute
   FeedRoute: typeof FeedRoute
   LibraryRoute: typeof LibraryRouteWithChildren
   ReadingRoute: typeof ReadingRoute
@@ -346,6 +359,13 @@ declare module '@tanstack/react-router' {
       path: '/collection'
       fullPath: '/collection'
       preLoaderRoute: typeof CollectionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/daily': {
+      id: '/daily'
+      path: '/daily'
+      fullPath: '/daily'
+      preLoaderRoute: typeof DailyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/feed': {
@@ -537,6 +557,7 @@ const RipRouteWithChildren = RipRoute._addFileChildren(RipRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CollectionRoute: CollectionRoute,
+  DailyRoute: DailyRoute,
   FeedRoute: FeedRoute,
   LibraryRoute: LibraryRouteWithChildren,
   ReadingRoute: ReadingRoute,
