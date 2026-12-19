@@ -38,3 +38,15 @@ describe("0001 reset", () => {
     expect(statements).toContain("ALTER TABLE `books` DROP COLUMN `rarity`;");
   });
 });
+
+describe("0002 stub cleanup", () => {
+  const sql2 = readFileSync("drizzle/0002_drop_stub_editions.sql", "utf8");
+
+  it("only targets the three stub editions, and only when unused", () => {
+    expect(sql2).toMatch(/`id` IN \(551960, 716295, 1121992\)/);
+    for (const t of ["cards", "set_books", "book_readers"])
+      expect(sql2).toContain(`NOT IN (SELECT \`book_id\` FROM \`${t}\`)`);
+    expect(sql2).toContain("`in_pool` = 0");
+    expect(sql2.match(/DELETE FROM/g)).toHaveLength(1);
+  });
+});

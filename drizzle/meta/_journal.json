@@ -15,6 +15,13 @@
       "when": 1797706753533,
       "tag": "0001_sets_and_finishes",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797760000000,
+      "tag": "0002_drop_stub_editions",
+      "breakpoints": true
     }
   ]
 }

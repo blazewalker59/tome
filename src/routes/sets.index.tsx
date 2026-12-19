@@ -4,7 +4,7 @@ import { PACK_PALETTE, lookFor } from "@/lib/packs/palette";
 import { listSetsFn } from "@/server/sets";
 
 /**
- * /sets — the four starter sets. Each is a fixed, numbered checklist; packs
+ * /sets — the five starter sets. Each is a fixed, numbered checklist; packs
  * are opened from the one you pick. Anyone can browse; signed-in players see
  * their completion.
  */

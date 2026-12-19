@@ -6,6 +6,7 @@ import {
   toNextMilestone,
 } from "@/lib/sets/progress";
 import { SETS } from "@/lib/sets/definitions";
+import { lookFor } from "@/lib/packs/palette";
 
 const ids = Array.from({ length: 60 }, (_, i) => i + 1);
 const own = (n: number, f: Finish = "standard") =>
@@ -45,9 +46,10 @@ describe("set completion", () => {
 });
 
 describe("the starter set definitions", () => {
-  it("four sets of 50–80 books, no book in two sets", () => {
+  it("five sets of 50–80 books, no book in two sets", () => {
     expect(SETS.map((s) => s.slug)).toEqual([
       "modern-fantasy",
+      "science-fiction",
       "contemporary-fiction",
       "contemporary-nonfiction",
       "classics",
@@ -57,11 +59,22 @@ describe("the starter set definitions", () => {
       expect(s.books.length, s.slug).toBeGreaterThanOrEqual(50);
       expect(s.books.length, s.slug).toBeLessThanOrEqual(80);
       for (const b of s.books) {
-        const key = b.id ? `id:${b.id}` : `t:${b.title.toLowerCase()}`;
-        expect(seen.has(key), `${b.title} appears twice`).toBe(false);
-        seen.add(key);
+        // By id, and by title too (a gap entry could be a book listed by id).
+        for (const key of [
+          b.id ? `id:${b.id}` : null,
+          `t:${b.title.toLowerCase()}`,
+        ]) {
+          if (!key) continue;
+          expect(seen.has(key), `${b.title} appears twice`).toBe(false);
+          seen.add(key);
+        }
       }
     }
+  });
+
+  it("every set has its own pack look and code", () => {
+    expect(new Set(SETS.map((s) => s.code)).size).toBe(SETS.length);
+    for (const s of SETS) expect(lookFor(s.slug)).toBe(s.slug);
   });
 
   it("at most two books per author in a set", () => {

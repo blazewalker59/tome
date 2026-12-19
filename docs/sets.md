@@ -1,13 +1,14 @@
 # Starter sets, finishes and packs
 
 Shine belongs to **your copy**, never to a book. Packs are opened from one of
-four curated **starter sets**, each a fixed, numbered checklist.
+five curated **starter sets**, each a fixed, numbered checklist.
 
 ## Sets
 
 | Set | Code | Books | Theme |
 | --- | --- | --- | --- |
-| Modern Fantasy | MF | 62 | Fantasy everyone's talking about, from book one |
+| Modern Fantasy | MF | 60 | Fantasy everyone's talking about, from book one |
+| Science Fiction | SF | 77 | Starships, AIs and near futures: the sci-fi everyone recommends |
 | Contemporary Fiction | CF | 72 | Modern literary and popular fiction |
 | Contemporary Nonfiction | NF | 69 | True stories and big ideas worth the hype |
 | Classics | CL | 72 | The books everyone means to read |
@@ -53,3 +54,6 @@ Migration `0001_sets_and_finishes` cleared all cards, packs, reader numbers
 and puzzle plays (accounts, sessions and the catalog were kept) and dropped
 the old readership-based `books.rarity`. The owner authorised it; a D1 export
 and a Time Travel bookmark were taken first (see the PR).
+
+Migration `0002_drop_stub_editions` removed three stub catalog rows the first
+sync matched by mistake (guarded: only if nothing referenced them).

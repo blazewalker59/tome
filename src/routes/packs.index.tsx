@@ -30,7 +30,7 @@ import { listPacksFn } from "@/server/packs";
  * /packs — your waiting packs, shown as the packs themselves: the same live
  * 3D booster as the opening (or the CSS pack where 3D doesn't run), on the
  * same stage. Earned daily and puzzle packs are opened from a set you pick:
- * swipe through the four starter sets and open the one you want. Bonus
+ * swipe through the five starter sets and open the one you want. Bonus
  * packs from set milestones come with their set. The pack you tap carries
  * straight into the opening.
  */
