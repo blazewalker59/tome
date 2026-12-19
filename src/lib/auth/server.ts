@@ -79,7 +79,12 @@ export async function getAuth() {
         // from the Google profile instead.
         username: {
           type: "string",
-          required: true,
+          // NOT required at this layer: Better Auth validates required
+          // fields BEFORE `databaseHooks.user.create.before` runs, so
+          // `required: true` rejected every new Google sign-up with
+          // `username_is_required`. The hook below always derives one, and
+          // the column itself is NOT NULL, so the guarantee still holds.
+          required: false,
           input: false,
         },
         displayName: {
