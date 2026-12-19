@@ -1528,3 +1528,140 @@ body {
     animation: none;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Pack opening (CSS pack: the fallback, and the poster while 3D loads).
+   --------------------------------------------------------------------------- */
+.pack-css {
+  --rx: 0deg;
+  --ry: 0deg;
+  --mx: 50%;
+  --my: 40%;
+  transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry));
+  transition: transform 260ms ease-out;
+  filter: drop-shadow(0 26px 40px rgba(0, 0, 0, 0.65))
+    drop-shadow(0 0 46px var(--glow));
+}
+
+.pack-css img {
+  display: block;
+  pointer-events: none;
+}
+
+.pack-css-float {
+  animation: pack-float 5s ease-in-out infinite;
+}
+
+@keyframes pack-float {
+  0%,
+  100% {
+    translate: 0 0;
+    rotate: -1deg;
+  }
+  50% {
+    translate: 0 -6px;
+    rotate: 1deg;
+  }
+}
+
+.pack-css-holo {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: color-dodge;
+  opacity: 0.55;
+  background:
+    radial-gradient(
+      circle at var(--mx) var(--my),
+      rgba(255, 255, 255, 0.55),
+      transparent 38%
+    ),
+    linear-gradient(
+      115deg,
+      transparent 20%,
+      rgba(124, 245, 255, 0.35) 36%,
+      rgba(183, 140, 255, 0.35) 46%,
+      rgba(255, 138, 216, 0.35) 56%,
+      transparent 72%
+    );
+  background-size:
+    100% 100%,
+    260% 260%;
+  background-position:
+    0 0,
+    var(--mx) var(--my);
+}
+
+/* A light band that crosses a freshly revealed card once. */
+.reveal-glint {
+  position: absolute;
+  inset: 0;
+  border-radius: 4.6cqw;
+  pointer-events: none;
+  overflow: hidden;
+  mix-blend-mode: screen;
+}
+
+.reveal-glint::after {
+  content: "";
+  position: absolute;
+  inset: -20% -60%;
+  background: linear-gradient(
+    105deg,
+    transparent 38%,
+    var(--glint, rgba(255, 255, 255, 0.6)) 50%,
+    transparent 62%
+  );
+  animation: reveal-glint 1.1s cubic-bezier(0.3, 0.6, 0.2, 1) 0.05s both;
+}
+
+.reveal-glint-uncommon {
+  --glint: rgba(61, 224, 165, 0.4);
+}
+.reveal-glint-rare {
+  --glint: rgba(255, 220, 120, 0.85);
+}
+.reveal-glint-foil {
+  --glint: rgba(183, 140, 255, 0.9);
+}
+.reveal-glint-foil::after {
+  background: linear-gradient(
+    105deg,
+    transparent 30%,
+    rgba(124, 245, 255, 0.8) 42%,
+    rgba(183, 140, 255, 0.9) 50%,
+    rgba(255, 138, 216, 0.8) 58%,
+    transparent 70%
+  );
+}
+.reveal-glint-legendary::after {
+  background: linear-gradient(
+    105deg,
+    transparent 28%,
+    rgba(255, 61, 110, 0.7) 40%,
+    rgba(255, 225, 77, 1) 50%,
+    rgba(255, 138, 61, 0.7) 60%,
+    transparent 72%
+  );
+  animation-duration: 1.4s;
+  animation-iteration-count: 2;
+}
+
+@keyframes reveal-glint {
+  from {
+    transform: translateX(-60%);
+  }
+  to {
+    transform: translateX(60%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pack-css,
+  .pack-css-float,
+  .reveal-glint::after {
+    animation: none;
+    transition: none;
+    transform: none;
+  }
+}

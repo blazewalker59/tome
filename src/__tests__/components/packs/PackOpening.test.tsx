@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { renderWithRouter, screen } from "@test/utils";
 import type { CardData, Rarity } from "@/lib/cards/types";
-import { PackRip } from "@/components/cards/PackRip";
+import { PackOpening } from "@/components/packs/PackOpening";
 
 function card(name: string, rarity: Rarity): CardData {
   return {
@@ -42,7 +42,7 @@ function mockReducedMotion(reduce: boolean) {
   }));
 }
 
-describe("<PackRip>", () => {
+describe("<PackOpening>", () => {
   beforeEach(() => {
     mockReducedMotion(true);
     Object.defineProperty(navigator, "vibrate", {
@@ -57,10 +57,10 @@ describe("<PackRip>", () => {
   async function openPack(onComplete = vi.fn()) {
     const user = userEvent.setup();
     const utils = renderWithRouter(
-      <PackRip
+      <PackOpening
         cards={PULL}
-        packName="Modern Fantasy Starter"
-        packSlug="modern-fantasy-starter"
+        kind="puzzle"
+        title="Puzzle"
         onComplete={onComplete}
       />,
     );
@@ -72,16 +72,40 @@ describe("<PackRip>", () => {
     return { user, onComplete, ...utils };
   }
 
-  it("offers both a drag target and an explicit button to open the pack", async () => {
+  it("offers the pack itself as a tear target and an explicit button", async () => {
     const { ready } = renderWithRouter(
-      <PackRip cards={PULL} packName="Starter" />,
+      <PackOpening cards={PULL} kind="daily" title="Daily" />,
     );
     await ready;
     expect(
-      await screen.findByRole("button", { name: "Rip Starter" }),
+      await screen.findByRole("button", { name: "Rip Daily" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Tear it open" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Daily pack · 5 cards/i)).toBeInTheDocument();
+  });
+
+  it("uses the CSS pack, never the 3D one, under reduced motion", async () => {
+    const { ready, container } = renderWithRouter(
+      <PackOpening cards={PULL} kind="puzzle" title="Puzzle" />,
+    );
+    await ready;
+    await screen.findByRole("button", { name: "Rip Puzzle" });
+    expect(container.querySelector("canvas")).toBeNull();
+    expect(container.querySelector(".pack-css")).not.toBeNull();
+  });
+
+  it("Enter on the pack tears it, like the button", async () => {
+    const user = userEvent.setup();
+    const { ready } = renderWithRouter(
+      <PackOpening cards={PULL} kind="puzzle" title="Puzzle" />,
+    );
+    await ready;
+    (await screen.findByRole("button", { name: "Rip Puzzle" })).focus();
+    await user.keyboard("{Enter}");
+    expect(
+      await screen.findByText(/Card 1 of 5/, undefined, { timeout: 2000 }),
     ).toBeInTheDocument();
   });
 
@@ -101,8 +125,6 @@ describe("<PackRip>", () => {
       if (i < PULL.length - 1)
         await user.click(screen.getByRole("button", { name: "Next card" }));
     }
-    // Commons and the uncommon show the counter; the last two are the holo
-    // and the mythic, which earn callouts — the mythic last.
     expect(seen.slice(0, 3).every((t) => /Card \d of 5/.test(t))).toBe(true);
     expect(seen[3]).toMatch(/Holo foil pull!/i);
     expect(seen[4]).toMatch(/Mythic pull!/i);
@@ -120,7 +142,22 @@ describe("<PackRip>", () => {
 
   it("does not shake the stage or buzz under reduced motion", async () => {
     const { user } = await openPack();
+    await user.click(screen.getByRole("button", { name: "Flip" }));
     await user.click(screen.getByRole("button", { name: "Reveal all" }));
     expect(navigator.vibrate).not.toHaveBeenCalled();
+  });
+
+  it("an empty pack says so instead of showing nothing", async () => {
+    const user = userEvent.setup();
+    const { ready } = renderWithRouter(
+      <PackOpening cards={[]} kind="daily" title="Daily" />,
+    );
+    await ready;
+    await user.click(
+      await screen.findByRole("button", { name: "Tear it open" }),
+    );
+    expect(
+      await screen.findByText(/already have every book/),
+    ).toBeInTheDocument();
   });
 });

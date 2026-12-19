@@ -1,5 +1,5 @@
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
-import { PackRip } from "@/components/cards/PackRip";
+import { PackOpening } from "@/components/packs/PackOpening";
 import { PACK_LOOK } from "@/routes/packs.index";
 import { listPacksFn, openPackFn } from "@/server/packs";
 
@@ -32,12 +32,11 @@ function OpenPackPage() {
           Five books from your Hardcover shelf, rarest first.
         </p>
       )}
-      <PackRip
+      <PackOpening
         key={pack.id}
         cards={pack.cards}
-        packName={look.name}
-        packSlug={pack.kind}
-        packGenreTags={[look.genre]}
+        kind={pack.kind}
+        title={look.name}
         next={
           next
             ? {
