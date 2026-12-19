@@ -27,11 +27,6 @@ function OpenPackPage() {
   const look = PACK_LOOK[pack.kind];
   return (
     <main className="viewport-stage">
-      {pack.kind === "first_edition" && (
-        <p className="px-4 pt-3 text-center text-xs text-[var(--text-dim)]">
-          Five books from your Hardcover shelf, rarest first.
-        </p>
-      )}
       <PackOpening
         key={pack.id}
         cards={pack.cards}

@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { renderWithRouter, screen } from "@test/utils";
 import type { CardData, Rarity } from "@/lib/cards/types";
 import { PackOpening } from "@/components/packs/PackOpening";
+import { resetRendererCache } from "@/components/packs/renderer";
 
 function card(name: string, rarity: Rarity): CardData {
   return {
@@ -44,6 +45,7 @@ function mockReducedMotion(reduce: boolean) {
 
 describe("<PackOpening>", () => {
   beforeEach(() => {
+    resetRendererCache();
     mockReducedMotion(true);
     Object.defineProperty(navigator, "vibrate", {
       value: vi.fn(),

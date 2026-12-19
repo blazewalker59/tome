@@ -51,6 +51,7 @@ export function PackCss({
   dispatch,
   reduceMotion,
   poster = false,
+  showcase = false,
 }: {
   kind: PackKind;
   title: string;
@@ -59,6 +60,8 @@ export function PackCss({
   dispatch: (e: OpeningEvent) => void;
   reduceMotion: boolean;
   poster?: boolean;
+  /** Packs landing: alive (float, tilt) but no tear; the page handles taps. */
+  showcase?: boolean;
 }) {
   const [src, setSrc] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
@@ -125,7 +128,7 @@ export function PackCss({
     const r = el.getBoundingClientRect();
     const g = grip.current;
     if (!g || g.id !== e.pointerId) {
-      if (reduceMotion || poster) return;
+      if (reduceMotion || (poster && !showcase)) return;
       el.style.setProperty(
         "--mx",
         `${((e.clientX - r.left) / r.width) * 100}%`,
@@ -205,7 +208,7 @@ export function PackCss({
     >
       <div
         ref={ref}
-        className={`pack-css relative ${reduceMotion || poster ? "" : "pack-css-float"}`}
+        className={`pack-css relative ${reduceMotion || (poster && !showcase) ? "" : "pack-css-float"}`}
         style={{
           width: `min(76cqw, calc(86cqh * ${PACK.W / PACK.H}))`,
           aspectRatio: `${PACK.W} / ${PACK.H}`,
