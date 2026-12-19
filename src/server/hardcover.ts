@@ -193,38 +193,66 @@ export async function fetchUserLibraryPage(args: {
 }
 
 /**
- * Find books by exact title (case-insensitive where Hardcover allows), most
- * read first. Used by the admin "Sync sets" to add gap books to the catalog.
- * Variants degrade like the catalog query: ilike, then eq.
+ * Find books for the admin "Sync sets" (gap books not yet in the catalog).
+ * Hardcover refuses pattern operators (`_ilike` answers 403), so: exact
+ * title first (straight and curly apostrophes), then Hardcover's own search
+ * endpoint (title + author) and a fetch of those ids. Most-read first.
  */
-const TITLE_OPS = ["_ilike", "_eq"] as const;
-let titleVariant: number | null = null;
-
 export async function fetchBooksByTitle(
   title: string,
+  author = "",
 ): Promise<Array<HardcoverBookRaw>> {
-  const json = await firstWorking(
-    titleVariant,
-    TITLE_OPS.length,
-    (i) =>
-      hardcoverRequest<{ books?: Array<HardcoverBookRaw> }>(
-        "BooksByTitle",
-        /* GraphQL */ `
-          query BooksByTitle($title: String!) {
-            books(
-              where: { title: { ${TITLE_OPS[i]}: $title } }
-              order_by: { users_read_count: desc }
-              limit: 8
-            ) {
-              ${BOOK_FIELDS}
-            }
+  const titles = [...new Set([title, title.replace(/'/g, "\u2019")])];
+  try {
+    const exact = await hardcoverRequest<{ books?: Array<HardcoverBookRaw> }>(
+      "BooksByTitle",
+      /* GraphQL */ `
+        query BooksByTitle($titles: [String!]!) {
+          books(
+            where: { title: { _in: $titles } }
+            order_by: { users_read_count: desc }
+            limit: 8
+          ) {
+            ${BOOK_FIELDS}
           }
-        `,
-        { title },
-      ),
-    (i) => (titleVariant = i),
+        }
+      `,
+      { titles },
+    );
+    if (exact.books && exact.books.length > 0) return exact.books;
+  } catch (err) {
+    if (!(err instanceof HardcoverError) || err.status === 429) throw err;
+    // Refused or unsupported: fall back to search below.
+  }
+  const found = await hardcoverRequest<{
+    search?: { ids?: Array<number | string> };
+  }>(
+    "SearchBooks",
+    /* GraphQL */ `
+      query SearchBooks($query: String!) {
+        search(query: $query, query_type: "Book", per_page: 8, page: 1) {
+          ids
+        }
+      }
+    `,
+    { query: `${title} ${author}`.trim() },
   );
-  return json.books ?? [];
+  const ids = (found.search?.ids ?? [])
+    .map((x) => Number(x))
+    .filter((x) => Number.isInteger(x) && x > 0);
+  if (ids.length === 0) return [];
+  const byId = await hardcoverRequest<{ books?: Array<HardcoverBookRaw> }>(
+    "BooksByIds",
+    /* GraphQL */ `
+      query BooksByIds($ids: [Int!]!) {
+        books(where: { id: { _in: $ids } }) {
+          ${BOOK_FIELDS}
+        }
+      }
+    `,
+    { ids },
+  );
+  return byId.books ?? [];
 }
 
 /**
@@ -256,7 +284,6 @@ export function __resetRateLimitForTests(): void {
   lastRequestStartedAt = 0;
   catalogVariant = null;
   libraryVariant = null;
-  titleVariant = null;
 }
 
 export class HardcoverError extends Error {

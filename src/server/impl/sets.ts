@@ -97,14 +97,24 @@ export async function syncSetsAdmin(db: Database): Promise<{
   added: Array<string>;
   /** False when there's no Hardcover token (local dev): gaps stay missing. */
   live: boolean;
+  /** Hardcover lookups that failed (the books are reported missing). */
+  errors: Array<string>;
 }> {
   await requireAdmin();
   const live = await hasHardcoverToken();
   const added: Array<string> = [];
+  const errors: Array<string> = [];
   const report = await syncSets(db, SETS, async (b) => {
     const found = await findInCatalog(db, b);
     if (found !== null || !live) return found;
-    const raw = await fetchBooksByTitle(b.title);
+    let raw: Awaited<ReturnType<typeof fetchBooksByTitle>>;
+    try {
+      raw = await fetchBooksByTitle(b.title, b.author);
+    } catch (e) {
+      // One bad lookup shouldn't stop the sync: it's reported as missing.
+      errors.push(`${b.title}: ${e instanceof Error ? e.message : String(e)}`);
+      return null;
+    }
     const surname = b.author.split(" ").at(-1)?.toLowerCase() ?? "";
     const row = raw
       .map(toBookRow)
@@ -116,5 +126,5 @@ export async function syncSetsAdmin(db: Database): Promise<{
     added.push(`${row.title} — ${row.authors.join(", ")} (#${row.id})`);
     return row.id;
   });
-  return { sets: report, added, live };
+  return { sets: report, added, live, errors };
 }

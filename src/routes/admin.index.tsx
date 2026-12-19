@@ -61,6 +61,7 @@ function AdminPage() {
             ? `Added from Hardcover: ${r.added.join("; ")}`
             : "Nothing new needed from Hardcover",
       );
+      for (const e of r.errors) say(`Lookup failed: ${e}`);
       await router.invalidate();
     } catch (e) {
       say(`Sync failed: ${e instanceof Error ? e.message : String(e)}`);
