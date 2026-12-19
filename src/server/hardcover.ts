@@ -198,6 +198,9 @@ export async function fetchUserLibraryPage(args: {
  * title first (straight and curly apostrophes), then Hardcover's own search
  * endpoint (title + author) and a fetch of those ids. Most-read first.
  */
+/** Below this, a title match is treated as a stub edition, not the work. */
+export const MIN_READERS = 50;
+
 export async function fetchBooksByTitle(
   title: string,
   author = "",
@@ -219,7 +222,13 @@ export async function fetchBooksByTitle(
       `,
       { titles },
     );
-    if (exact.books && exact.books.length > 0) return exact.books;
+    // A strong exact match ends the search; stubs (an unread edition, no
+    // cover) fall through so search can find the real work, which often
+    // carries a subtitle ("…: A Biography of Cancer").
+    const strong = (exact.books ?? []).filter(
+      (b) => (b.users_read_count ?? 0) >= MIN_READERS && b.cached_image,
+    );
+    if (strong.length > 0) return strong;
   } catch (err) {
     if (!(err instanceof HardcoverError) || err.status === 429) throw err;
     // Refused or unsupported: fall back to search below.

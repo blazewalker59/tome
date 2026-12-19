@@ -22,7 +22,11 @@ import {
   progressFor,
   syncSets,
 } from "@/lib/sets/store";
-import { fetchBooksByTitle, hasHardcoverToken } from "@/server/hardcover";
+import {
+  MIN_READERS,
+  fetchBooksByTitle,
+  hasHardcoverToken,
+} from "@/server/hardcover";
 
 export interface SetSummary extends SetMeta {
   /** Null when signed out. */
@@ -105,7 +109,10 @@ export async function syncSetsAdmin(db: Database): Promise<{
   const added: Array<string> = [];
   const errors: Array<string> = [];
   const report = await syncSets(db, SETS, async (b) => {
-    const found = await findInCatalog(db, b);
+    // Gap books (no id) must be the real work: a well-read row with a cover.
+    const found = await findInCatalog(db, b, {
+      minReaders: b.id ? 0 : MIN_READERS,
+    });
     if (found !== null || !live) return found;
     let raw: Awaited<ReturnType<typeof fetchBooksByTitle>>;
     try {
@@ -120,6 +127,7 @@ export async function syncSetsAdmin(db: Database): Promise<{
       .map(toBookRow)
       .filter((r): r is BookRow => r !== null)
       .filter((r) => r.authorsText.toLowerCase().includes(surname))
+      .filter((r) => r.readersCount >= MIN_READERS && r.coverUrl)
       .sort((x, y) => y.readersCount - x.readersCount)[0];
     if (!row) return null;
     await upsertBooks(db, [row]);
