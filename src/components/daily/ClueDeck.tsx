@@ -46,7 +46,7 @@ export function ClueDeck({
 
   return (
     <section aria-label="Clues" aria-roledescription="card stack">
-      <div className="relative mx-auto h-[168px] max-w-md">
+      <div className="relative mx-auto h-[132px] max-w-md">
         {/* The rest of the stack, peeking out behind the front card. */}
         {Array.from({ length: behind }, (_, k) => {
           const n = index + behind - k;
@@ -55,7 +55,7 @@ export function ClueDeck({
             <div
               key={`back-${n}`}
               aria-hidden
-              className="absolute inset-x-0 top-0 h-[150px] rounded-3xl border border-[var(--line-strong)] bg-[var(--panel-2)]"
+              className="absolute inset-x-0 top-0 h-[118px] rounded-3xl border border-[var(--line-strong)] bg-[var(--panel-2)]"
               style={{
                 transform: `translateY(${(behind - k) * 8}px) scale(${1 - (behind - k) * 0.04})`,
                 opacity: locked ? 0.55 : 0.8,
@@ -84,7 +84,7 @@ export function ClueDeck({
                   : { opacity: 0, x: dir * -120, rotate: dir * -4 }
               }
               transition={{ type: "spring", stiffness: 380, damping: 32 }}
-              className="panel absolute inset-x-0 top-0 flex h-[150px] cursor-grab touch-pan-y flex-col rounded-3xl px-5 py-4 active:cursor-grabbing"
+              className="panel absolute inset-x-0 top-0 flex h-[118px] cursor-grab touch-pan-y flex-col rounded-3xl px-5 py-3 active:cursor-grabbing"
               aria-label={`Clue ${index + 1} of ${count}: ${clue.label}`}
             >
               <div className="flex items-center justify-between">
@@ -93,7 +93,7 @@ export function ClueDeck({
                   {index + 1} / {count}
                 </span>
               </div>
-              <p className="mt-2 line-clamp-4 text-[17px] leading-snug text-[var(--text)]">
+              <p className="mt-1.5 line-clamp-3 text-[16px] leading-snug text-[var(--text)]">
                 {clue.text}
               </p>
             </motion.article>

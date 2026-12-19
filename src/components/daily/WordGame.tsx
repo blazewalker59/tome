@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import type { DailyView, DemoParams } from "@/server/daily";
 import type { WordMode } from "@/lib/puzzle/types";
@@ -6,6 +6,7 @@ import type { WordMoveResult } from "@/lib/puzzle/word";
 import { Card } from "@/components/cards/Card";
 import { ClueDeck } from "@/components/daily/ClueDeck";
 import { DailyEnd } from "@/components/daily/DailyEnd";
+import { LetterKeyboard } from "@/components/daily/LetterKeyboard";
 import { Masthead } from "@/components/daily/Masthead";
 import { useDailyGame } from "@/components/daily/useDailyGame";
 import { wordShareText } from "@/lib/puzzle/play";
@@ -17,19 +18,15 @@ import { wordShareText } from "@/lib/puzzle/play";
  * Moon" is 7 blanks and you type "newmoon". Every guess must be exactly that
  * many letters. A wrong guess is a miss: it unlocks the next clue card and
  * any letters it had in the right place stay lit. Six misses ends it.
+ *
+ * Typing goes through our own docked keyboard, never a text field, so the
+ * phone keyboard never opens and nothing on the page moves while you guess.
  */
 
 const HEADING: Record<WordMode, string> = {
   author: "Name the author",
   title: "Name the title",
 };
-
-const toLetters = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toUpperCase()
-    .replace(/[^A-Z]/g, "");
 
 /** Tiles per row: one row when it fits, else fixed rows of 10 (never at word breaks). */
 function columns(n: number): number {
@@ -47,14 +44,14 @@ export function WordGame({
   const mode = view.mode as WordMode;
   const game = useDailyGame(view, demo);
   const reduceMotion = useReducedMotion();
-  const [guess, setGuess] = useState("");
+  /** Letters typed so far for the next guess (on-screen or physical keys). */
+  const [typed, setTyped] = useState("");
   const [shake, setShake] = useState(0);
   const state = game.play?.word?.state;
   const mask = state?.mask ?? word.mask;
   const clues = game.play?.word?.clues ?? word.clues;
   const misses = state?.misses ?? 0;
   const over = game.status !== "playing";
-  const typed = toLetters(guess);
   const results = (state?.results ?? []).filter((r) => !r.repeat);
   const endRef = useRef<HTMLDivElement>(null);
   const wasPlaying = useRef<boolean | null>(null);
@@ -74,10 +71,16 @@ export function WordGame({
   const alreadyTried = results.some((r) => r.letters === typed);
   const ready = typed.length === word.length && !alreadyTried && !game.pending;
 
+  const onLetter = useCallback(
+    (l: string) => setTyped((t) => (t.length < word.length ? t + l : t)),
+    [word.length],
+  );
+  const onBackspace = useCallback(() => setTyped((t) => t.slice(0, -1)), []);
+
   async function submit() {
     if (!ready) return;
-    const res = await game.move({ solve: guess });
-    setGuess("");
+    const res = await game.move({ solve: typed });
+    setTyped("");
     const last = res?.word?.state.results.at(-1);
     if (last && !last.hit) setShake((n) => n + 1);
   }
@@ -88,7 +91,9 @@ export function WordGame({
   const cols = columns(word.length);
 
   return (
-    <div className="space-y-5 pb-[calc(var(--chrome-bottom)+1.5rem)]">
+    <div
+      className={`space-y-4 ${over ? "pb-[calc(var(--chrome-bottom)+1.5rem)]" : "pb-[calc(var(--chrome-bottom)+13rem)]"}`}
+    >
       <Masthead
         view={view}
         heading={HEADING[mode]}
@@ -136,6 +141,20 @@ export function WordGame({
         })}
       </motion.div>
 
+      {!over && game.hydrated && (
+        <p
+          className="text-center font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--text-dim)]"
+          aria-live="polite"
+        >
+          {game.error ??
+            (alreadyTried
+              ? "You've tried that one"
+              : typed.length === word.length
+                ? "Press ⏎ to guess"
+                : `${typed.length} / ${word.length} letters`)}
+        </p>
+      )}
+
       <ClueDeck clues={clues} total={word.totalClues} over={over} />
 
       {results.length > 0 && (
@@ -149,46 +168,15 @@ export function WordGame({
       )}
 
       {!over && game.hydrated && (
-        <form
-          className="space-y-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void submit();
-          }}
-        >
-          <div className="flex gap-2">
-            <input
-              value={guess}
-              onChange={(e) => setGuess(e.target.value)}
-              placeholder={
-                mode === "author" ? "Type the name" : "Type the title"
-              }
-              aria-label="Your guess"
-              className="input-field min-w-0 flex-1 rounded-2xl px-4"
-              autoComplete="off"
-              autoCorrect="off"
-              autoCapitalize="characters"
-              spellCheck={false}
-            />
-            <button
-              type="submit"
-              disabled={!ready}
-              className="btn-primary rounded-2xl px-5 text-sm disabled:opacity-40"
-            >
-              Guess
-            </button>
-          </div>
-          <p className="text-center font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--text-dim)]">
-            {alreadyTried
-              ? "You've tried that one"
-              : `${typed.length} / ${word.length} letters · spaces don't count`}
-          </p>
-          {game.error && (
-            <p className="text-center text-sm text-[var(--danger)]">
-              {game.error}
-            </p>
-          )}
-        </form>
+        <>
+          <LetterKeyboard
+            onLetter={onLetter}
+            onBackspace={onBackspace}
+            onEnter={() => void submit()}
+            canEnter={ready}
+            disabled={game.pending}
+          />
+        </>
       )}
 
       <div ref={endRef} className="scroll-mt-24" />
