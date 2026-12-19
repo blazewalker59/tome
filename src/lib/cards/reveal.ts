@@ -3,7 +3,7 @@ import type { Rarity } from "./types";
 /**
  * Pure helpers for the pack-rip reveal choreography. Display-only: the order
  * cards are *shown* in never changes what was pulled or what the server
- * records (that's `pullPack` + `recordRipFn`, untouched).
+ * records (the server rolls packs; see `src/lib/packs/store.ts`).
  */
 
 const RANK: Record<Rarity, number> = {
@@ -26,23 +26,6 @@ export function revealOrder(
     .map((item, index) => ({ index, rank: RANK[item.rarity] }))
     .sort((a, b) => a.rank - b.rank || a.index - b.index)
     .map((x) => x.index);
-}
-
-/**
- * Per-pull duplicate flags, aligned with the pull order. Mirrors the rule in
- * `applyRip`: a pull is a duplicate when the book was owned before the rip
- * OR already appeared earlier in this same rip.
- */
-export function duplicateFlags(
-  bookIds: ReadonlyArray<string>,
-  ownedBookIds: ReadonlySet<string>,
-): Array<boolean> {
-  const seen = new Set<string>();
-  return bookIds.map((id) => {
-    const dupe = ownedBookIds.has(id) || seen.has(id);
-    seen.add(id);
-    return dupe;
-  });
 }
 
 export type PullCallout = "mythic" | "holo" | "rare" | null;

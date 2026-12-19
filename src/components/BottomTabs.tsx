@@ -1,10 +1,10 @@
 import { useLayoutEffect, useRef } from "react";
 import { Link } from "@tanstack/react-router";
-import { Home, Layers, LayoutGrid, Rss, Sparkles } from "lucide-react";
+import { Home, LayoutGrid, Puzzle, Sparkles } from "lucide-react";
 
 /**
  * Mobile-only bottom tab bar: a floating pill with five 52px targets
- * (Home · Binder · Rip · Feed · Decks), Rip raised in volt at the center.
+ * (Home · Daily · Packs · Binder), Packs raised in volt.
  * Hidden on `sm` and up, where the header carries the pill nav. Sits above
  * the iOS home indicator via env(safe-area-inset-bottom).
  *
@@ -24,7 +24,7 @@ import { Home, Layers, LayoutGrid, Rss, Sparkles } from "lucide-react";
  * standalone-PWA quirk: `env(safe-area-inset-bottom)` can resolve to 0
  * at first paint and only resolve to the real home-indicator height
  * after the layout viewport recomputes (e.g. after a scroll). On
- * fixed-height routes (home, rip) that recompute may never happen, so
+ * fixed-height routes (home, packs) that recompute may never happen, so
  * any CSS math that assumes the inset resolves correctly at mount
  * leaves a visible gap between the nav and the device edge. The
  * ResizeObserver catches whatever value the browser eventually settles
@@ -79,7 +79,7 @@ export default function BottomTabs() {
       aria-label="Primary"
       className="pointer-events-none fixed inset-x-0 bottom-0 z-50 px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-2 sm:hidden"
     >
-      <ul className="pointer-events-auto mx-auto grid max-w-md grid-cols-5 items-center gap-1 rounded-[22px] border border-[var(--line-strong)] bg-[rgba(20,20,31,0.94)] p-1.5 shadow-[0_18px_40px_-12px_rgba(0,0,0,0.9)] backdrop-blur-xl">
+      <ul className="pointer-events-auto mx-auto grid max-w-md grid-cols-4 items-center gap-1 rounded-[22px] border border-[var(--line-strong)] bg-[rgba(20,20,31,0.94)] p-1.5 shadow-[0_18px_40px_-12px_rgba(0,0,0,0.9)] backdrop-blur-xl">
         <Tab
           to="/"
           label="Home"
@@ -87,26 +87,21 @@ export default function BottomTabs() {
           icon={<Home aria-hidden className="h-5 w-5" />}
         />
         <Tab
-          to="/library/collection"
-          label="Binder"
-          icon={<LayoutGrid aria-hidden className="h-5 w-5" />}
+          to="/daily"
+          label="Daily"
+          icon={<Puzzle aria-hidden className="h-5 w-5" />}
         />
-        {/* Rip is the raised volt action in the middle — the loop's payoff. */}
+        {/* Packs is the raised volt action: the daily payoff. */}
         <Tab
-          to="/rip"
-          label="Rip"
+          to="/packs"
+          label="Packs"
           rip
           icon={<Sparkles aria-hidden className="h-5 w-5" />}
         />
         <Tab
-          to="/feed"
-          label="Feed"
-          icon={<Rss aria-hidden className="h-5 w-5" />}
-        />
-        <Tab
-          to="/packs"
-          label="Decks"
-          icon={<Layers aria-hidden className="h-5 w-5" />}
+          to="/binder"
+          label="Binder"
+          icon={<LayoutGrid aria-hidden className="h-5 w-5" />}
         />
       </ul>
     </nav>

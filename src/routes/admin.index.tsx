@@ -1,98 +1,178 @@
-import { Link, createFileRoute, redirect } from "@tanstack/react-router";
-import { BookOpen, Layers, Upload } from "lucide-react";
-
+import { useState } from "react";
+import {
+  Link,
+  createFileRoute,
+  redirect,
+  useRouter,
+} from "@tanstack/react-router";
+import { FlaskConical } from "lucide-react";
 import { AdminForbidden } from "@/components/AdminForbidden";
 import { checkAdminFn } from "@/server/admin";
+import {
+  catalogStatsFn,
+  finalizeCatalogFn,
+  probeHardcoverFn,
+  reseedPageFn,
+} from "@/server/catalog-admin";
 
 /**
- * Admin hub — lists the three curation surfaces as big-link cards.
- *
- * Kept intentionally empty of data: each sub-route does its own load so
- * the hub renders instantly even when the catalog is large. The loader
- * only calls `checkAdminFn`, which is a cheap session probe.
+ * /admin — catalog operations. The reseed runs in the Worker (the only place
+ * the Hardcover token exists), one page of 100 books per request so the
+ * page can show progress and no request runs long.
  */
 export const Route = createFileRoute("/admin/")({
   loader: async () => {
     const status = await checkAdminFn();
-    if (!status.signedIn) {
-      throw redirect({ to: "/sign-in" });
-    }
-    return { status };
+    if (!status.signedIn)
+      throw redirect({ to: "/sign-in", search: { redirect: "/admin" } });
+    return { status, stats: status.isAdmin ? await catalogStatsFn() : null };
   },
-  component: AdminHubPage,
+  component: AdminPage,
 });
 
-function AdminHubPage() {
-  const { status } = Route.useLoaderData();
-  if (!status.isAdmin) return <AdminForbidden email={status.email} />;
+const RESEED_PAGES = 20;
+
+function AdminPage() {
+  const { status, stats } = Route.useLoaderData();
+  const router = useRouter();
+  const [log, setLog] = useState<Array<string>>([]);
+  const [busy, setBusy] = useState(false);
+  const [probe, setProbe] = useState<Awaited<
+    ReturnType<typeof probeHardcoverFn>
+  > | null>(null);
+  if (!status.isAdmin || !stats) return <AdminForbidden email={status.email} />;
+
+  const say = (line: string) => setLog((l) => [...l, line]);
+
+  async function runProbe() {
+    setBusy(true);
+    try {
+      setProbe(await probeHardcoverFn());
+    } catch (e) {
+      say(`Probe failed: ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function reseed() {
+    setBusy(true);
+    setLog([]);
+    try {
+      for (let page = 0; page < RESEED_PAGES; page++) {
+        const r = await reseedPageFn({ data: { page } });
+        say(`Page ${page + 1}: ${r.fetched} fetched, ${r.upserted} stored`);
+        if (r.done) break;
+      }
+      const f = await finalizeCatalogFn();
+      say(`Finalized: ${f.pool} in pool of ${f.total} books`);
+      say(
+        `Rarity: ${Object.entries(f.byRarity)
+          .map(([k, v]) => `${k} ${v}`)
+          .join(", ")}`,
+      );
+      say(
+        `Genres: ${Object.entries(f.byGenre)
+          .sort((a, b) => b[1] - a[1])
+          .map(([k, v]) => `${k} ${v}`)
+          .join(", ")}`,
+      );
+      await router.invalidate();
+    } catch (e) {
+      say(`Stopped: ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
-    <main className="page-wrap py-6 sm:py-12">
-      <header className="mb-6 sm:mb-8">
+    <main className="page-wrap space-y-6 px-4 pb-16 pt-6 sm:pt-10">
+      <header>
         <p className="eyebrow">Admin</p>
-        <h1 className="display mt-2 text-3xl font-bold text-[var(--text)] sm:text-4xl">
-          Catalog operations
+        <h1 className="display mt-2 text-3xl font-black text-[var(--text)]">
+          Catalog
         </h1>
-        <p className="mt-3 max-w-2xl text-sm text-[var(--text-dim)]">
-          Ingest books from Hardcover, curate their editorial metadata, and
-          assemble them into packs.
-        </p>
       </header>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <HubCard
-          to="/admin/ingest"
-          icon={<Upload aria-hidden className="h-5 w-5" />}
-          kicker="Phase 1"
-          title="Ingest from Hardcover"
-          description="Search, queue, and bulk-ingest books. Refreshes metadata on re-ingest; rarity is untouched."
-        />
-        <HubCard
-          to="/admin/books"
-          icon={<BookOpen aria-hidden className="h-5 w-5" />}
-          kicker="Curate"
-          title="Browse books"
-          description="Full catalog with inline genre + mood edits and per-row pack assignment."
-        />
-        <HubCard
-          to="/admin/packs"
-          icon={<Layers aria-hidden className="h-5 w-5" />}
-          kicker="Curate"
-          title="Packs"
-          description="Create editorial packs and manage their membership."
-        />
-      </div>
+      <Link
+        to="/admin/demo"
+        className="panel flex items-center gap-3 rounded-3xl p-4 no-underline"
+      >
+        <FlaskConical aria-hidden className="h-5 w-5 text-[var(--pink)]" />
+        <span className="flex-1 text-sm font-semibold text-[var(--text)]">
+          Demo mode
+        </span>
+        <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--text-dim)]">
+          Open →
+        </span>
+      </Link>
+
+      <section className="panel rounded-3xl p-5">
+        <dl className="grid grid-cols-2 gap-3 font-mono text-sm">
+          <Stat k="Source" v={stats.source} />
+          <Stat k="Books" v={stats.total} />
+          <Stat k="In pool" v={stats.pool} />
+          <Stat
+            k={`Today (${stats.today})`}
+            v={`${stats.todayMode}${stats.todayGenerated ? "" : " · not generated"}`}
+          />
+        </dl>
+        {stats.genres.length > 0 && (
+          <p className="mt-3 text-xs text-[var(--text-dim)]">
+            {stats.genres.map((g) => `${g.genre} ${g.n}`).join(" · ")}
+          </p>
+        )}
+      </section>
+
+      <section className="panel space-y-3 rounded-3xl p-5">
+        <h2 className="display text-lg font-bold text-[var(--text)]">
+          Hardcover
+        </h2>
+        <p className="text-sm text-[var(--text-dim)]">
+          Probe reads one page and writes nothing. Reseed fetches up to 2,000 of
+          the most-read books with 50+ ratings, then picks the pool and assigns
+          rarity.
+        </p>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <button
+            disabled={busy}
+            onClick={() => void runProbe()}
+            className="btn-secondary rounded-2xl px-5 text-sm"
+          >
+            Probe (read-only)
+          </button>
+          <button
+            disabled={busy}
+            onClick={() => void reseed()}
+            className="btn-primary rounded-2xl px-5 text-sm"
+          >
+            {busy ? "Working…" : "Reseed catalog"}
+          </button>
+        </div>
+        {probe && (
+          <pre className="max-h-72 overflow-auto rounded-2xl bg-[var(--surface-muted)] p-3 text-xs text-[var(--text)]">
+            {JSON.stringify(probe, null, 2)}
+          </pre>
+        )}
+        {log.length > 0 && (
+          <ol className="space-y-1 font-mono text-xs text-[var(--text-dim)]">
+            {log.map((l, i) => (
+              <li key={i}>{l}</li>
+            ))}
+          </ol>
+        )}
+      </section>
     </main>
   );
 }
 
-function HubCard({
-  to,
-  icon,
-  kicker,
-  title,
-  description,
-}: {
-  to: string;
-  icon: React.ReactNode;
-  kicker: string;
-  title: string;
-  description: string;
-}) {
+function Stat({ k, v }: { k: string; v: string | number }) {
   return (
-    <Link
-      to={to}
-      className="panel group flex flex-col gap-3 rounded-3xl p-5 text-left no-underline transition hover:-translate-y-0.5"
-    >
-      <div className="flex items-center gap-2 text-[var(--accent)]">
-        {icon}
-        <span className="eyebrow">{kicker}</span>
-      </div>
-      <h2 className="display text-xl font-bold text-[var(--text)]">{title}</h2>
-      <p className="text-sm text-[var(--text-dim)]">{description}</p>
-      <span className="font-mono mt-auto text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--accent)]">
-        Open →
-      </span>
-    </Link>
+    <div className="rounded-2xl border border-[var(--line)] p-3">
+      <dt className="text-[10px] uppercase tracking-[0.12em] text-[var(--text-faint)]">
+        {k}
+      </dt>
+      <dd className="mt-1 text-[var(--text)]">{v}</dd>
+    </div>
   );
 }

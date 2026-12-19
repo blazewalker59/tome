@@ -11,7 +11,7 @@ import type { CardData } from "@/lib/cards/types";
 import { Card } from "@/components/cards/Card";
 
 const sampleCard: CardData = {
-  id: "test-card",
+  id: 101,
   title: "Piranesi",
   authors: ["Susanna Clarke"],
   coverUrl: "https://example.test/cover.jpg",

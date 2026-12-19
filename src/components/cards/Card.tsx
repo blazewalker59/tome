@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowUpRight } from "lucide-react";
 import { Link } from "@tanstack/react-router";
-import type { CardData } from "@/lib/cards/types";
+import type { CardData, Plate } from "@/lib/cards/types";
 import { CoverImage } from "@/components/CoverImage";
 import {
   RARITY_STYLES,
@@ -95,6 +95,10 @@ export function Card({
       ref={rootRef}
       className={`tcg group ${className}`}
       data-rarity={card.rarity}
+      data-state={card.plate?.state}
+      data-finish={
+        card.plate?.state === "bound" ? card.plate.finish : undefined
+      }
       data-live={live ? "true" : undefined}
       aria-hidden={interactive ? undefined : true}
     >
@@ -132,6 +136,12 @@ export function Card({
                   }
                 />
                 <div className="tcg-holo" />
+                {card.plate?.state === "proof" && (
+                  <span className="tcg-stamp">Unread proof</span>
+                )}
+                {card.plate?.state === "reading" && (
+                  <span className="tcg-ribbon">Reading</span>
+                )}
               </div>
               <div className="tcg-type">
                 <span className="truncate">
@@ -145,17 +155,29 @@ export function Card({
                 )}
                 {flavor && <q>{flavor}</q>}
               </div>
-              <div className="tcg-foot">
-                <span className="truncate">
-                  {joinMeta(serial ? `${code} ${serial}` : code, authors)}
-                </span>
-                {card.pageCount > 0 && (
-                  <span className="pp">{card.pageCount} pp</span>
-                )}
-              </div>
+              {card.plate?.state === "bound" ? (
+                <div className="tcg-foot tcg-plate">
+                  <span className="truncate">
+                    Ex Libris
+                    {card.plate.readerNumber
+                      ? ` · Reader #${card.plate.readerNumber}`
+                      : ""}
+                  </span>
+                  <span className="pp">{readLabel(card.plate)}</span>
+                </div>
+              ) : (
+                <div className="tcg-foot">
+                  <span className="truncate">
+                    {joinMeta(serial ? `${code} ${serial}` : code, authors)}
+                  </span>
+                  {card.pageCount > 0 && (
+                    <span className="pp">{card.pageCount} pp</span>
+                  )}
+                </div>
+              )}
             </div>
             {card.rarity === "legendary" && (
-              <span className="tcg-serial">MYTHIC · TOP 1%</span>
+              <span className="tcg-serial">MYTHIC · DEEP CUT</span>
             )}
             <div className="tcg-glare" />
           </div>
@@ -174,7 +196,10 @@ export function Card({
                 </p>
               )}
             </div>
-            <p className="line-clamp-5 text-[3.9cqw] leading-relaxed text-[var(--text)]/90">
+            {card.plate && <PlateBlock plate={card.plate} />}
+            <p
+              className={`${card.plate ? "line-clamp-3" : "line-clamp-5"} text-[3.9cqw] leading-relaxed text-[var(--text)]/90`}
+            >
               {card.description}
             </p>
             {keywords.length > 0 && (
@@ -218,7 +243,7 @@ export function Card({
           type="button"
           onClick={() => setFlipped((f) => !f)}
           aria-pressed={flipped}
-          aria-label={`${card.title}${authors ? ` by ${authors}` : ""}. ${rarity.label}${genreLabel ? ` ${genreLabel}` : ""} card. ${
+          aria-label={`${card.title}${authors ? ` by ${authors}` : ""}. ${rarity.label}${genreLabel ? ` ${genreLabel}` : ""} card${card.plate ? `, ${STATE_LABEL[card.plate.state]}` : ""}. ${
             flipped ? "Showing details; click to flip back." : "Click to flip."
           }`}
           className="absolute inset-0 z-10 cursor-pointer rounded-[4.6cqw] bg-transparent"
@@ -266,6 +291,46 @@ export function CardBack({ className = "w-full" }: { className?: string }) {
           <span>T</span>
         </div>
       </div>
+    </div>
+  );
+}
+
+const STATE_LABEL = {
+  proof: "unread",
+  reading: "reading",
+  bound: "read",
+} as const;
+
+function readLabel(plate: Plate): string {
+  if (plate.boundAt) {
+    return new Date(plate.boundAt).toLocaleDateString("en-US", {
+      month: "short",
+      year: "numeric",
+    });
+  }
+  return plate.preTome ? "Before Tome" : "Read";
+}
+
+function stars(rating: number): string {
+  const full = Math.floor(rating);
+  return "★".repeat(full) + (rating - full >= 0.5 ? "½" : "");
+}
+
+/** The bookplate on the card back: whose copy this is, and its story. */
+function PlateBlock({ plate }: { plate: Plate }) {
+  return (
+    <div className="rounded-[2.4cqw] border border-[var(--line-strong)] bg-[var(--surface-muted)] px-[3cqw] py-[2cqw] font-[family-name:var(--font-mono)] text-[3cqw] uppercase tracking-[0.08em] text-[var(--text-dim)]">
+      <p className="text-[var(--kicker)]">
+        Ex Libris · {STATE_LABEL[plate.state]}
+      </p>
+      {plate.state === "bound" && (
+        <p className="mt-[0.8cqw] text-[var(--text)]">
+          {plate.readerNumber ? `Reader #${plate.readerNumber} · ` : ""}
+          {readLabel(plate)}
+          {plate.rating ? ` · ${stars(plate.rating)}` : ""}
+        </p>
+      )}
+      <p className="mt-[0.8cqw]">From: {plate.source}</p>
     </div>
   );
 }

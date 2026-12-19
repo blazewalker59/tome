@@ -41,7 +41,10 @@ export type CloudflareEnv = {
   [key: string]: unknown;
 };
 
-export type Database = DrizzleD1Database<typeof schema>;
+/** Drizzle over D1; `$client` is the raw binding, for batched raw SQL. */
+export type Database = DrizzleD1Database<typeof schema> & {
+  $client: D1Database;
+};
 
 /**
  * Per-request context captured by the Worker entry (`src/server.ts`). Carries

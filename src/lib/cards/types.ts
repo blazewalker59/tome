@@ -1,22 +1,32 @@
 /**
- * UI-facing Card type. Decoupled from the Drizzle row shape so components
- * don't pull in DB types. Mapper from `books` row → `CardData` will live
- * alongside the data layer once it exists.
+ * UI-facing card shape, decoupled from Drizzle rows so components never
+ * import DB types. Built by `toCardData` in `book-to-card.ts`.
  */
 
-/**
- * Open-ended genre slug. Stored as a kebab-case string (e.g. `science-fiction`,
- * `historical-fiction`, `biography`). Display formatting is handled by
- * `formatGenre` in `style.ts`.
- *
- * Kept as `string` rather than a closed union so editorial curators can
- * introduce new genres without code changes.
- */
+import type { CardState, Rarity } from "@/db/schema";
+
+export type { CardState, Rarity };
 export type Genre = string;
-export type Rarity = "common" | "uncommon" | "rare" | "foil" | "legendary";
+
+/** Finish on a bound card, from the reader's own rating. */
+export type Finish = "plain" | "gilt" | "holo";
+
+/** The personal layer printed on a card the reader owns. */
+export interface Plate {
+  state: CardState;
+  /** "Reader #212": nth Tome reader to bind this book (bound only). */
+  readerNumber: number | null;
+  /** Epoch ms the book was read, or null ("read before Tome", undated). */
+  boundAt: number | null;
+  preTome: boolean;
+  rating: number | null;
+  finish: Finish;
+  /** Where it came from: "Hardcover import", "Daily #18", "Pack". */
+  source: string;
+}
 
 export interface CardData {
-  id: string;
+  id: number;
   title: string;
   authors: ReadonlyArray<string>;
   coverUrl: string;
@@ -25,6 +35,8 @@ export interface CardData {
   publishedYear: number;
   genre: Genre;
   rarity: Rarity;
-  /** Max 3 in production. */
+  /** Max 3, from Hardcover's community mood tags. */
   moodTags: ReadonlyArray<string>;
+  /** Present when the viewer owns this card. */
+  plate?: Plate;
 }

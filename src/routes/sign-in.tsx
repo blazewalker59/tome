@@ -1,8 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { signInWithGoogle, useAuth } from "@/lib/auth/hooks";
 
 export const Route = createFileRoute("/sign-in")({
+  validateSearch: (search: Record<string, unknown>): { redirect?: string } =>
+    typeof search.redirect === "string" && search.redirect.startsWith("/")
+      ? { redirect: search.redirect }
+      : {},
   component: SignInPage,
 });
 
@@ -11,17 +15,18 @@ function SignInPage() {
   const navigate = useNavigate();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const { redirect } = Route.useSearch();
 
-  // If we land here already signed-in, bounce home.
-  if (status === "authenticated") {
-    void navigate({ to: "/" });
-  }
+  // Already signed in: go where we were headed.
+  useEffect(() => {
+    if (status === "authenticated") void navigate({ to: redirect ?? "/" });
+  }, [status, navigate, redirect]);
 
   async function handleGoogle() {
     setError(null);
     setPending(true);
     try {
-      await signInWithGoogle();
+      await signInWithGoogle(redirect ?? "/");
       // signInWithOAuth navigates away — we won't reach this line in practice.
     } catch (err) {
       setError(err instanceof Error ? err.message : "Sign-in failed");
@@ -45,9 +50,9 @@ function SignInPage() {
           Sign in to start collecting
         </h1>
         <p className="relative mt-3 text-sm leading-relaxed text-[var(--text-dim)]">
-          Your binder, decks and reading log live in your account, so you can
-          rip from any device. New accounts start with a welcome grant of
-          shards.
+          Keep the books from today&rsquo;s puzzle, get a free pack every day
+          (and one more for finishing the puzzle), and bring your reading
+          history over from Hardcover.
         </p>
 
         <button

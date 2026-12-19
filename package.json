@@ -31,12 +31,9 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate:local": "wrangler d1 migrations apply tome-db --local",
     "db:studio": "drizzle-kit studio",
-    "db:seed": "bun scripts/seed.ts",
-    "db:seed-editor-packs": "bun scripts/seed-editor-packs.ts",
-    "db:rebucket": "bun scripts/rebucket.ts",
-    "db:delete-booker-pack": "bun scripts/delete-booker-pack.ts",
-    "db:reset-my-collection": "bun scripts/reset-my-collection.ts",
-    "favicons": "bun scripts/favicons.ts"
+    "db:seed-local": "bun scripts/seed-local.ts",
+    "favicons": "bun scripts/favicons.ts",
+    "puzzle:stats": "bun scripts/puzzle-stats.ts"
   },
   "dependencies": {
     "@fontsource-variable/instrument-sans": "^5.3.1",

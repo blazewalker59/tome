@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CARD_RARITIES } from "@/db/schema";
+import { RARITIES } from "@/db/schema";
 import {
   RARITIES_DESC,
   RARITY_STYLES,
@@ -11,10 +11,8 @@ import {
 
 describe("RARITY_STYLES", () => {
   it("covers every stored rarity — the presentation layer adds no tiers", () => {
-    expect(Object.keys(RARITY_STYLES).sort()).toEqual(
-      [...CARD_RARITIES].sort(),
-    );
-    expect([...RARITIES_DESC].sort()).toEqual([...CARD_RARITIES].sort());
+    expect(Object.keys(RARITY_STYLES).sort()).toEqual([...RARITIES].sort());
+    expect([...RARITIES_DESC].sort()).toEqual([...RARITIES].sort());
   });
 
   it("presents foil as Holo Foil and legendary as Mythic", () => {

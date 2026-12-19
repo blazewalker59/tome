@@ -1,0 +1,79 @@
+/**
+ * Binder + card server functions.
+ */
+
+import { and, desc, eq } from "drizzle-orm";
+import type { Database } from "@/db/client";
+import type { CardAction } from "@/lib/cards/store";
+import type { CardData } from "@/lib/cards/types";
+import { applyCardAction } from "@/lib/cards/store";
+import { books, cards } from "@/db/schema";
+import {
+  getSessionUser,
+  httpError,
+  requireSessionUser,
+} from "@/lib/auth/session";
+import { toCardData } from "@/lib/cards/book-to-card";
+
+export interface Binder {
+  bound: Array<CardData>;
+  reading: Array<CardData>;
+  proofs: Array<CardData>;
+}
+
+export async function getBinder(db: Database): Promise<Binder> {
+  const user = await requireSessionUser();
+  const rows = await db
+    .select({ card: cards, book: books })
+    .from(cards)
+    .innerJoin(books, eq(books.id, cards.bookId))
+    .where(eq(cards.userId, user.id))
+    .orderBy(desc(cards.boundAt), desc(cards.acquiredAt));
+  const out: Binder = { bound: [], reading: [], proofs: [] };
+  for (const { card, book } of rows) {
+    const data = toCardData(book, card);
+    if (card.state === "bound") out.bound.push(data);
+    else if (card.state === "reading") out.reading.push(data);
+    else out.proofs.push(data);
+  }
+  return out;
+}
+
+export interface CardView {
+  card: CardData;
+  owned: boolean;
+  signedIn: boolean;
+  ratingsCount: number;
+  readersCount: number;
+  rating: number | null;
+}
+
+export async function getCard(db: Database, bookId: number): Promise<CardView> {
+  const [book] = await db.select().from(books).where(eq(books.id, bookId));
+  if (!book) throw httpError(404, "No such book");
+  const user = await getSessionUser();
+  const [mine] = user
+    ? await db
+        .select()
+        .from(cards)
+        .where(and(eq(cards.userId, user.id), eq(cards.bookId, bookId)))
+    : [];
+  return {
+    card: toCardData(book, mine),
+    owned: Boolean(mine),
+    signedIn: Boolean(user),
+    ratingsCount: book.ratingsCount,
+    readersCount: book.readersCount,
+    rating: book.rating,
+  };
+}
+
+export async function cardAction(
+  db: Database,
+  bookId: number,
+  action: CardAction,
+): Promise<CardView> {
+  const user = await requireSessionUser();
+  await applyCardAction(db, user.id, bookId, action);
+  return getCard(db, bookId);
+}

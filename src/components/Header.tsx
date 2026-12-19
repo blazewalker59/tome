@@ -1,17 +1,25 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { LogIn, LogOut, Package, ShieldCheck, User } from "lucide-react";
+import {
+  Download,
+  FlaskConical,
+  LogIn,
+  LogOut,
+  Package,
+  ShieldCheck,
+  User,
+} from "lucide-react";
 import { signOut, useAuth, useIsAdmin } from "@/lib/auth/hooks";
-import { getShardBalanceFn } from "@/server/collection";
+import { claimDailyPackFn } from "@/server/packs";
 
 /**
  * Top app bar.
  *
- * Mobile (< sm): the Tome mark on the left, shard balance + account button
+ * Mobile (< sm): the Tome mark on the left, packs chip + account button
  * on the right. Primary navigation lives in the floating bottom tab bar
  * (see `BottomTabs`) so the top bar stays spare.
  *
- * Desktop (≥ sm): adds the pill nav (Home · Rip · Binder · Feed).
+ * Desktop (≥ sm): adds the pill nav (Home · Daily · Packs · Binder).
  *
  * Auth: while the session is loading we reserve the account button's
  * footprint so a signed-in user never sees a "Sign in" flash.
@@ -62,9 +70,9 @@ export default function Header() {
         <div className="hidden items-center gap-1 rounded-full border border-[var(--line)] bg-[var(--panel)] p-1 text-sm sm:flex">
           {[
             { to: "/", label: "Home" },
-            { to: "/rip", label: "Rip" },
-            { to: "/library/collection", label: "Binder" },
-            { to: "/feed", label: "Feed" },
+            { to: "/daily", label: "Daily" },
+            { to: "/packs", label: "Packs" },
+            { to: "/binder", label: "Binder" },
           ].map((item) => (
             <Link
               key={item.to}
@@ -79,7 +87,7 @@ export default function Header() {
         </div>
 
         <div className="ml-auto flex items-center gap-2">
-          <ShardPill />
+          <PacksPill />
           <AccountSlot />
         </div>
       </nav>
@@ -118,21 +126,22 @@ export function Logo() {
 }
 
 /**
- * Shard balance chip for signed-in users. Refetched whenever the path
- * changes, so it settles to the new balance after a rip or a reading
- * grant without any cross-component plumbing.
+ * Packs chip for signed-in users. Each time the route changes it claims
+ * today's free pack (a no-op once granted: the server keys the grant by
+ * Tome day) and shows how many packs are waiting. This is the "one free
+ * pack per day on login".
  */
-function ShardPill() {
+function PacksPill() {
   const { status } = useAuth();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const [shards, setShards] = useState<number | null>(null);
+  const [unopened, setUnopened] = useState<number | null>(null);
 
   useEffect(() => {
     if (status !== "authenticated") return;
     let cancelled = false;
-    void getShardBalanceFn()
+    void claimDailyPackFn()
       .then((res) => {
-        if (!cancelled) setShards(res?.shards ?? 0);
+        if (!cancelled) setUnopened(res.unopened);
       })
       .catch(() => {});
     return () => {
@@ -140,16 +149,24 @@ function ShardPill() {
     };
   }, [status, pathname]);
 
-  if (status !== "authenticated" || shards === null) return null;
+  if (status !== "authenticated" || unopened === null) return null;
   return (
     <Link
-      to="/library/reading"
-      title="Shards — earn more by reading"
-      className="inline-flex min-h-9 items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--panel)] px-3 font-mono text-sm tabular-nums text-[var(--text)] no-underline hover:border-[var(--line-strong)]"
+      to="/packs"
+      title={
+        unopened > 0
+          ? `${unopened} pack${unopened === 1 ? "" : "s"} to open`
+          : "No packs waiting"
+      }
+      className={`inline-flex min-h-9 items-center gap-2 rounded-full border px-3 font-mono text-sm tabular-nums no-underline ${
+        unopened > 0
+          ? "border-[var(--accent)] bg-[var(--panel)] text-[var(--accent)]"
+          : "border-[var(--line)] bg-[var(--panel)] text-[var(--text-dim)]"
+      }`}
     >
-      <span aria-hidden className="gem gem-foil" />
-      {shards}
-      <span className="sr-only">shards</span>
+      <Package aria-hidden className="h-4 w-4" />
+      {unopened}
+      <span className="sr-only">packs to open</span>
     </Link>
   );
 }
@@ -190,7 +207,7 @@ function AccountSlot() {
  *
  *   - Anonymous: "Sign in" link.
  *   - Authenticated: profile header block, (optional) Admin shortcut,
- *     My packs, Sign out.
+ *     Demo mode (admin), Import from Hardcover, Sign out.
  *
  * Keyboard / a11y:
  *   - Button has `aria-haspopup="menu"` and `aria-expanded`.
@@ -214,26 +231,6 @@ function AccountMenu({
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-
-  // Shards are fetched lazily the first time the menu opens for an
-  // authed user — they aren't header chrome so there's no reason to
-  // pay for the query on every page load. `null` means "not fetched
-  // yet" so we can distinguish from "fetched and is zero". Cached
-  // across subsequent opens in the same session; a rip will usually
-  // navigate or trigger a re-render that remounts this anyway.
-  const [shards, setShards] = useState<number | null>(null);
-
-  useEffect(() => {
-    if (!open || !authed || shards !== null) return;
-    let cancelled = false;
-    void getShardBalanceFn().then((res) => {
-      if (cancelled) return;
-      setShards(res?.shards ?? 0);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [open, authed, shards]);
 
   useEffect(() => {
     if (!open) return;
@@ -310,19 +307,6 @@ function AccountMenu({
                   {email}
                 </p>
               )}
-              {/* Shards live in the profile block: they're a per-user
-                  stat, not navigation, and the block already has the
-                  right visual weight for a compact stat line. The
-                  number fades in once the lazy fetch resolves — a
-                  dash placeholder avoids the "0 → real value" flash
-                  for users with any balance. */}
-              <p className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-[var(--text-dim)]">
-                <span aria-hidden className="gem gem-foil" />
-                <span className="tabular-nums text-[var(--text)]">
-                  {shards === null ? "—" : shards}
-                </span>
-                <span>shards</span>
-              </p>
             </div>
           )}
 
@@ -341,23 +325,32 @@ function AccountMenu({
             </Link>
           )}
 
-          {authed && (
+          {authed && isAdmin && (
             <Link
-              to="/packs"
+              to="/admin/demo"
               role="menuitem"
               onClick={() => setOpen(false)}
               className="flex items-center gap-2 border-b border-[var(--line)] px-4 py-3 text-sm font-semibold text-[var(--text)] no-underline hover:bg-[var(--link-bg-hover)]"
             >
-              <Package aria-hidden className="h-4 w-4 text-[var(--accent)]" />
-              <span>My packs</span>
+              <FlaskConical
+                aria-hidden
+                className="h-4 w-4 text-[var(--pink)]"
+              />
+              <span>Demo mode</span>
             </Link>
           )}
 
-          {/* "Reading list" used to live here as its own dropdown
-              shortcut; the reading log is now a tab inside /library
-              reachable from the main-nav "Library" link, so a
-              dedicated dropdown entry duplicates the discovery and
-              is omitted. */}
+          {authed && (
+            <Link
+              to="/welcome"
+              role="menuitem"
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-2 border-b border-[var(--line)] px-4 py-3 text-sm font-semibold text-[var(--text)] no-underline hover:bg-[var(--link-bg-hover)]"
+            >
+              <Download aria-hidden className="h-4 w-4 text-[var(--accent)]" />
+              <span>Import from Hardcover</span>
+            </Link>
+          )}
 
           {authed ? (
             <button

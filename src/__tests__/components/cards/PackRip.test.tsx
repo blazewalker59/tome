@@ -5,12 +5,12 @@ import { renderWithRouter, screen } from "@test/utils";
 import type { CardData, Rarity } from "@/lib/cards/types";
 import { PackRip } from "@/components/cards/PackRip";
 
-function card(id: string, rarity: Rarity): CardData {
+function card(name: string, rarity: Rarity): CardData {
   return {
-    id,
-    title: `Book ${id}`,
+    id: [...name].reduce((h, c) => h * 31 + c.charCodeAt(0), 7),
+    title: `Book ${name}`,
     authors: ["Author"],
-    coverUrl: `https://example.test/${id}.jpg`,
+    coverUrl: `https://example.test/${name}.jpg`,
     description: "A story.",
     pageCount: 100,
     publishedYear: 2020,
@@ -61,8 +61,6 @@ describe("<PackRip>", () => {
         cards={PULL}
         packName="Modern Fantasy Starter"
         packSlug="modern-fantasy-starter"
-        duplicates={[false, false, false, true, false]}
-        shardsPerDupe={5}
         onComplete={onComplete}
       />,
     );
@@ -110,7 +108,7 @@ describe("<PackRip>", () => {
     expect(seen[4]).toMatch(/Mythic pull!/i);
   });
 
-  it("commits once, then shows the whole pull with a rarity tally and dupe badge", async () => {
+  it("commits once, then shows the whole pull with a rarity tally", async () => {
     const { user, onComplete } = await openPack();
     await user.click(screen.getByRole("button", { name: "Reveal all" }));
     expect(onComplete).toHaveBeenCalledTimes(1);
@@ -118,7 +116,6 @@ describe("<PackRip>", () => {
     const tally = screen.getByRole("list", { name: "Rarity tally" });
     expect(tally.textContent).toContain("1 Mythic");
     expect(tally.textContent).toContain("2 Common");
-    expect(screen.getAllByText(/Dupe \+5/)).toHaveLength(1);
   });
 
   it("does not shake the stage or buzz under reduced motion", async () => {

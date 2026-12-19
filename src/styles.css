@@ -1134,6 +1134,73 @@ body {
   color: #ffe14d;
 }
 
+/* ── Ex Libris card states ────────────────────────────────────────────────
+   proof   → unread: the art is desaturated under an "unread proof" stamp
+   reading → a ribbon bookmark across the corner
+   bound   → full colour + a bookplate foot; the FINISH comes from the
+             reader's own rating: gilt edge (4★) or holo (5★). */
+.tcg[data-state="proof"] .tcg-art img {
+  filter: grayscale(0.85) contrast(0.92) brightness(0.82);
+}
+.tcg[data-state="proof"] .tcg-frame {
+  border-style: dashed;
+}
+.tcg-stamp {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) rotate(-14deg);
+  padding: 1cqw 3cqw;
+  border: 0.6cqw solid rgba(255, 255, 255, 0.85);
+  border-radius: 1.6cqw;
+  font-family: var(--font-mono);
+  font-size: 3.6cqw;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #fff;
+  background: rgba(10, 10, 18, 0.55);
+}
+.tcg-ribbon {
+  position: absolute;
+  z-index: 4;
+  top: 6cqw;
+  right: -8cqw;
+  width: 40cqw;
+  transform: rotate(35deg);
+  padding: 0.8cqw 0;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 2.8cqw;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--on-accent);
+  background: var(--accent);
+  box-shadow: 0 1cqw 3cqw rgba(0, 0, 0, 0.5);
+}
+.tcg-plate {
+  color: var(--kicker);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.tcg[data-finish="gilt"] .tcg-frame {
+  box-shadow:
+    0 0 0 0.9cqw #e9c46a inset,
+    0 0 0 1.4cqw rgba(255, 214, 102, 0.35) inset;
+}
+.tcg[data-finish="holo"] .tcg-frame {
+  background-image: var(--holo);
+}
+.tcg[data-finish="holo"] .tcg-art > .tcg-holo {
+  opacity: 0.55;
+  mix-blend-mode: color-dodge;
+  background: var(--holo);
+  background-size: 200% 200%;
+}
+
 /* Live foil drift — only on cards flagged `data-live` (the hero card on a
    page, the card being revealed), never across a whole grid. */
 @media (prefers-reduced-motion: no-preference) {
