@@ -550,28 +550,14 @@ select.input-field option {
   -webkit-tap-highlight-color: transparent;
 }
 
-.bottom-tab:hover,
-.bottom-tab.is-active {
+.bottom-tab:hover {
   color: var(--text);
 }
 
-.bottom-tab.is-active::after {
-  content: "";
-  position: absolute;
-  bottom: 4px;
-  width: 4px;
-  height: 4px;
-  border-radius: 9999px;
-  background: var(--accent);
-}
-
-.bottom-tab.is-rip {
+/* The one "you are here" treatment, whichever tab it is. */
+.bottom-tab.is-active {
   background: var(--accent);
   color: var(--on-accent);
-}
-
-.bottom-tab.is-rip.is-active::after {
-  background: var(--on-accent);
 }
 
 /* Reserve space at the bottom of every page so content isn't hidden under

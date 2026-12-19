@@ -8,6 +8,7 @@ import { CoverImage } from "@/components/CoverImage";
 import { DailyEnd } from "@/components/daily/DailyEnd";
 import { Masthead } from "@/components/daily/Masthead";
 import { useDailyGame } from "@/components/daily/useDailyGame";
+import { useImmersive } from "@/lib/ui/immersive";
 import { bandFor, formatCents, trioShareText } from "@/lib/puzzle/play";
 
 /**
@@ -62,13 +63,20 @@ function pipTone(r: TrioResult): string {
 export function TrioGame({
   view,
   demo,
+  onBack,
+  startAtEnd = false,
 }: {
   view: DailyView;
   demo?: DemoParams;
+  /** Shown while playing: back to the intro card. */
+  onBack?: () => void;
+  /** Opened on an already-finished game: scroll to the result. */
+  startAtEnd?: boolean;
 }) {
   const board = view.trio!;
   const mode = view.mode as TrioMode;
   const game = useDailyGame(view, demo);
+  useImmersive(game.hydrated && game.status === "playing");
   const [selected, setSelected] = useState<Array<number>>([]);
   const [shake, setShake] = useState(0);
   const reduceMotion = useReducedMotion();
@@ -83,7 +91,7 @@ export function TrioGame({
 
   useEffect(() => {
     if (!game.hydrated) return;
-    if (wasPlaying.current === null) wasPlaying.current = !over;
+    if (wasPlaying.current === null) wasPlaying.current = !over || startAtEnd;
     if (over && wasPlaying.current) {
       endRef.current?.scrollIntoView({
         behavior: reduceMotion ? "auto" : "smooth",
@@ -91,7 +99,7 @@ export function TrioGame({
       });
     }
     wasPlaying.current = !over;
-  }, [over, game.hydrated, reduceMotion]);
+  }, [over, game.hydrated, reduceMotion, startAtEnd]);
 
   const knowledge = useMemo(() => {
     const known = new Map<number, boolean>();
@@ -136,9 +144,10 @@ export function TrioGame({
   });
 
   return (
-    <div className="space-y-5 pb-44">
+    <div className="space-y-5 pb-[calc(9rem+env(safe-area-inset-bottom))]">
       <Masthead
         view={view}
+        onBack={game.status === "playing" ? onBack : undefined}
         instruction={instruction(mode, board.targetCents)}
         bigTarget={mode === "exact" ? board.targetCents : null}
         pips={Array.from({ length: board.maxGuesses }, (_, i) =>
@@ -556,7 +565,7 @@ function Tray({
   const reduceMotion = useReducedMotion();
   const ready = selected.length === 3 && !alreadyGuessed;
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[var(--chrome-bottom)] z-40 px-3 pb-2 sm:bottom-4">
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:bottom-4">
       <motion.div
         key={shake}
         animate={

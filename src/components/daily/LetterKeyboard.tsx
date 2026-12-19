@@ -2,7 +2,8 @@ import { useEffect } from "react";
 import { CornerDownLeft, Delete } from "lucide-react";
 
 /**
- * On-screen keyboard for the word modes, docked just above the tab bar.
+ * On-screen keyboard for the word modes, docked to the bottom edge (the tab
+ * bar steps aside during a game; see `src/lib/ui/immersive.ts`).
  *
  * A real <input> summons the phone's keyboard, and iOS then scrolls the page
  * and lifts the fixed tab bar: the blanks and clue cards jump out of view
@@ -47,7 +48,7 @@ export function LetterKeyboard({
 
   return (
     <div
-      className="pointer-events-none fixed inset-x-0 bottom-[var(--chrome-bottom)] z-40 px-2 pb-2 sm:bottom-4"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:bottom-4"
       aria-label="Keyboard"
     >
       <div className="pointer-events-auto mx-auto max-w-md space-y-1.5 rounded-[22px] border border-[var(--line-strong)] bg-[rgba(20,20,31,0.96)] p-2 shadow-[0_18px_40px_-12px_rgba(0,0,0,0.9)] backdrop-blur-xl">
