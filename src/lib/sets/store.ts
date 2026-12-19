@@ -89,6 +89,7 @@ export async function syncSets(
 export async function findInCatalog(
   db: Database,
   b: SetSpec["books"][number],
+  options: { minReaders?: number } = {},
 ): Promise<number | null> {
   if (b.id) {
     const [row] = await db
@@ -102,12 +103,14 @@ export async function findInCatalog(
       id: books.id,
       authors: books.authorsText,
       readers: books.readersCount,
+      cover: books.coverUrl,
     })
     .from(books)
-    .where(sql`lower(${books.title}) = lower(${b.title})`);
+    .where(sql`lower(${books.title}) like lower(${b.title}) || '%'`);
   const surname = b.author.split(" ").at(-1)?.toLowerCase() ?? "";
   const match = rows
     .filter((r) => r.authors.toLowerCase().includes(surname))
+    .filter((r) => r.readers >= (options.minReaders ?? 0) && r.cover)
     .sort((x, y) => y.readers - x.readers)[0];
   return match?.id ?? null;
 }
