@@ -3,7 +3,7 @@
  * import DB types. Built by `toCardData` in `book-to-card.ts`.
  */
 
-import type { CardState, Rarity } from "@/db/schema";
+import type { CardSource, CardState, Rarity } from "@/db/schema";
 
 export type { CardState, Rarity };
 export type Genre = string;
@@ -23,6 +23,10 @@ export interface Plate {
   finish: Finish;
   /** Where it came from: "Hardcover import", "Daily #18", "Pack". */
   source: string;
+  /** Machine form of `source`, for filtering. */
+  origin?: CardSource;
+  /** Epoch ms it joined the binder. */
+  acquiredAt?: number | null;
 }
 
 export interface CardData {

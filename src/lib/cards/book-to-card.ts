@@ -26,6 +26,8 @@ export interface CardLike {
   readerNumber: number | null;
   preTome: boolean;
   rating: number | null;
+  /** When it joined the binder (sorting "Recent"). */
+  acquiredAt?: Date | null;
 }
 
 /** 5★ → holo, 4–4.5★ → gilt edge, anything else → plain cloth. */
@@ -51,6 +53,8 @@ export function toPlate(card: CardLike): Plate {
     rating: card.rating,
     finish: card.state === "bound" ? finishFor(card.rating) : "plain",
     source: sourceLabel(card.source, card.sourceRef),
+    origin: card.source,
+    acquiredAt: card.acquiredAt ? card.acquiredAt.getTime() : null,
   };
 }
 

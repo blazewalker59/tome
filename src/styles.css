@@ -1272,156 +1272,6 @@ body {
 }
 
 /* ---------------------------------------------------------------------------
-   Booster wrappers — crimped foil pouches.
-   --------------------------------------------------------------------------- */
-.booster {
-  --p1: #5b2bd6;
-  --p2: #ff4fa3;
-  container-type: inline-size;
-  position: relative;
-  width: 100%;
-  aspect-ratio: 5 / 8.2;
-  color: #fff;
-  filter: drop-shadow(0 22px 30px rgba(0, 0, 0, 0.6));
-}
-
-.booster-skin {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  /* Crimped top + bottom edges: a zig-zag mask band on each end. */
-  -webkit-mask:
-    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg)
-      50% 0 / 4cqw 4cqw repeat-x,
-    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) 50%
-      100% / 4cqw 4cqw repeat-x,
-    linear-gradient(#000 0 0) 0 4cqw / 100% calc(100% - 8cqw) no-repeat;
-  mask:
-    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg)
-      50% 0 / 4cqw 4cqw repeat-x,
-    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) 50%
-      100% / 4cqw 4cqw repeat-x,
-    linear-gradient(#000 0 0) 0 4cqw / 100% calc(100% - 8cqw) no-repeat;
-  background: linear-gradient(165deg, var(--p1), var(--p2));
-}
-
-.booster-skin::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--holo);
-  background-size: 200% 200%;
-  background-position: var(--mx, 30%) var(--my, 30%);
-  mix-blend-mode: soft-light;
-  opacity: 0.75;
-}
-
-.booster-skin::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background:
-    repeating-linear-gradient(
-      90deg,
-      rgba(255, 255, 255, 0.07) 0 1px,
-      transparent 1px 6px
-    ),
-    linear-gradient(
-      90deg,
-      rgba(0, 0, 0, 0.35),
-      transparent 12%,
-      transparent 88%,
-      rgba(0, 0, 0, 0.35)
-    );
-}
-
-.booster-crimp {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 10%;
-  z-index: 2;
-  background: repeating-linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0.22) 0 2px,
-    rgba(0, 0, 0, 0.16) 2px 5px
-  );
-}
-
-.booster-covers {
-  position: absolute;
-  z-index: 1;
-  top: 15%;
-  left: -10%;
-  right: -10%;
-  height: 44%;
-  display: flex;
-  justify-content: center;
-  gap: 3cqw;
-  transform: rotate(-9deg);
-}
-
-.booster-covers img {
-  height: 100%;
-  aspect-ratio: 2 / 3;
-  object-fit: cover;
-  border-radius: 2cqw;
-  box-shadow: 0 3cqw 6cqw rgba(0, 0, 0, 0.5);
-}
-
-.booster-covers img:nth-child(2) {
-  transform: translateY(-5cqw) scale(1.12);
-  z-index: 1;
-}
-
-.booster-meta {
-  position: absolute;
-  z-index: 2;
-  left: 6cqw;
-  right: 6cqw;
-  bottom: 13%;
-}
-
-.booster-meta .s {
-  font-family: var(--font-mono);
-  font-size: 3.4cqw;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  opacity: 0.9;
-}
-
-.booster-meta h3 {
-  font-family: var(--font-display);
-  font-weight: 900;
-  font-size: 10cqw;
-  line-height: 0.92;
-  letter-spacing: -0.03em;
-  margin: 1.5cqw 0 3cqw;
-  text-shadow: 0 0.5cqw 2.5cqw rgba(0, 0, 0, 0.45);
-  overflow-wrap: anywhere;
-}
-
-.booster-meta .row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-family: var(--font-mono);
-  font-size: 3.4cqw;
-}
-
-.booster-meta .row span:last-child {
-  background: rgba(0, 0, 0, 0.4);
-  padding: 0.6cqw 2.6cqw;
-  border-radius: 99em;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .booster[data-live="true"] .booster-skin::before {
-    animation: holo-drift 7s ease-in-out infinite alternate;
-  }
-}
-
-/* ---------------------------------------------------------------------------
    Binder (collection)
    --------------------------------------------------------------------------- */
 .binder {
@@ -1664,4 +1514,13 @@ body {
     transition: none;
     transform: none;
   }
+}
+
+/* Horizontal chip rows: scroll, no scrollbar. */
+.no-scrollbar {
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }

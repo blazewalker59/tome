@@ -189,10 +189,9 @@ describe("every text-entry element in the app is matched by the rule", () => {
   it("finds the elements at all (guards the parser itself)", () => {
     const els = findElements();
     // A parser that silently matched nothing would make every assertion
-    // below vacuously true. (Tome has few fields: the Hardcover
-    // username and the demo panel's date and mode.)
-    expect(els.length).toBeGreaterThanOrEqual(3);
-    expect(els.some((e) => e.tag === "select")).toBe(true);
+    // below vacuously true. (Tome has almost no text fields by design:
+    // the Hardcover username and the demo panel's date; pickers are chips.)
+    expect(els.length).toBeGreaterThanOrEqual(2);
     expect(els.some((e) => e.tag === "textarea" || e.tag === "input")).toBe(
       true,
     );

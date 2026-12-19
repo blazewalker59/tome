@@ -178,17 +178,34 @@ function tornEdge(face: 1 | -1, from: Side) {
   return g;
 }
 
-export interface PackSceneOptions {
-  canvas: HTMLCanvasElement;
-  kind: PackKind;
-  title: string;
-  count: number;
+export interface PackHandlers {
   onContextLost: () => void;
   /** The strip has snapped off (haptics, sound, UI). */
   onSnap: () => void;
   /** The cards have settled where the DOM reveal takes over. */
   onEmerged: () => void;
 }
+
+export interface PackSceneOptions {
+  /** Draw into this canvas; omit and the scene makes its own (see `canvas`). */
+  canvas?: HTMLCanvasElement;
+  kind: PackKind;
+  title: string;
+  count: number;
+  handlers: PackHandlers;
+}
+
+interface PackTextures {
+  front: CanvasTexture;
+  frontMask: CanvasTexture;
+  back: CanvasTexture;
+  backMask: CanvasTexture;
+  glow: CanvasTexture;
+  palette: ReturnType<typeof drawPackArt>["palette"];
+}
+
+export const packKey = (kind: PackKind, title: string, count: number) =>
+  `${kind}|${title}|${count}`;
 
 type TearMode = "idle" | "follow" | "spring" | "auto" | "snapped";
 
@@ -246,11 +263,25 @@ export class PackScene {
   private time = 0;
   private slowFrames = 0;
   private dpr = 1;
+  /** The canvas it draws into; movable between containers (the context survives). */
+  readonly canvas: HTMLCanvasElement;
+  private handlers: PackHandlers;
+  private frontMats: Array<MeshPhysicalMaterial> = [];
+  private backMats: Array<MeshPhysicalMaterial> = [];
+  private rim!: DirectionalLight;
+  private texCache = new Map<string, PackTextures>();
+  private makeTex!: (c: HTMLCanvasElement, srgb: boolean) => CanvasTexture;
+  private current = "";
+  private swapping: {
+    dir: number;
+    t: number;
+    next: [PackKind, string, number] | null;
+  } | null = null;
 
   private readonly onLost = (e: Event) => {
     e.preventDefault();
     this.renderer.setAnimationLoop(null);
-    this.opts.onContextLost();
+    this.handlers.onContextLost();
   };
 
   static async create(opts: PackSceneOptions): Promise<PackScene> {
@@ -258,8 +289,15 @@ export class PackScene {
     return new PackScene(opts);
   }
 
-  private constructor(private opts: PackSceneOptions) {
-    const { canvas } = opts;
+  private constructor(opts: PackSceneOptions) {
+    const canvas = opts.canvas ?? document.createElement("canvas");
+    if (!opts.canvas) {
+      canvas.style.display = "block";
+      canvas.style.width = "100%";
+      canvas.style.height = "100%";
+    }
+    this.canvas = canvas;
+    this.handlers = opts.handlers;
     this.renderer = new WebGLRenderer({
       canvas,
       antialias: true,
@@ -289,6 +327,7 @@ export class PackScene {
       t.anisotropy = aniso;
       return t;
     };
+    this.makeTex = tex;
     const holo = tex(art.holo, false);
     const foil = (map: HTMLCanvasElement, mask: HTMLCanvasElement) => {
       const m = tex(mask, false);
@@ -325,6 +364,8 @@ export class PackScene {
     // Tear strip (its own materials so it can fade as it flies)
     const sf = frontMat.clone();
     const sb = backMat.clone();
+    this.frontMats = [frontMat, sf];
+    this.backMats = [backMat, sb];
     const si = inner.clone();
     for (const m of [sf, sb, si]) m.transparent = true;
     this.stripMats = [sf, sb, si];
@@ -433,11 +474,95 @@ export class PackScene {
     this.key.position.set(2, 3, 5);
     const rim = new DirectionalLight(new Color(art.palette.foil[0]), 1.6);
     rim.position.set(-4, 1.5, -2);
+    this.rim = rim;
     this.scene.add(this.key, rim, new AmbientLight(0xffffff, 0.18));
     this.scene.add(this.pack);
 
+    // Remember this pack's textures so swiping back to it is instant.
+    this.current = packKey(opts.kind, opts.title, opts.count);
+    this.texCache.set(this.current, {
+      front: frontMat.map as CanvasTexture,
+      frontMask: frontMat.roughnessMap as CanvasTexture,
+      back: backMat.map as CanvasTexture,
+      backMask: backMat.roughnessMap as CanvasTexture,
+      glow: glowTex,
+      palette: art.palette,
+    });
+
     this.resize(canvas.clientWidth || 360, canvas.clientHeight || 560);
     this.renderer.setAnimationLoop(this.frame);
+  }
+
+  // ── ownership and pack changes ──────────────────────────────────────
+
+  /** Which pack is showing (kind|title|count). */
+  get packKey(): string {
+    return this.current;
+  }
+
+  /** Still sealed: can be handed to another page (landing ⇄ opening). */
+  get reusable(): boolean {
+    return !this.disposed && this.mode !== "snapped" && this.mode !== "auto";
+  }
+
+  setHandlers(h: PackHandlers) {
+    this.handlers = h;
+  }
+
+  private textures(kind: PackKind, title: string, count: number): PackTextures {
+    const key = packKey(kind, title, count);
+    let t = this.texCache.get(key);
+    if (!t) {
+      const art = drawPackArt(kind, title, count);
+      t = {
+        front: this.makeTex(art.front, true),
+        frontMask: this.makeTex(art.frontMask, false),
+        back: this.makeTex(art.back, true),
+        backMask: this.makeTex(art.backMask, false),
+        glow: this.makeTex(drawGlow(art.palette.glow), true),
+        palette: art.palette,
+      };
+      this.texCache.set(key, t);
+    }
+    return t;
+  }
+
+  /** Show another pack immediately (same pose). */
+  setPack(kind: PackKind, title: string, count: number) {
+    const key = packKey(kind, title, count);
+    if (key === this.current) return;
+    const t = this.textures(kind, title, count);
+    for (const m of this.frontMats) {
+      m.map = t.front;
+      m.roughnessMap = m.metalnessMap = t.frontMask;
+    }
+    for (const m of this.backMats) {
+      m.map = t.back;
+      m.roughnessMap = m.metalnessMap = t.backMask;
+    }
+    this.glow.material.map = t.glow;
+    this.rim.color.set(t.palette.foil[0]);
+    const pal = [
+      t.palette.foil[0],
+      t.palette.foil[1],
+      t.palette.hi,
+      "#e8ebf2",
+      "#ffffff",
+    ];
+    const col = new Color();
+    for (let i = 0; i < MAXP; i++)
+      this.particles.setColorAt(i, col.set(pal[i % pal.length]!));
+    if (this.particles.instanceColor)
+      this.particles.instanceColor.needsUpdate = true;
+    this.current = key;
+  }
+
+  /** Carousel: slide this pack out toward `dir` (−1 left, 1 right) and the next one in. */
+  swap(kind: PackKind, title: string, count: number, dir: number) {
+    if (!this.reusable) return;
+    // Draw the next art now, while this pack is still on screen.
+    this.textures(kind, title, count);
+    this.swapping = { dir, t: 0, next: [kind, title, count] };
   }
 
   // ── inputs ───────────────────────────────────────────────────────────
@@ -513,7 +638,10 @@ export class PackScene {
     if (this.disposed) return;
     this.disposed = true;
     this.renderer.setAnimationLoop(null);
-    this.opts.canvas.removeEventListener("webglcontextlost", this.onLost);
+    this.canvas.removeEventListener("webglcontextlost", this.onLost);
+    for (const t of this.texCache.values())
+      for (const x of [t.front, t.frontMask, t.back, t.backMask, t.glow])
+        x.dispose();
     const seen = new Set<unknown>();
     this.scene.traverse((o) => {
       const m = o as Mesh;
@@ -656,7 +784,7 @@ export class PackScene {
       const x = -HW + (s / 8) * W;
       this.spawn(this.pack.localToWorld(new Vector3(x, SEAM_Y, 0.05)), 9, 1.25);
     }
-    this.opts.onSnap();
+    this.handlers.onSnap();
   }
 
   private readonly frame = (now: number) => {
@@ -666,7 +794,8 @@ export class PackScene {
     this.time = t;
 
     // Adaptive resolution: sustained slow frames drop the DPR once.
-    if (dt > 1 / 42) this.slowFrames++;
+    // Below ~24fps (not iOS Low Power Mode's steady 30) means the GPU is struggling.
+    if (dt > 1 / 24) this.slowFrames++;
     else this.slowFrames = Math.max(0, this.slowFrames - 1);
     if (this.slowFrames > 45 && this.dpr > 1.25) {
       this.dpr = 1.25;
@@ -721,12 +850,41 @@ export class PackScene {
     // Pack pose
     const s = this.snapAt >= 0 ? t - this.snapAt : -1;
     if (s < 0) {
+      // Carousel swap: out the way you swiped, change art off-screen, in
+      // from the other side.
+      let swapX = 0;
+      let swapRot = 0;
+      const sw = this.swapping;
+      if (sw) {
+        sw.t += dt;
+        const OUT = 0.2;
+        const IN = 0.34;
+        if (sw.t < OUT) {
+          const e = (sw.t / OUT) ** 2;
+          swapX = sw.dir * e * 3.6;
+          swapRot = sw.dir * e * 0.7;
+        } else {
+          if (sw.next) {
+            this.setPack(...sw.next);
+            sw.next = null;
+          }
+          const e = 1 - Math.pow(1 - Math.min(1, (sw.t - OUT) / IN), 3);
+          swapX = -sw.dir * (1 - e) * 3.6;
+          swapRot = -sw.dir * (1 - e) * 0.7;
+          if (sw.t >= OUT + IN) this.swapping = null;
+        }
+      }
       this.pack.rotation.set(
         nod - this.tilt.y * 0.28,
-        sway + this.tilt.x * 0.42,
+        sway + this.tilt.x * 0.42 + swapRot,
         tension * 0.12,
       );
-      this.pack.position.set(0, Math.sin(t * 0.9) * 0.035 * this.idleAmt, 0);
+      this.pack.position.set(
+        swapX,
+        Math.sin(t * 0.9) * 0.035 * this.idleAmt,
+        0,
+      );
+      this.glow.position.x = swapX;
       this.camera.position.set(0, 0, this.dist.pack);
     } else {
       // Strip flies
@@ -779,7 +937,7 @@ export class PackScene {
       });
       if (s > 1.45 && !this.emergedFired) {
         this.emergedFired = true;
-        this.opts.onEmerged();
+        this.handlers.onEmerged();
       }
     }
 

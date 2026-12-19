@@ -86,10 +86,12 @@ function AdminPage() {
   }
 
   return (
-    <main className="page-wrap space-y-6 px-4 pb-16 pt-6 sm:pt-10">
-      <header>
-        <p className="eyebrow">Admin</p>
-        <h1 className="display mt-2 text-3xl font-black text-[var(--text)]">
+    <main className="page-wrap mx-auto max-w-xl space-y-4 px-4 pb-[calc(var(--chrome-bottom)+2rem)] pt-5 sm:pt-10">
+      <header className="text-center">
+        <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--text-dim)]">
+          Admin
+        </p>
+        <h1 className="display mt-1.5 text-[2rem] font-black leading-none text-[var(--text)]">
           Catalog
         </h1>
       </header>
@@ -108,7 +110,7 @@ function AdminPage() {
       </Link>
 
       <section className="panel rounded-3xl p-5">
-        <dl className="grid grid-cols-2 gap-3 font-mono text-sm">
+        <dl className="grid grid-cols-2 gap-2 font-mono text-sm">
           <Stat k="Source" v={stats.source} />
           <Stat k="Books" v={stats.total} />
           <Stat k="In pool" v={stats.pool} />
@@ -118,7 +120,7 @@ function AdminPage() {
           />
         </dl>
         {stats.genres.length > 0 && (
-          <p className="mt-3 text-xs text-[var(--text-dim)]">
+          <p className="mt-3 break-words text-xs text-[var(--text-dim)]">
             {stats.genres.map((g) => `${g.genre} ${g.n}`).join(" · ")}
           </p>
         )}
@@ -150,12 +152,12 @@ function AdminPage() {
           </button>
         </div>
         {probe && (
-          <pre className="max-h-72 overflow-auto rounded-2xl bg-[var(--surface-muted)] p-3 text-xs text-[var(--text)]">
+          <pre className="max-h-72 max-w-full overflow-auto whitespace-pre-wrap break-all rounded-2xl bg-[var(--surface-muted)] p-3 text-xs text-[var(--text)]">
             {JSON.stringify(probe, null, 2)}
           </pre>
         )}
         {log.length > 0 && (
-          <ol className="space-y-1 font-mono text-xs text-[var(--text-dim)]">
+          <ol className="space-y-1 break-words font-mono text-xs text-[var(--text-dim)]">
             {log.map((l, i) => (
               <li key={i}>{l}</li>
             ))}
@@ -168,11 +170,11 @@ function AdminPage() {
 
 function Stat({ k, v }: { k: string; v: string | number }) {
   return (
-    <div className="rounded-2xl border border-[var(--line)] p-3">
-      <dt className="text-[10px] uppercase tracking-[0.12em] text-[var(--text-faint)]">
+    <div className="min-w-0 rounded-2xl border border-[var(--line)] p-3">
+      <dt className="truncate text-[10px] uppercase tracking-[0.12em] text-[var(--text-faint)]">
         {k}
       </dt>
-      <dd className="mt-1 text-[var(--text)]">{v}</dd>
+      <dd className="mt-1 break-words text-[var(--text)]">{v}</dd>
     </div>
   );
 }

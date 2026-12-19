@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useAnimationControls } from "motion/react";
 import { Link } from "@tanstack/react-router";
-import { Pack3D } from "./Pack3D";
+import { Pack3D, hasWarmPack } from "./Pack3D";
+import { cachedRenderer, demoteRenderer, pickRenderer } from "./renderer";
 import { PackCss } from "./PackCss";
 import { PackReveal, RARITY_GLOW } from "./PackReveal";
 import type { ReactNode } from "react";
@@ -12,12 +13,7 @@ import type { PackKind } from "@/db/schema";
 import { Card } from "@/components/cards/Card";
 import { RARITIES_DESC, RARITY_STYLES } from "@/lib/cards/style";
 import { pullCallout, revealOrder } from "@/lib/cards/reveal";
-import {
-  INITIAL,
-  chooseRenderer,
-  probeWebGL,
-  reduce,
-} from "@/lib/packs/opening";
+import { INITIAL, reduce } from "@/lib/packs/opening";
 import { useReducedMotionPref } from "@/lib/ui/holo-tilt";
 import { useImmersive } from "@/lib/ui/immersive";
 
@@ -26,8 +22,6 @@ const CALLOUT_TEXT: Record<Exclude<PullCallout, null>, string> = {
   holo: "Holo foil pull!",
   rare: "Rare pull!",
 };
-
-const GL_LOST_KEY = "tome:pack-gl-lost";
 
 export interface PackOpeningProps {
   /** The pulled cards, in pull order (what the server recorded). */
@@ -66,8 +60,12 @@ export function PackOpening({
     (e: OpeningEvent) => setState((s) => reduce(s, e, cards.length)),
     [cards.length],
   );
-  const [renderer, setRenderer] = useState<Renderer | null>(null);
-  const [glReady, setGlReady] = useState(false);
+  // Known synchronously when arriving from the Packs landing (same session
+  // decision, same live pack), so the hand-off never flashes a poster.
+  const [renderer, setRenderer] = useState<Renderer | null>(() =>
+    cachedRenderer(),
+  );
+  const [glReady, setGlReady] = useState(() => hasWarmPack());
   // The canvas stays mounted through the hand-off (fading under the DOM
   // stack), then goes; it must never unmount and remount in between.
   const [glDone, setGlDone] = useState(false);
@@ -75,25 +73,13 @@ export function PackOpening({
   const stage = useAnimationControls();
   const completed = useRef(false);
 
-  useImmersive(state.phase !== "done");
+  // The tab bar stays while the pack is sealed (same stage as the Packs
+  // landing, so the pack never moves under your finger) and steps aside
+  // once the strip snaps off, until the summary.
+  useImmersive(state.phase === "torn" || state.phase === "revealing");
 
   useEffect(() => {
-    let lost = false;
-    try {
-      lost = sessionStorage.getItem(GL_LOST_KEY) === "1";
-    } catch {
-      /* private mode */
-    }
-    const conn = (navigator as { connection?: { saveData?: boolean } })
-      .connection;
-    setRenderer(
-      chooseRenderer({
-        webgl: probeWebGL(),
-        reducedMotion: reduceMotion,
-        contextLost: lost,
-        saveData: Boolean(conn?.saveData),
-      }),
-    );
+    setRenderer(reduceMotion ? "css" : pickRenderer());
   }, [reduceMotion]);
 
   // Mount the reveal (invisibly) once the pack is up and idle, so the
@@ -140,13 +126,7 @@ export function PackOpening({
   );
 
   function failGL(reason: "load" | "lost") {
-    if (reason === "lost") {
-      try {
-        sessionStorage.setItem(GL_LOST_KEY, "1");
-      } catch {
-        /* private mode */
-      }
-    }
+    demoteRenderer(reason);
     setRenderer("css");
   }
 
@@ -255,6 +235,7 @@ export function PackOpening({
             className={`absolute inset-0 transition-opacity duration-200 ${sealedish ? "" : "opacity-0"}`}
           >
             <Pack3D
+              mode="opening"
               kind={kind}
               title={title}
               count={cards.length}
