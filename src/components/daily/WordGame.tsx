@@ -23,14 +23,19 @@ import { wordShareText } from "@/lib/puzzle/play";
  * phone keyboard never opens and nothing on the page moves while you guess.
  */
 
-const HEADING: Record<WordMode, string> = {
-  author: "Name the author",
-  title: "Name the title",
+const INSTRUCTION: Record<WordMode, string> = {
+  author: "Who wrote these? Spaces don't count.",
+  title: "Which book is this? Spaces don't count.",
 };
 
-/** Tiles per row: one row when it fits, else fixed rows of 10 (never at word breaks). */
+/**
+ * Tiles per row: one row when it fits (≤ 10), else the fewest rows of
+ * ≤ 10, balanced (11 → 6 + 5, 19 → 10 + 9) and centred. Rows break by
+ * count, never at word boundaries, so the layout gives nothing away.
+ */
 function columns(n: number): number {
-  return n <= 10 ? n : 10;
+  const rows = Math.ceil(n / 10);
+  return Math.ceil(n / rows);
 }
 
 export function WordGame({
@@ -96,14 +101,14 @@ export function WordGame({
     >
       <Masthead
         view={view}
-        heading={HEADING[mode]}
+        instruction={INSTRUCTION[mode]}
         bigTarget={null}
         pips={Array.from({ length: word.maxMisses }, (_, i) =>
           i < misses ? "bg-[var(--danger)]" : "bg-[var(--track-bg)]",
         )}
         status={
           game.status === "playing"
-            ? `${word.length} letters · ${word.maxMisses - misses} guesses left`
+            ? `${word.maxMisses - misses} of ${word.maxMisses} guesses left`
             : game.status === "won"
               ? "Solved"
               : "Out of guesses"
@@ -116,8 +121,9 @@ export function WordGame({
           reduceMotion || shake === 0 ? undefined : { x: [0, -8, 8, -5, 5, 0] }
         }
         transition={{ duration: 0.36 }}
-        className="mx-auto grid w-fit gap-1.5"
-        style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 2.1rem))` }}
+        className="mx-auto flex flex-wrap justify-center gap-1"
+        style={{ maxWidth: `calc(${cols} * 2.1rem + ${cols - 1} * 0.25rem)` }}
+        data-cols={cols}
         aria-label={`${word.length} letters: ${mask.map((c) => c ?? "blank").join(" ")}`}
       >
         {mask.map((known, i) => {
@@ -125,7 +131,10 @@ export function WordGame({
           return (
             <span
               key={i}
-              className={`grid aspect-[4/5] place-items-center rounded-lg border font-mono text-lg font-bold ${
+              style={{
+                width: `calc((100% - ${cols - 1} * 0.25rem) / ${cols})`,
+              }}
+              className={`grid aspect-square place-items-center rounded-lg border font-mono text-lg font-bold ${
                 known
                   ? game.status === "lost"
                     ? "border-[var(--danger)] text-[var(--text)]"
@@ -157,7 +166,7 @@ export function WordGame({
 
       <ClueDeck clues={clues} total={word.totalClues} over={over} />
 
-      {results.length > 0 && (
+      {over && results.length > 0 && (
         <ol className="space-y-1.5" aria-label="Your guesses">
           {results.map((r, i) => (
             <li key={i}>

@@ -22,10 +22,10 @@ export default function Footer() {
         </div>
         <nav aria-label="Footer" className="flex gap-5 text-sm">
           <Link
-            to="/daily"
+            to="/"
             className="text-[var(--text-dim)] no-underline hover:text-[var(--text)]"
           >
-            Daily
+            Play
           </Link>
           <Link
             to="/packs"

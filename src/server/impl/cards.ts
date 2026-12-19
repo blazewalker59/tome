@@ -7,7 +7,7 @@ import type { Database } from "@/db/client";
 import type { CardAction } from "@/lib/cards/store";
 import type { CardData } from "@/lib/cards/types";
 import { applyCardAction } from "@/lib/cards/store";
-import { books, cards } from "@/db/schema";
+import { books, cards, users } from "@/db/schema";
 import {
   getSessionUser,
   httpError,
@@ -16,6 +16,8 @@ import {
 import { toCardData } from "@/lib/cards/book-to-card";
 
 export interface Binder {
+  /** Has this reader imported from Hardcover yet? (Drives the import card.) */
+  imported: boolean;
   bound: Array<CardData>;
   reading: Array<CardData>;
   proofs: Array<CardData>;
@@ -29,7 +31,16 @@ export async function getBinder(db: Database): Promise<Binder> {
     .innerJoin(books, eq(books.id, cards.bookId))
     .where(eq(cards.userId, user.id))
     .orderBy(desc(cards.boundAt), desc(cards.acquiredAt));
-  const out: Binder = { bound: [], reading: [], proofs: [] };
+  const [me] = await db
+    .select({ at: users.importedAt })
+    .from(users)
+    .where(eq(users.id, user.id));
+  const out: Binder = {
+    imported: Boolean(me?.at),
+    bound: [],
+    reading: [],
+    proofs: [],
+  };
   for (const { card, book } of rows) {
     const data = toCardData(book, card);
     if (card.state === "bound") out.bound.push(data);

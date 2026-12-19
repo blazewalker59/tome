@@ -61,17 +61,20 @@ function WelcomePage() {
 
   const s = result?.summary;
   return (
-    <main className="page-wrap flex justify-center px-4 pb-16 pt-6 sm:pt-12">
+    <main className="page-wrap flex justify-center px-4 pb-10 pt-5 sm:pt-10">
       <div className="w-full max-w-md">
-        <p className="eyebrow">Ex Libris · step 1</p>
-        <h1 className="display mt-2 text-4xl font-black leading-tight text-[var(--text)]">
-          Your shelf, <span className="text-holo">as cards</span>
-        </h1>
-        <p className="mt-3 text-sm leading-relaxed text-[var(--text-dim)]">
-          Bring your reading history over from Hardcover. Every book
-          you&rsquo;ve read becomes your own numbered card; your Want to Read
-          list arrives as unread proofs.
-        </p>
+        <header className="text-center">
+          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--text-dim)]">
+            Ex Libris
+          </p>
+          <h1 className="display text-holo mt-1.5 text-[2rem] font-black leading-none sm:text-5xl">
+            Your shelf
+          </h1>
+          <p className="mx-auto mt-2 max-w-[22rem] text-[15px] leading-snug text-[var(--text)]">
+            Every book you&rsquo;ve read on Hardcover becomes your own numbered
+            card.
+          </p>
+        </header>
 
         {!s ? (
           <form onSubmit={run} className="panel mt-6 rounded-3xl p-5">
@@ -163,7 +166,7 @@ function WelcomePage() {
 
         <p className="mt-6 text-center text-xs text-[var(--text-dim)]">
           Not on Hardcover?{" "}
-          <Link to="/daily" className="text-[var(--text)]">
+          <Link to="/" className="text-[var(--text)]">
             Start with today&rsquo;s puzzle
           </Link>{" "}
           and your free daily pack instead.

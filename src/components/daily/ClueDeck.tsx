@@ -149,11 +149,6 @@ export function ClueDeck({
           <ChevronRight aria-hidden className="h-4 w-4" />
         </button>
       </div>
-      {!over && clues.length < total && (
-        <p className="mt-1 text-center font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--text-faint)]">
-          A wrong guess unlocks the next card
-        </p>
-      )}
     </section>
   );
 }

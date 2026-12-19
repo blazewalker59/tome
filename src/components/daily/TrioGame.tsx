@@ -8,7 +8,6 @@ import { CoverImage } from "@/components/CoverImage";
 import { DailyEnd } from "@/components/daily/DailyEnd";
 import { Masthead } from "@/components/daily/Masthead";
 import { useDailyGame } from "@/components/daily/useDailyGame";
-import { formatGenre } from "@/lib/cards/style";
 import { bandFor, formatCents, trioShareText } from "@/lib/puzzle/play";
 
 /**
@@ -22,15 +21,15 @@ export function instruction(
 ): string {
   switch (mode) {
     case "highest":
-      return "Find the three highest-rated books";
+      return "Find the three highest-rated books.";
     case "lowest":
-      return "Find the three lowest-rated books";
+      return "Find the three lowest-rated books.";
     case "middle":
-      return "Find the three books in the middle: ranked 7th, 8th and 9th of 15";
+      return "Find the three ranked 7th, 8th and 9th of 15.";
     case "closest":
-      return `Find the three books whose ratings are each closest to ★${formatCents(targetCents ?? 0)}`;
+      return `Find the three rated closest to ★${formatCents(targetCents ?? 0)}.`;
     case "exact":
-      return "Find the three books averaging";
+      return "Find the three books whose ratings average";
   }
 }
 
@@ -140,24 +139,25 @@ export function TrioGame({
     <div className="space-y-5 pb-44">
       <Masthead
         view={view}
-        heading={instruction(mode, board.targetCents)}
+        instruction={instruction(mode, board.targetCents)}
         bigTarget={mode === "exact" ? board.targetCents : null}
         pips={Array.from({ length: board.maxGuesses }, (_, i) =>
           results[i] ? pipTone(results[i]) : "bg-[var(--track-bg)]",
         )}
         status={
           game.status === "playing"
-            ? `${board.maxGuesses - results.length} of ${board.maxGuesses} guesses left · pick 3`
+            ? `${board.maxGuesses - results.length} of ${board.maxGuesses} guesses left`
             : game.status === "won"
               ? "Solved"
               : "Out of guesses"
         }
-      />
-
-      <HintToggle
-        hints={game.hints}
-        locked={results.length > 0}
-        onChange={(h) => game.setHints(h)}
+        accessory={
+          <HintChip
+            hints={game.hints}
+            locked={results.length > 0}
+            onChange={(h) => game.setHints(h)}
+          />
+        }
       />
 
       {results.length > 0 && (
@@ -325,7 +325,12 @@ function AnswerTrio({
   );
 }
 
-function HintToggle({
+/**
+ * Hints, as a small chip beside the status line. Optional and OFF by
+ * default; it locks once you've guessed, so a share string's "hints" flag
+ * means the whole game.
+ */
+function HintChip({
   hints,
   locked,
   onChange,
@@ -335,40 +340,22 @@ function HintToggle({
   onChange: (v: boolean) => void;
 }) {
   return (
-    <label
-      className={`panel flex items-center gap-3 rounded-2xl px-4 py-3 ${locked ? "opacity-70" : "cursor-pointer"}`}
+    <button
+      type="button"
+      role="switch"
+      aria-checked={hints}
+      aria-label={`Hints ${hints ? "on" : "off"}: mark which picks are in the answer`}
+      disabled={locked}
+      onClick={() => onChange(!hints)}
+      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] transition disabled:cursor-default ${
+        hints
+          ? "border-[var(--accent)] text-[var(--accent)]"
+          : "border-[var(--line-strong)] text-[var(--text-faint)]"
+      } ${locked ? "opacity-60" : ""}`}
     >
-      <Lightbulb
-        aria-hidden
-        className={`h-4 w-4 shrink-0 ${hints ? "text-[var(--accent)]" : "text-[var(--text-dim)]"}`}
-      />
-      <span className="min-w-0 flex-1 text-sm leading-snug text-[var(--text)]">
-        Hints
-        <span className="block text-xs text-[var(--text-dim)]">
-          {locked
-            ? hints
-              ? "On for this game: picks in the answer are marked"
-              : "Off for this game"
-            : "Also mark which of your picks are in the answer"}
-        </span>
-      </span>
-      <input
-        type="checkbox"
-        role="switch"
-        className="peer sr-only"
-        checked={hints}
-        disabled={locked}
-        onChange={(e) => onChange(e.target.checked)}
-      />
-      <span
-        aria-hidden
-        className={`relative h-6 w-11 shrink-0 rounded-full border border-[var(--line-strong)] transition peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--focus-ring)] ${hints ? "bg-[var(--accent)]" : "bg-[var(--track-bg)]"}`}
-      >
-        <span
-          className={`absolute top-0.5 h-[18px] w-[18px] rounded-full transition-all ${hints ? "left-[22px] bg-[var(--on-accent)]" : "left-0.5 bg-[var(--text-dim)]"}`}
-        />
-      </span>
-    </label>
+      <Lightbulb aria-hidden className="h-3 w-3" />
+      {hints ? "Hints on" : "Hints off"}
+    </button>
   );
 }
 
@@ -542,10 +529,6 @@ function Tile({
       </span>
       <span className="mt-0.5 block truncate text-[11px] text-[var(--text-dim)]">
         {book.authors[0]}
-      </span>
-      <span className="mt-0.5 block truncate font-mono text-[9px] uppercase tracking-[0.1em] text-[var(--text-faint)]">
-        {formatGenre(book.genre)}
-        {book.year ? ` · ${book.year}` : ""}
       </span>
     </button>
   );

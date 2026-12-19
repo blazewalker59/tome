@@ -3,7 +3,7 @@
 > A card game for readers. A daily book puzzle up front; underneath, Ex
 > Libris: every book you read becomes your own numbered card.
 
-- **Daily puzzle** (`/daily`, no account needed): seven game types rotate
+- **Daily puzzle** (`/`, the home page; no account needed): seven game types rotate
   through the week on the same 15-book board. Rating modes ask you to find a
   trio by Hardcover's community ratings; word modes have you name an author
   or title letter by letter. See [docs/daily-puzzle.md](./docs/daily-puzzle.md).
@@ -160,7 +160,7 @@ src/
 │   ├── packs/          # pack grants/opens (+ booster gradients)
 │   └── auth/           # Better Auth server/client/session helpers
 ├── server/             # server functions (thin) → server/impl/* (logic, server-only)
-├── routes/             # /, /daily, /packs, /binder, /card/$id, /welcome, /admin, /admin/demo, /sign-in
+├── routes/             # / (Play: the daily), /packs, /binder, /card/$id, /welcome, /admin, /admin/demo, /sign-in
 ├── components/         # Card, PackRip, Booster, daily/*, chrome
 └── __tests__/          # unit, integration, model tests
 fixtures/               # Hardcover-shaped catalog + library for local dev and tests

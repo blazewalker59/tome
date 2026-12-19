@@ -143,7 +143,7 @@ function DemoPage() {
           </label>
         </div>
         <Link
-          to="/daily"
+          to="/"
           search={{
             demo: 1,
             date,
