@@ -1,3 +1,4 @@
+import { ChevronLeft } from "lucide-react";
 import type { ReactNode } from "react";
 import type { DailyView } from "@/server/daily";
 import { formatCents } from "@/lib/puzzle/play";
@@ -23,6 +24,7 @@ export function Masthead({
   pips,
   status,
   accessory,
+  onBack,
 }: {
   view: DailyView;
   instruction: string;
@@ -30,9 +32,21 @@ export function Masthead({
   pips: Array<string>;
   status: string;
   accessory?: ReactNode;
+  /** While playing: back to today's intro card (progress is kept). */
+  onBack?: () => void;
 }) {
   return (
-    <header className="rise-in text-center">
+    <header className="rise-in relative text-center">
+      {onBack && (
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label="Back to today's intro"
+          className="absolute left-0 top-0 grid h-9 w-9 place-items-center rounded-full border border-[var(--line)] bg-[var(--panel)] text-[var(--text-dim)]"
+        >
+          <ChevronLeft aria-hidden className="h-4 w-4" />
+        </button>
+      )}
       {view.demo && (
         <p className="mx-auto mb-2 inline-flex rounded-full border border-[var(--pink)] bg-[rgba(255,138,216,0.12)] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--pink)]">
           Demo · not your real daily

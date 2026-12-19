@@ -2,10 +2,12 @@ import { useLayoutEffect, useRef } from "react";
 import { Link } from "@tanstack/react-router";
 import { LayoutGrid, Puzzle, Sparkles } from "lucide-react";
 import { usePackCount } from "@/lib/packs/pack-count";
+import { useIsImmersive } from "@/lib/ui/immersive";
 
 /**
  * Mobile-only bottom tab bar: a floating pill with five 52px targets
- * (Play · Packs · Binder), Packs raised in volt at the centre.
+ * (Play · Packs · Binder). One active treatment for whichever tab is current;
+ * Packs carries the unopened count as a badge. Steps aside during a game.
  * Hidden on `sm` and up, where the header carries the pill nav. Sits above
  * the iOS home indicator via env(safe-area-inset-bottom).
  *
@@ -33,6 +35,7 @@ import { usePackCount } from "@/lib/packs/pack-count";
  */
 export default function BottomTabs() {
   const packs = usePackCount();
+  const hidden = useIsImmersive();
   const navRef = useRef<HTMLElement>(null);
 
   useLayoutEffect(() => {
@@ -44,6 +47,11 @@ export default function BottomTabs() {
     const root = document.documentElement;
 
     const publish = () => {
+      // Stepped aside for a game: the game's dock owns the bottom edge.
+      if (hidden) {
+        root.style.setProperty("--chrome-bottom", "0px");
+        return;
+      }
       const h = el.getBoundingClientRect().height;
       if (h <= 0) {
         // Hidden (desktop) — clear so the CSS @media default wins.
@@ -70,7 +78,7 @@ export default function BottomTabs() {
       window.removeEventListener("orientationchange", publish);
       root.style.removeProperty("--chrome-bottom");
     };
-  }, []);
+  }, [hidden]);
 
   return (
     // The <nav> is a transparent full-width strip; the visible bar is the
@@ -79,7 +87,11 @@ export default function BottomTabs() {
     <nav
       ref={navRef}
       aria-label="Primary"
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-50 px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-2 sm:hidden"
+      aria-hidden={hidden || undefined}
+      inert={hidden || undefined}
+      className={`pointer-events-none fixed inset-x-0 bottom-0 z-50 px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-2 transition-transform duration-300 ease-out motion-reduce:transition-none sm:hidden ${
+        hidden ? "translate-y-[140%]" : "translate-y-0"
+      }`}
     >
       <ul className="pointer-events-auto mx-auto grid max-w-[340px] grid-cols-3 items-center gap-1.5 rounded-[24px] border border-[var(--line-strong)] bg-[rgba(20,20,31,0.94)] p-1.5 shadow-[0_18px_40px_-12px_rgba(0,0,0,0.9)] backdrop-blur-xl">
         <Tab
@@ -88,11 +100,11 @@ export default function BottomTabs() {
           exact
           icon={<Puzzle aria-hidden className="h-5 w-5" />}
         />
-        {/* Packs is the raised volt centre: the daily payoff. */}
+        {/* Packs sits in the centre with its count badge; like every tab it
+            only lights up when it's the screen you're on. */}
         <Tab
           to="/packs"
           label="Packs"
-          rip
           badge={packs}
           icon={<Sparkles aria-hidden className="h-5 w-5" />}
         />
@@ -111,23 +123,21 @@ function Tab({
   label,
   icon,
   badge = null,
-  rip = false,
   exact = false,
 }: {
   to: string;
   label: string;
   icon: React.ReactNode;
   badge?: number | null;
-  rip?: boolean;
   exact?: boolean;
 }) {
-  const base = rip ? "bottom-tab is-rip" : "bottom-tab";
+  const base = "bottom-tab";
   return (
     <li>
       <Link
         to={to as never}
         className={base}
-        activeOptions={{ exact }}
+        activeOptions={{ exact, includeSearch: false }}
         activeProps={{ className: `${base} is-active` }}
       >
         <span className="relative">

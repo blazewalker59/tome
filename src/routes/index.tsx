@@ -1,9 +1,15 @@
+import { useEffect, useState } from "react";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import type { DemoParams } from "@/server/daily";
+import { motion, useReducedMotion } from "motion/react";
+import type { DailyView, DemoParams } from "@/server/daily";
+import type { Entry } from "@/lib/puzzle/intro";
 import type { PuzzleMode } from "@/lib/puzzle/types";
+import { DailyIntro } from "@/components/daily/DailyIntro";
 import { TrioGame } from "@/components/daily/TrioGame";
+import { peekProgress } from "@/components/daily/useDailyGame";
 import { WordGame } from "@/components/daily/WordGame";
 import { PUZZLE_MODES } from "@/db/schema";
+import { entryStage } from "@/lib/puzzle/intro";
 import { isValidDate } from "@/lib/puzzle/schedule";
 import { getDailyFn } from "@/server/daily";
 
@@ -86,27 +92,59 @@ function DailyPage() {
   const key = `${view.date}|${view.mode}|${demo?.salt ?? "live"}`;
   return (
     <main className="mx-auto w-full max-w-3xl px-4 pt-4 sm:pt-10">
-      {!view.signedIn && !view.demo && <Intro />}
-      {view.trio ? (
-        <TrioGame key={key} view={view} demo={demo} />
-      ) : (
-        <WordGame key={key} view={view} demo={demo} />
-      )}
+      <Today key={key} view={view} demo={demo} />
     </main>
   );
 }
 
-/** One slim line for newcomers: what this is, and why sign in. */
-function Intro() {
+/**
+ * Today's flow: the intro card first, then the board. A game in progress
+ * resumes straight into the board; a finished one opens on the result.
+ */
+function Today({ view, demo }: { view: DailyView; demo?: DemoParams }) {
+  const reduceMotion = useReducedMotion();
+  const [entry, setEntry] = useState<Entry>("intro");
+  const [stage, setStage] = useState<"intro" | "play">("intro");
+
+  useEffect(() => {
+    const e = entryStage(peekProgress(view, demo), Boolean(view.recorded));
+    setEntry(e);
+    setStage(e === "intro" ? "intro" : "play");
+    // Once per board (the parent keys this component by day/mode/salt).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function backToIntro() {
+    setEntry(entryStage(peekProgress(view, demo), Boolean(view.recorded)));
+    setStage("intro");
+    window.scrollTo({ top: 0 });
+  }
+
+  if (stage === "intro") {
+    return (
+      <DailyIntro
+        view={view}
+        continuing={entry === "resume"}
+        onPlay={() => {
+          setStage("play");
+          window.scrollTo({ top: 0 });
+        }}
+      />
+    );
+  }
+  const Game = view.trio ? TrioGame : WordGame;
   return (
-    <Link
-      to="/sign-in"
-      className="mx-auto mb-3 flex w-fit items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--surface-muted)] py-1 pl-3.5 pr-1 text-[12px] text-[var(--text-dim)] no-underline"
+    <motion.div
+      initial={reduceMotion ? false : { opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.28, ease: "easeOut" }}
     >
-      Keep today&rsquo;s books as cards
-      <span className="rounded-full bg-[var(--text)] px-2.5 py-1 text-[11px] font-bold text-[var(--bg)]">
-        Sign in
-      </span>
-    </Link>
+      <Game
+        view={view}
+        demo={demo}
+        onBack={backToIntro}
+        startAtEnd={entry === "done"}
+      />
+    </motion.div>
   );
 }

@@ -5,6 +5,7 @@ import type {
   PlayView,
   RevealView,
 } from "@/server/daily";
+import type { SavedProgress } from "@/lib/puzzle/intro";
 import type { Move } from "@/lib/puzzle/types";
 import { trioStatus } from "@/lib/puzzle/play";
 import { finishDailyFn, playDailyFn } from "@/server/daily";
@@ -37,8 +38,30 @@ export function statusOf(play: PlayView | null): Status {
   return play.word?.state.status ?? "playing";
 }
 
+export function savedKey(view: DailyView, demo?: DemoParams): string {
+  return `tome-daily:v3:${view.date}:${view.mode}:${demo?.salt ?? "live"}`;
+}
+
+/** Read today's local progress without mounting the game (for the intro). */
+export function peekProgress(
+  view: DailyView,
+  demo?: DemoParams,
+): SavedProgress | null {
+  try {
+    const raw = window.localStorage.getItem(savedKey(view, demo));
+    if (!raw) return null;
+    const saved = JSON.parse(raw) as Saved;
+    return {
+      moves: saved.moves?.length ?? 0,
+      status: statusOf(saved.play ?? null),
+    };
+  } catch {
+    return null;
+  }
+}
+
 export function useDailyGame(view: DailyView, demo?: DemoParams) {
-  const key = `tome-daily:v3:${view.date}:${view.mode}:${demo?.salt ?? "live"}`;
+  const key = savedKey(view, demo);
   const [saved, setSaved] = useState<Saved>(EMPTY);
   const [hydrated, setHydrated] = useState(false);
   const [pending, setPending] = useState(false);

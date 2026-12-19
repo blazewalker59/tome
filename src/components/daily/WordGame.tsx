@@ -9,6 +9,7 @@ import { DailyEnd } from "@/components/daily/DailyEnd";
 import { LetterKeyboard } from "@/components/daily/LetterKeyboard";
 import { Masthead } from "@/components/daily/Masthead";
 import { useDailyGame } from "@/components/daily/useDailyGame";
+import { useImmersive } from "@/lib/ui/immersive";
 import { wordShareText } from "@/lib/puzzle/play";
 
 /**
@@ -41,13 +42,20 @@ function columns(n: number): number {
 export function WordGame({
   view,
   demo,
+  onBack,
+  startAtEnd = false,
 }: {
   view: DailyView;
   demo?: DemoParams;
+  /** Shown while playing: back to the intro card. */
+  onBack?: () => void;
+  /** Opened on an already-finished game: scroll to the result. */
+  startAtEnd?: boolean;
 }) {
   const word = view.word!;
   const mode = view.mode as WordMode;
   const game = useDailyGame(view, demo);
+  useImmersive(game.hydrated && game.status === "playing");
   const reduceMotion = useReducedMotion();
   /** Letters typed so far for the next guess (on-screen or physical keys). */
   const [typed, setTyped] = useState("");
@@ -63,7 +71,7 @@ export function WordGame({
 
   useEffect(() => {
     if (!game.hydrated) return;
-    if (wasPlaying.current === null) wasPlaying.current = !over;
+    if (wasPlaying.current === null) wasPlaying.current = !over || startAtEnd;
     if (over && wasPlaying.current) {
       endRef.current?.scrollIntoView({
         behavior: reduceMotion ? "auto" : "smooth",
@@ -71,7 +79,7 @@ export function WordGame({
       });
     }
     wasPlaying.current = !over;
-  }, [over, game.hydrated, reduceMotion]);
+  }, [over, game.hydrated, reduceMotion, startAtEnd]);
 
   const alreadyTried = results.some((r) => r.letters === typed);
   const ready = typed.length === word.length && !alreadyTried && !game.pending;
@@ -97,10 +105,11 @@ export function WordGame({
 
   return (
     <div
-      className={`space-y-4 ${over ? "pb-[calc(var(--chrome-bottom)+1.5rem)]" : "pb-[calc(var(--chrome-bottom)+13rem)]"}`}
+      className={`space-y-4 ${over ? "pb-[calc(var(--chrome-bottom)+1.5rem)]" : "pb-[calc(13.5rem+env(safe-area-inset-bottom))]"}`}
     >
       <Masthead
         view={view}
+        onBack={game.status === "playing" ? onBack : undefined}
         instruction={INSTRUCTION[mode]}
         bigTarget={null}
         pips={Array.from({ length: word.maxMisses }, (_, i) =>

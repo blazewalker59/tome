@@ -137,7 +137,7 @@ function DesktopNav() {
           key={item.to}
           to={item.to as never}
           className="nav-link"
-          activeOptions={{ exact: item.to === "/" }}
+          activeOptions={{ exact: item.to === "/", includeSearch: false }}
           activeProps={{ className: "nav-link is-active" }}
         >
           {item.label}
