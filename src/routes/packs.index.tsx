@@ -3,6 +3,8 @@ import { Link, createFileRoute, redirect } from "@tanstack/react-router";
 import type { PackKind } from "@/db/schema";
 import { Booster } from "@/components/Booster";
 import { secondsUntilNextDay } from "@/lib/puzzle/schedule";
+import { preloadPack3D } from "@/components/packs/Pack3D";
+import { prefersReducedMotion } from "@/lib/ui/holo-tilt";
 import { listPacksFn } from "@/server/packs";
 
 /**
@@ -47,6 +49,14 @@ function useCountdown(): string {
 }
 
 function PacksPage() {
+  // Warm the 3D pack chunk while you choose (never on reduced motion).
+  useEffect(() => {
+    if (prefersReducedMotion()) return;
+    const ric =
+      window.requestIdleCallback ??
+      ((f: () => void) => window.setTimeout(f, 800));
+    ric(() => preloadPack3D());
+  }, []);
   const { packs } = Route.useLoaderData();
   const next = useCountdown();
   return (
