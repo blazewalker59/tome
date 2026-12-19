@@ -5,21 +5,20 @@ import {
   FlaskConical,
   LogIn,
   LogOut,
-  Package,
   ShieldCheck,
   User,
 } from "lucide-react";
 import { signOut, useAuth, useIsAdmin } from "@/lib/auth/hooks";
-import { claimDailyPackFn } from "@/server/packs";
+import { clearPacks, refreshPacks, usePackCount } from "@/lib/packs/pack-count";
 
 /**
  * Top app bar.
  *
- * Mobile (< sm): the Tome mark on the left, packs chip + account button
+ * Mobile (< sm): the Tome mark on the left, the account button
  * on the right. Primary navigation lives in the floating bottom tab bar
  * (see `BottomTabs`) so the top bar stays spare.
  *
- * Desktop (≥ sm): adds the pill nav (Home · Daily · Packs · Binder).
+ * Desktop (≥ sm): adds the centred pill nav (Play · Packs · Binder).
  *
  * Auth: while the session is loading we reserve the account button's
  * footprint so a signed-in user never sees a "Sign in" flash.
@@ -56,7 +55,7 @@ export default function Header() {
     >
       <nav
         aria-label="Main"
-        className="page-wrap flex items-center gap-3 py-2.5 sm:gap-6 sm:py-3.5"
+        className="page-wrap relative flex items-center gap-3 py-2.5 sm:py-3.5"
       >
         <Link
           to="/"
@@ -66,28 +65,12 @@ export default function Header() {
           <Logo />
         </Link>
 
-        {/* Desktop-only pill nav; phones use the bottom tab bar. */}
-        <div className="hidden items-center gap-1 rounded-full border border-[var(--line)] bg-[var(--panel)] p-1 text-sm sm:flex">
-          {[
-            { to: "/", label: "Home" },
-            { to: "/daily", label: "Daily" },
-            { to: "/packs", label: "Packs" },
-            { to: "/binder", label: "Binder" },
-          ].map((item) => (
-            <Link
-              key={item.to}
-              to={item.to as never}
-              className="nav-link"
-              activeOptions={{ exact: item.to === "/" }}
-              activeProps={{ className: "nav-link is-active" }}
-            >
-              {item.label}
-            </Link>
-          ))}
-        </div>
+        {/* Desktop-only pill nav (centred); phones use the bottom tab bar.
+            Same three places, same order: Play · Packs · Binder. */}
+        <DesktopNav />
 
         <div className="ml-auto flex items-center gap-2">
-          <PacksPill />
+          <PackRefresher />
           <AccountSlot />
         </div>
       </nav>
@@ -126,48 +109,46 @@ export function Logo() {
 }
 
 /**
- * Packs chip for signed-in users. Each time the route changes it claims
- * today's free pack (a no-op once granted: the server keys the grant by
- * Tome day) and shows how many packs are waiting. This is the "one free
- * pack per day on login".
+ * Claims today's free pack and refreshes the shared pack count on every
+ * navigation (the server grant is idempotent). Renders nothing: the count
+ * shows as a badge on the Packs tab, not as another header chip.
  */
-function PacksPill() {
+function PackRefresher() {
   const { status } = useAuth();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const [unopened, setUnopened] = useState<number | null>(null);
-
   useEffect(() => {
-    if (status !== "authenticated") return;
-    let cancelled = false;
-    void claimDailyPackFn()
-      .then((res) => {
-        if (!cancelled) setUnopened(res.unopened);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
+    if (status === "authenticated") void refreshPacks();
+    else if (status === "anonymous") clearPacks();
   }, [status, pathname]);
+  return null;
+}
 
-  if (status !== "authenticated" || unopened === null) return null;
+function DesktopNav() {
+  const packs = usePackCount();
+  const items = [
+    { to: "/", label: "Play" },
+    { to: "/packs", label: "Packs", badge: packs },
+    { to: "/binder", label: "Binder" },
+  ];
   return (
-    <Link
-      to="/packs"
-      title={
-        unopened > 0
-          ? `${unopened} pack${unopened === 1 ? "" : "s"} to open`
-          : "No packs waiting"
-      }
-      className={`inline-flex min-h-9 items-center gap-2 rounded-full border px-3 font-mono text-sm tabular-nums no-underline ${
-        unopened > 0
-          ? "border-[var(--accent)] bg-[var(--panel)] text-[var(--accent)]"
-          : "border-[var(--line)] bg-[var(--panel)] text-[var(--text-dim)]"
-      }`}
-    >
-      <Package aria-hidden className="h-4 w-4" />
-      {unopened}
-      <span className="sr-only">packs to open</span>
-    </Link>
+    <div className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-1 rounded-full border border-[var(--line)] bg-[var(--panel)] p-1 text-sm sm:flex">
+      {items.map((item) => (
+        <Link
+          key={item.to}
+          to={item.to as never}
+          className="nav-link"
+          activeOptions={{ exact: item.to === "/" }}
+          activeProps={{ className: "nav-link is-active" }}
+        >
+          {item.label}
+          {item.badge ? (
+            <span className="ml-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-[var(--accent)] px-1 font-mono text-[11px] text-[var(--on-accent)]">
+              {item.badge}
+            </span>
+          ) : null}
+        </Link>
+      ))}
+    </div>
   );
 }
 

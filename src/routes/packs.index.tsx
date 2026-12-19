@@ -1,12 +1,14 @@
+import { useEffect, useState } from "react";
 import { Link, createFileRoute, redirect } from "@tanstack/react-router";
 import type { PackKind } from "@/db/schema";
 import { Booster } from "@/components/Booster";
+import { secondsUntilNextDay } from "@/lib/puzzle/schedule";
 import { listPacksFn } from "@/server/packs";
 
 /**
- * /packs — packs waiting to be opened. Packs are earned only: one free pack
- * per Tome day, one for finishing the daily puzzle, and a First Edition
- * after a Hardcover import.
+ * /packs — what's waiting to be opened. Earned only: a free pack every Tome
+ * day, one more for finishing the daily, and a First Edition after a
+ * Hardcover import.
  */
 
 export const PACK_LOOK: Record<
@@ -33,43 +35,57 @@ export const Route = createFileRoute("/packs/")({
   component: PacksPage,
 });
 
+function useCountdown(): string {
+  const [s, setS] = useState(() => secondsUntilNextDay());
+  useEffect(() => {
+    const t = setInterval(() => setS(secondsUntilNextDay()), 30_000);
+    return () => clearInterval(t);
+  }, []);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  return h > 0 ? `${h}h ${m}m` : `${m}m`;
+}
+
 function PacksPage() {
   const { packs } = Route.useLoaderData();
+  const next = useCountdown();
   return (
-    <main className="page-wrap px-4 pb-16 pt-6 sm:pt-10">
-      <p className="eyebrow">Packs</p>
-      <h1 className="display mt-2 text-4xl font-black text-[var(--text)]">
-        {packs.length > 0 ? `${packs.length} to open` : "All opened"}
-      </h1>
-      <p className="mt-2 max-w-xl text-sm text-[var(--text-dim)]">
-        A free pack every day, one more for finishing the daily puzzle. Packs
-        bring unread books to discover; reading them turns them into full cards.
-      </p>
+    <main className="page-wrap px-4 pb-10 pt-5 sm:pt-10">
+      <header className="text-center">
+        <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--text-dim)]">
+          Packs
+        </p>
+        <h1 className="display text-holo mt-1.5 text-[2rem] font-black leading-none sm:text-5xl">
+          {packs.length > 0 ? `${packs.length} to open` : "All opened"}
+        </h1>
+        <p className="mx-auto mt-2 max-w-[22rem] text-[15px] leading-snug text-[var(--text)]">
+          Five books you don&rsquo;t own yet, in every pack.
+        </p>
+      </header>
 
       {packs.length === 0 ? (
-        <div className="panel mt-8 rounded-3xl p-6 text-center">
-          <p className="text-sm text-[var(--text)]">No packs waiting.</p>
-          <p className="mt-1 text-xs text-[var(--text-dim)]">
-            Tomorrow&rsquo;s free pack arrives at midnight ET.
-          </p>
-          <Link
-            to="/daily"
-            className="btn-primary mt-5 inline-flex rounded-2xl px-6 text-sm no-underline"
-          >
-            Play today&rsquo;s puzzle
-          </Link>
+        <div className="mx-auto mt-6 max-w-[220px] text-center">
+          <div className="opacity-30 grayscale" aria-hidden>
+            <Booster
+              name="Tomorrow"
+              slug="daily"
+              genreTags={["sci-fi"]}
+              series="Tome · Daily"
+              meta="5 cards"
+            />
+          </div>
         </div>
       ) : (
-        <ul className="mt-8 grid grid-cols-2 gap-5 sm:grid-cols-4">
+        <ul className="mx-auto mt-6 flex max-w-3xl flex-wrap justify-center gap-x-4 gap-y-6">
           {packs.map((p, i) => {
             const look = PACK_LOOK[p.kind];
             return (
-              <li key={p.id}>
+              <li key={p.id} className="w-[calc(50%-0.5rem)] max-w-[180px]">
                 <Link
                   to="/packs/$id"
                   params={{ id: p.id }}
                   aria-label={`Open ${p.label}`}
-                  className="block no-underline transition hover:-translate-y-1"
+                  className="block no-underline transition active:scale-[0.98]"
                 >
                   <Booster
                     name={look.name}
@@ -79,19 +95,24 @@ function PacksPage() {
                     meta={p.kind === "first_edition" ? "Your 5" : "5 cards"}
                     live={i === 0}
                   />
-                  <p className="mt-2 text-center font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--text-dim)]">
-                    {p.ref.startsWith("demo:")
-                      ? "Demo grant"
-                      : p.kind === "first_edition"
-                        ? "From Hardcover"
-                        : p.ref}
-                  </p>
                 </Link>
               </li>
             );
           })}
         </ul>
       )}
+
+      <p className="mt-6 text-center font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--text-dim)]">
+        Next free pack in {next}
+      </p>
+      <div className="mt-3 text-center">
+        <Link
+          to="/"
+          className="btn-secondary inline-flex rounded-2xl px-6 text-sm no-underline"
+        >
+          Play today&rsquo;s puzzle
+        </Link>
+      </div>
     </main>
   );
 }

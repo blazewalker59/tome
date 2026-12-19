@@ -48,11 +48,11 @@ function CardPage() {
       <div className="mx-auto w-full max-w-[300px]">
         <Card card={view.card} live className="w-full" />
         <p className="mt-2 text-center font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--text-faint)]">
-          Tap the card to flip it
+          Tap to flip
         </p>
       </div>
 
-      <section>
+      <section className="text-center sm:text-left">
         <p className="eyebrow">
           {RARITY_STYLES[view.card.rarity].label}
           {plate
@@ -84,7 +84,7 @@ function CardPage() {
             your Hardcover import.
           </p>
         ) : (
-          <div className="panel mt-6 space-y-4 rounded-3xl p-5">
+          <div className="panel mt-6 space-y-4 rounded-3xl p-5 text-center">
             {plate.state !== "bound" && (
               <div className="flex flex-col gap-2 sm:flex-row">
                 {plate.state === "proof" ? (
@@ -162,7 +162,7 @@ function CardPage() {
         )}
 
         {view.card.description && (
-          <p className="mt-6 text-sm leading-relaxed text-[var(--text-dim)]">
+          <p className="mt-6 text-left text-sm leading-relaxed text-[var(--text-dim)]">
             {view.card.description}
           </p>
         )}
@@ -185,7 +185,11 @@ function Stars({
   onChange: (v: number | null) => void;
 }) {
   return (
-    <div className="mt-2 flex gap-1" role="radiogroup" aria-label="Rating">
+    <div
+      className="mt-2 flex justify-center gap-1.5"
+      role="radiogroup"
+      aria-label="Rating"
+    >
       {[1, 2, 3, 4, 5].map((n) => {
         const on = (value ?? 0) >= n;
         return (

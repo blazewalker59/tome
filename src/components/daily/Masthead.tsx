@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { DailyView } from "@/server/daily";
 import { formatCents } from "@/lib/puzzle/play";
 
@@ -10,51 +11,64 @@ export function prettyDate(date: string): string {
   });
 }
 
+/**
+ * The top of every daily board, identical in shape across all seven modes:
+ * number + date, the mode's name, one line of instruction, the guess pips,
+ * and a status line (with an optional accessory such as the hints chip).
+ */
 export function Masthead({
   view,
-  heading,
+  instruction,
   bigTarget,
   pips,
   status,
+  accessory,
 }: {
   view: DailyView;
-  heading: string;
+  instruction: string;
   bigTarget: number | null;
   pips: Array<string>;
   status: string;
+  accessory?: ReactNode;
 }) {
   return (
     <header className="rise-in text-center">
       {view.demo && (
-        <p className="mx-auto mb-3 inline-flex rounded-full border border-[var(--pink)] bg-[rgba(255,138,216,0.12)] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--pink)]">
-          Demo mode · not your real daily
+        <p className="mx-auto mb-2 inline-flex rounded-full border border-[var(--pink)] bg-[rgba(255,138,216,0.12)] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--pink)]">
+          Demo · not your real daily
         </p>
       )}
-      <p className="eyebrow">
-        Tome Daily · #{view.number} · {prettyDate(view.date)} · {view.label}
+      <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--text-dim)]">
+        No. {view.number} · {prettyDate(view.date)}
       </p>
-      <h1 className="display mt-3 text-[1.35rem] font-bold leading-tight text-[var(--text)] sm:text-3xl">
-        {heading}
+      <h1 className="display text-holo mt-1.5 text-[2rem] font-black leading-none sm:text-5xl">
+        {view.label}
       </h1>
+      <p className="mx-auto mt-2 max-w-[22rem] text-[15px] leading-snug text-[var(--text)]">
+        {instruction}
+      </p>
       {bigTarget !== null && (
         <p
-          className="display text-holo mt-1 text-[4.25rem] font-black leading-none sm:text-8xl"
-          aria-label={`target average ${formatCents(bigTarget)} stars`}
+          className="display mt-1 text-[3.25rem] font-black leading-none text-[var(--text)] sm:text-7xl"
+          aria-label={`target ${formatCents(bigTarget)} stars`}
         >
           ★{formatCents(bigTarget)}
         </p>
       )}
       <div
-        className="mt-4 flex items-center justify-center gap-1.5"
+        className="mt-3 flex items-center justify-center gap-1.5"
         aria-hidden
       >
         {pips.map((tone, i) => (
-          <span key={i} className={`h-2 w-8 rounded-full ${tone}`} />
+          <span key={i} className={`h-1.5 w-7 rounded-full ${tone}`} />
         ))}
       </div>
-      <p className="mt-2 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--text-dim)]">
-        {status}
-      </p>
+      <div className="mt-2 flex items-center justify-center gap-2">
+        <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--text-dim)]">
+          {status}
+        </p>
+        {accessory}
+      </div>
     </header>
   );
 }

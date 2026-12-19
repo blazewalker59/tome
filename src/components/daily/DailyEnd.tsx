@@ -182,7 +182,7 @@ function KeepBooksBox({
 
   if (!signedIn) {
     return (
-      <div className="mt-4 rounded-2xl border border-[var(--line)] p-4 text-left">
+      <div className="mt-4 rounded-2xl border border-[var(--line)] p-4 text-center">
         <p className="text-sm text-[var(--text)]">
           Keep{" "}
           {books.length === 1 ? "this book" : `these ${books.length} books`} as
@@ -190,7 +190,7 @@ function KeepBooksBox({
         </p>
         <Link
           to="/sign-in"
-          search={{ redirect: "/daily" }}
+          search={{ redirect: "/" }}
           className="btn-secondary mt-3 w-full rounded-2xl text-sm no-underline"
         >
           Sign in to keep them
@@ -230,17 +230,17 @@ function KeepBooksBox({
     }
   }
   return (
-    <div className="mt-4 rounded-2xl border border-[var(--line)] p-4 text-left">
+    <div className="mt-4 rounded-2xl border border-[var(--line)] p-4 text-center">
       <p className="text-sm text-[var(--text)]">Keep today&rsquo;s books</p>
       <p className="mt-0.5 text-xs text-[var(--text-dim)]">
         Tap any you&rsquo;ve already read. The rest join your binder as unread
         proofs.
       </p>
-      <ul className="mt-3 grid grid-cols-5 gap-2">
+      <ul className="mt-3 flex flex-wrap justify-center gap-2">
         {books.map((b) => {
           const on = read.includes(b.id);
           return (
-            <li key={b.id}>
+            <li key={b.id} className="w-[calc(20%-0.4rem)]">
               <button
                 type="button"
                 aria-pressed={on}

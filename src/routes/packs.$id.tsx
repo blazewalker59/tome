@@ -27,14 +27,11 @@ function OpenPackPage() {
   const look = PACK_LOOK[pack.kind];
   return (
     <main className="viewport-stage">
-      <header className="px-4 pb-2 pt-3 text-center sm:pt-5">
-        <p className="eyebrow">{pack.label}</p>
-        {pack.kind === "first_edition" && (
-          <p className="mt-1 text-xs text-[var(--text-dim)]">
-            Five books from your Hardcover shelf, rarest first.
-          </p>
-        )}
-      </header>
+      {pack.kind === "first_edition" && (
+        <p className="px-4 pt-3 text-center text-xs text-[var(--text-dim)]">
+          Five books from your Hardcover shelf, rarest first.
+        </p>
+      )}
       <PackRip
         key={pack.id}
         cards={pack.cards}

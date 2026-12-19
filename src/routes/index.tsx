@@ -1,322 +1,112 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { BookOpen, Download, LayoutGrid, Package, Puzzle } from "lucide-react";
-import type { HomeView } from "@/server/home";
-import type { CardData } from "@/lib/cards/types";
-import { Card } from "@/components/cards/Card";
-import { getHomeFn } from "@/server/home";
+import type { DemoParams } from "@/server/daily";
+import type { PuzzleMode } from "@/lib/puzzle/types";
+import { TrioGame } from "@/components/daily/TrioGame";
+import { WordGame } from "@/components/daily/WordGame";
+import { PUZZLE_MODES } from "@/db/schema";
+import { isValidDate } from "@/lib/puzzle/schedule";
+import { getDailyFn } from "@/server/daily";
 
 /**
- * Home. Signed out: the pitch, with today's puzzle as the front door.
- * Signed in: today (puzzle + packs), onboarding if there's no import yet,
- * what you're reading, and what you've read lately.
+ * / — Play: today's puzzle IS the home page. Public; no account needed.
+ *
+ * There is no date in the URL for players: the server decides which Tome day
+ * it is (midnight America/New_York) and future days are unreachable. The
+ * only parameters are the admin demo's (`?demo=1&date=&mode=&salt=`), and
+ * the server rejects those with 401/403 unless the caller is an admin.
  */
+
+interface DailySearch {
+  demo?: 1;
+  date?: string;
+  mode?: PuzzleMode;
+  salt?: string;
+}
+
+function parseSearch(s: Record<string, unknown>): DailySearch {
+  if (String(s.demo) !== "1") return {};
+  const out: DailySearch = { demo: 1 };
+  if (typeof s.date === "string" && isValidDate(s.date)) out.date = s.date;
+  if (PUZZLE_MODES.includes(s.mode as PuzzleMode))
+    out.mode = s.mode as PuzzleMode;
+  if (typeof s.salt === "string" && s.salt.length <= 40) out.salt = s.salt;
+  return out;
+}
+
+function demoParams(s: DailySearch): DemoParams | undefined {
+  if (!s.demo || !s.date || !s.mode) return undefined;
+  return { date: s.date, mode: s.mode, salt: s.salt ?? "" };
+}
+
 export const Route = createFileRoute("/")({
-  loader: async () => ({ home: await getHomeFn() }),
-  component: Home,
+  validateSearch: parseSearch,
+  loaderDeps: ({ search }) => ({ demo: demoParams(search) }),
+  loader: async ({ deps }) => {
+    try {
+      return {
+        view: await getDailyFn({ data: { demo: deps.demo } }),
+        error: null,
+      };
+    } catch (err) {
+      return {
+        view: null,
+        error: err instanceof Error ? err.message : "Puzzle unavailable",
+      };
+    }
+  },
+  head: () => ({ meta: [{ title: "Tome Daily" }] }),
+  component: DailyPage,
 });
 
-function Home() {
-  const { home } = Route.useLoaderData();
+function DailyPage() {
+  const { view, error } = Route.useLoaderData();
+  const search = Route.useSearch();
+  const demo = demoParams(search);
+
+  if (!view) {
+    return (
+      <main className="page-wrap px-4 py-16 text-center">
+        <p className="eyebrow">Tome Daily</p>
+        <h1 className="display mt-3 text-2xl font-bold text-[var(--text)]">
+          {/authori[sz]ed|authenticated/i.test(error ?? "")
+            ? "Demo mode is admin-only"
+            : "Today's shelf isn't stocked yet"}
+        </h1>
+        <p className="mt-3 text-sm text-[var(--text-dim)]">{error}</p>
+        <Link
+          to="/"
+          className="btn-secondary mt-6 inline-flex rounded-2xl px-6 text-sm no-underline"
+        >
+          Home
+        </Link>
+      </main>
+    );
+  }
+
+  const key = `${view.date}|${view.mode}|${demo?.salt ?? "live"}`;
   return (
-    <main className="page-wrap space-y-10 px-4 pb-12 pt-6 sm:space-y-14 sm:pt-12">
-      {home.me ? <Today home={home} me={home.me} /> : <Landing home={home} />}
+    <main className="mx-auto w-full max-w-3xl px-4 pt-4 sm:pt-10">
+      {!view.signedIn && !view.demo && <Intro />}
+      {view.trio ? (
+        <TrioGame key={key} view={view} demo={demo} />
+      ) : (
+        <WordGame key={key} view={view} demo={demo} />
+      )}
     </main>
   );
 }
 
-function DailyCard({
-  home,
-  played,
-}: {
-  home: HomeView;
-  played?: { won: boolean } | null;
-}) {
+/** One slim line for newcomers: what this is, and why sign in. */
+function Intro() {
   return (
     <Link
-      to="/daily"
-      className="panel rise-in flex items-center gap-4 rounded-3xl p-4 no-underline hover:-translate-y-0.5 sm:p-5"
+      to="/sign-in"
+      className="mx-auto mb-3 flex w-fit items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--surface-muted)] py-1 pl-3.5 pr-1 text-[12px] text-[var(--text-dim)] no-underline"
     >
-      <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-[image:var(--holo)] text-[var(--bg)]">
-        <Puzzle aria-hidden className="h-7 w-7" />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="eyebrow block">
-          Tome Daily #{home.today.number} · {home.today.label}
-        </span>
-        <span className="mt-1 block text-sm text-[var(--text)] sm:text-base">
-          {played
-            ? played.won
-              ? "Solved today. Come back at midnight ET for the next one."
-              : "Played today. The shelf won this one."
-            : "Fifteen books, one hidden answer. A new puzzle every day."}
-        </span>
-      </span>
-      <span
-        className={`${played ? "btn-secondary" : "btn-primary"} shrink-0 rounded-2xl px-4 text-sm`}
-      >
-        {played ? "Review" : "Play"}
+      Keep today&rsquo;s books as cards
+      <span className="rounded-full bg-[var(--text)] px-2.5 py-1 text-[11px] font-bold text-[var(--bg)]">
+        Sign in
       </span>
     </Link>
-  );
-}
-
-function Landing({ home }: { home: HomeView }) {
-  const [a, b, c] = home.showcase;
-  return (
-    <>
-      <section className="rise-in grid items-center gap-8 lg:grid-cols-[1fr_1fr]">
-        <div>
-          <p className="eyebrow">◆ A card game for readers</p>
-          <h1 className="display mt-4 text-5xl font-black text-[var(--text)] sm:text-7xl">
-            Your reading, <span className="text-holo">as cards</span>.
-          </h1>
-          <p className="mt-5 max-w-xl text-lg leading-relaxed text-[var(--text-dim)]">
-            Play a new book puzzle every day. Earn packs of books to discover.
-            Every book you finish becomes your own numbered card.
-          </p>
-          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-            <Link
-              to="/daily"
-              className="btn-primary rounded-2xl px-7 text-base no-underline"
-            >
-              Play today&rsquo;s puzzle
-            </Link>
-            <Link
-              to="/sign-in"
-              className="btn-secondary rounded-2xl px-7 text-base no-underline"
-            >
-              Start collecting
-            </Link>
-          </div>
-        </div>
-        {a && (
-          <div
-            className="relative mx-auto h-[340px] w-full max-w-[460px] sm:h-[460px]"
-            aria-hidden
-          >
-            <div className="absolute inset-[8%] rounded-full bg-[radial-gradient(closest-side,rgba(183,140,255,0.45),transparent)] blur-2xl" />
-            {b && (
-              <Fan
-                card={b}
-                className="left-[2%] top-[12%] w-[40%] -rotate-[12deg]"
-              />
-            )}
-            {c && (
-              <Fan
-                card={c}
-                className="right-[2%] top-[14%] w-[40%] rotate-[11deg]"
-              />
-            )}
-            <Fan card={a} className="left-[27%] top-[2%] z-10 w-[46%]" live />
-          </div>
-        )}
-      </section>
-
-      <DailyCard home={home} />
-
-      <section className="grid gap-3 sm:grid-cols-3">
-        <Step
-          icon={<Puzzle className="h-5 w-5" />}
-          n="01"
-          title="Play the daily"
-        >
-          Seven game types a week: rank books by their ratings, or name the
-          author from a few clues. No account needed.
-        </Step>
-        <Step icon={<Package className="h-5 w-5" />} n="02" title="Open packs">
-          A free pack every day, one more for finishing the puzzle. Packs bring
-          unread books to discover.
-        </Step>
-        <Step
-          icon={<BookOpen className="h-5 w-5" />}
-          n="03"
-          title="Read & bind"
-        >
-          Finish a book and its card binds: full colour, your reader number, a
-          finish from your rating.
-        </Step>
-      </section>
-    </>
-  );
-}
-
-function Fan({
-  card,
-  className,
-  live = false,
-}: {
-  card: CardData;
-  className: string;
-  live?: boolean;
-}) {
-  return (
-    <div className={`absolute ${className}`}>
-      <Card card={card} interactive={false} live={live} className="w-full" />
-    </div>
-  );
-}
-
-function Step({
-  icon,
-  n,
-  title,
-  children,
-}: {
-  icon: React.ReactNode;
-  n: string;
-  title: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="panel rounded-3xl p-5">
-      <div className="flex items-center justify-between text-[var(--accent)]">
-        <span className="display text-holo text-3xl font-black">{n}</span>
-        {icon}
-      </div>
-      <h3 className="display mt-3 text-lg font-bold text-[var(--text)]">
-        {title}
-      </h3>
-      <p className="mt-1 text-sm leading-relaxed text-[var(--text-dim)]">
-        {children}
-      </p>
-    </div>
-  );
-}
-
-function Today({
-  home,
-  me,
-}: {
-  home: HomeView;
-  me: NonNullable<HomeView["me"]>;
-}) {
-  return (
-    <>
-      <section className="rise-in">
-        <p className="eyebrow">Today</p>
-        <h1 className="display mt-2 text-4xl font-black text-[var(--text)] sm:text-5xl">
-          {me.unopened > 0 ? (
-            <>
-              {me.unopened} pack{me.unopened === 1 ? "" : "s"}{" "}
-              <span className="text-holo">waiting</span>
-            </>
-          ) : (
-            "All caught up"
-          )}
-        </h1>
-        <div className="mt-5 grid gap-3">
-          <DailyCard home={home} played={me.played} />
-          {me.unopened > 0 && (
-            <Link
-              to="/packs"
-              className="btn-primary rounded-2xl text-base no-underline"
-            >
-              <Package aria-hidden className="h-4 w-4" /> Open{" "}
-              {me.unopened === 1 ? "your pack" : "your packs"}
-            </Link>
-          )}
-        </div>
-      </section>
-
-      {!me.imported && (
-        <Link
-          to="/welcome"
-          className="panel flex items-center gap-4 rounded-3xl border-[var(--accent)] p-5 no-underline"
-        >
-          <Download
-            aria-hidden
-            className="h-6 w-6 shrink-0 text-[var(--accent)]"
-          />
-          <span className="flex-1">
-            <span className="block font-semibold text-[var(--text)]">
-              Bring your shelf from Hardcover
-            </span>
-            <span className="block text-sm text-[var(--text-dim)]">
-              Every book you&rsquo;ve read becomes your card, plus a First
-              Edition pack.
-            </span>
-          </span>
-        </Link>
-      )}
-
-      <Shelf
-        title="Reading now"
-        cards={me.reading}
-        empty="Start an unread card from your binder."
-        tab="reading"
-      />
-      <Shelf
-        title="Recently read"
-        cards={me.recent}
-        empty="Finish a book to bind your first card."
-      />
-
-      <Link
-        to="/binder"
-        className="panel flex items-center gap-4 rounded-3xl p-5 no-underline"
-      >
-        <LayoutGrid aria-hidden className="h-6 w-6 text-[var(--accent)]" />
-        <span className="flex-1 font-mono text-sm text-[var(--text)]">
-          {me.counts.bound} read · {me.counts.reading} reading ·{" "}
-          {me.counts.proof} unread
-        </span>
-        <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--text-dim)]">
-          Binder →
-        </span>
-      </Link>
-    </>
-  );
-}
-
-function Shelf({
-  title,
-  cards,
-  empty,
-  tab,
-}: {
-  title: string;
-  cards: Array<CardData>;
-  empty: string;
-  tab?: "reading";
-}) {
-  return (
-    <section>
-      <div className="flex items-baseline justify-between">
-        <h2 className="display text-xl font-bold text-[var(--text)]">
-          {title}
-        </h2>
-        <Link
-          to="/binder"
-          search={tab ? { tab } : {}}
-          className="font-mono text-xs no-underline"
-        >
-          Binder →
-        </Link>
-      </div>
-      {cards.length === 0 ? (
-        <p className="mt-3 rounded-2xl border border-dashed border-[var(--line)] p-4 text-sm text-[var(--text-dim)]">
-          {empty}
-        </p>
-      ) : (
-        <ul className="mt-3 grid grid-cols-3 gap-2.5 sm:grid-cols-6">
-          {cards.map((c) => (
-            <li key={c.id}>
-              <Link
-                to="/card/$id"
-                params={{ id: String(c.id) }}
-                className="block no-underline"
-              >
-                <Card
-                  card={c}
-                  interactive={false}
-                  coverLoading="lazy"
-                  className="w-full"
-                />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
   );
 }

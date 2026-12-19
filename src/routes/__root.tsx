@@ -146,7 +146,7 @@ function NotFound() {
             Home
           </Link>
           <Link
-            to="/daily"
+            to="/"
             className="btn-secondary w-full rounded-2xl px-6 text-sm sm:w-auto"
           >
             Today&rsquo;s puzzle
