@@ -36,7 +36,7 @@ import type { Rng } from "@/lib/puzzle/rng";
 import { hashSeed, mulberry32, randInt, shuffled } from "@/lib/puzzle/rng";
 
 /** Bump when the algorithm changes so old dates don't silently reshuffle. */
-export const GENERATOR_VERSION = "v1";
+export const GENERATOR_VERSION = "v2";
 export const BOARD_SIZE = 15;
 export const TRIO_SIZE = 3;
 export const MAX_GUESSES = 4;
@@ -354,6 +354,7 @@ function pickAnswer(
   rng: Rng,
   board: ReadonlyArray<PuzzleBook>,
   rules: Pick<DifficultyProfile, "minGap" | "nearMiss" | "edge">,
+  side: "high" | "low" | "any",
 ) {
   const cents = board.map((b) => toCents(b.rating));
   const { trios, histogram } = analyzeTrios(cents);
@@ -370,8 +371,18 @@ function pickAnswer(
     return near >= rules.nearMiss.min && near <= rules.nearMiss.max;
   });
   if (eligible.length === 0) return null;
+  // Uniqueness only happens where averages are sparse: the two tails.
+  // Hardcover's high tail is the sparser one, so left alone most answers
+  // would be "the three most-loved books". The caller picks a side per
+  // puzzle; boards without a candidate on that side are redrawn.
+  const median = ranked[Math.floor(ranked.length / 2)]!;
+  const pool =
+    side === "any"
+      ? eligible
+      : eligible.filter((t) => t.avg >= median === (side === "high"));
+  if (pool.length === 0) return null;
   return {
-    answer: eligible[randInt(rng, eligible.length)]!,
+    answer: pool[randInt(rng, pool.length)]!,
     histogram,
     trios,
     cents,
@@ -402,6 +413,8 @@ export function generatePuzzle(
     (a, b) => a.rating - b.rating || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
   );
   const maxAttempts = options.maxAttempts ?? 400;
+  // Which half of the trio distribution today's answer comes from.
+  const side = rng() < 0.5 ? "high" : "low";
 
   // Strict profile first; if the pool can't satisfy it, keep the board
   // composition but fall back to uniqueness-only. Same RNG stream, so the
@@ -411,7 +424,7 @@ export function generatePuzzle(
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       const board = drawBoard(rng, sortedPool, profile);
       if (!board) continue;
-      const found = pickAnswer(rng, board, rules);
+      const found = pickAnswer(rng, board, rules, relaxed ? "any" : side);
       if (!found) continue;
       const { answer, histogram, trios, cents } = found;
       const display = shuffled(rng, board);

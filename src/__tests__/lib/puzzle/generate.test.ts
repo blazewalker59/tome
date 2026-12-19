@@ -112,6 +112,16 @@ describe("generatePuzzle on the committed Hardcover snapshot", () => {
     expect(m).toBeLessThan(h!);
   });
 
+  it("balances answers between the high and low tails", () => {
+    // Left alone, uniqueness pushes most answers to "the three most-loved
+    // books". The generator picks a side per day instead.
+    const high = DATES.filter(
+      (d) => generatePuzzle(d, POOL).stats.rankFromTop < 455 / 2,
+    ).length;
+    expect(high / DATES.length).toBeGreaterThan(0.3);
+    expect(high / DATES.length).toBeLessThan(0.7);
+  });
+
   it("never shows the board sorted by rating", () => {
     for (const date of DATES.slice(0, 20)) {
       const ratings = generatePuzzle(date, POOL).books.map((b) => b.rating);
