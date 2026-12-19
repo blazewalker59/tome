@@ -36,7 +36,9 @@
     "db:rebucket": "bun scripts/rebucket.ts",
     "db:delete-booker-pack": "bun scripts/delete-booker-pack.ts",
     "db:reset-my-collection": "bun scripts/reset-my-collection.ts",
-    "favicons": "bun scripts/favicons.ts"
+    "favicons": "bun scripts/favicons.ts",
+    "puzzle:snapshot": "bun scripts/puzzle-snapshot.ts",
+    "puzzle:stats": "bun scripts/puzzle-stats.ts"
   },
   "dependencies": {
     "@fontsource-variable/instrument-sans": "^5.3.1",

@@ -85,6 +85,65 @@ const SEARCH_BOOKS_QUERY = /* GraphQL */ `
 `;
 
 /**
+ * Bulk list query for the daily-puzzle snapshot: well-rated books with
+ * enough ratings for the average to mean something. `cached_tags` is
+ * Hardcover's denormalised tag JSON (`{ Genre: [{ tag }], Mood: [...] }`),
+ * the only upstream genre signal. Depth: books → contributions → author
+ * → name = 3, the API maximum.
+ */
+const RATED_BOOKS_QUERY = /* GraphQL */ `
+  query RatedBooks($minRatings: Int!, $limit: Int!, $offset: Int!) {
+    books(
+      where: { ratings_count: { _gte: $minRatings } }
+      order_by: { ratings_count: desc }
+      limit: $limit
+      offset: $offset
+    ) {
+      id
+      title
+      release_year
+      pages
+      rating
+      ratings_count
+      cached_image
+      cached_tags
+      contributions {
+        contribution
+        author {
+          name
+        }
+      }
+    }
+  }
+`;
+
+/** One row of `RATED_BOOKS_QUERY`. */
+export interface HardcoverRatedBook extends HardcoverBook {
+  cached_tags?: Record<
+    string,
+    Array<{ tag?: string | null; count?: number | null }> | undefined
+  > | null;
+}
+
+/**
+ * Page through well-rated books, most-rated first. Same queue, rate limit,
+ * token and error handling as every other call in this module. Used only
+ * by `scripts/puzzle-snapshot.ts`, never at request time.
+ */
+export async function fetchRatedBooks(args: {
+  minRatings: number;
+  limit: number;
+  offset: number;
+}): Promise<Array<HardcoverRatedBook>> {
+  const json = await hardcoverRequest<{ books?: Array<HardcoverRatedBook> }>(
+    "RatedBooks",
+    RATED_BOOKS_QUERY,
+    args,
+  );
+  return json.books ?? [];
+}
+
+/**
  * FIFO queue of pending requests. Each enqueued function returns a
  * promise; we chain them so the next only runs `MIN_REQUEST_SPACING_MS`
  * after the previous *started*. Module-level state — intentional. The
