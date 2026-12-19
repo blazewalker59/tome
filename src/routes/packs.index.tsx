@@ -294,7 +294,7 @@ function Shelf({
 
 function AllOpened({ next }: { next: string }) {
   return (
-    <main className="page-wrap px-4 pb-[calc(var(--chrome-bottom)+2rem)] pt-5 text-center sm:pt-10">
+    <main className="page-wrap px-4 pb-8 pt-5 text-center sm:pt-10">
       <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--text-dim)]">
         Packs
       </p>

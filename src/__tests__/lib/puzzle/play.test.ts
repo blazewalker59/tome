@@ -208,13 +208,29 @@ describe("share strings", () => {
     ]);
   });
 
-  it("word modes share one square per guess", () => {
+  it("word modes share one Wordle row per guess, colours only", () => {
     const state = replayWord(
       { answer: "Ann Leckie", clues: [], startClues: 0 },
-      [{ solve: "annleckey" }, { solve: "Ann Leckie" }],
+      // ANNLECKIE: E/K swapped, then solved
+      [{ solve: "annlekcie" }, { solve: "Ann Leckie" }],
     );
-    expect(wordShareText({ number: 22, mode: "author", state })).toBe(
-      ["Tome Daily #22 · Name the Author ✍️", "🟥🎯", "1/6 misses"].join("\n"),
-    );
+    const text = wordShareText({ number: 22, mode: "author", state });
+    expect(text.split("\n")).toEqual([
+      "Tome Daily #22 · Name the Author ✍️",
+      "🟩🟩🟩🟩🟩🟨🟨🟩🟩",
+      "🟩🟩🟩🟩🟩🟩🟩🟩🟩",
+      "1/6 misses",
+    ]);
+    // Spoiler-free: no letters of the answer anywhere in the share.
+    expect(text.replace(/Tome Daily.*\n/, "")).not.toMatch(/[A-Z]{2}/);
+    // High contrast swaps the colours.
+    expect(
+      wordShareText({
+        number: 22,
+        mode: "author",
+        state,
+        highContrast: true,
+      }).split("\n")[1],
+    ).toBe("🟧🟧🟧🟧🟧🟦🟦🟧🟧");
   });
 });

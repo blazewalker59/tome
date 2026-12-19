@@ -158,7 +158,7 @@ function BinderPage() {
   }, [limit, shown.length]);
 
   return (
-    <main className="page-wrap px-4 pb-[calc(var(--chrome-bottom)+2rem)] pt-5 sm:pt-10">
+    <main className="page-wrap px-4 pb-8 pt-5 sm:pt-10">
       <header className="text-center">
         <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--text-dim)]">
           Ex Libris

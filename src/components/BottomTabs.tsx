@@ -81,15 +81,16 @@ export default function BottomTabs() {
   }, [hidden]);
 
   return (
-    // The <nav> is a transparent full-width strip; the visible bar is the
-    // floating pill inside it. Measuring the strip (padding included) is
+    // The <nav> is a full-width strip that fades to the page background, so
+    // content scrolling underneath dissolves before it reaches the floating
+    // pill (no half-covered buttons peeking around it). Measuring the strip (padding included) is
     // what keeps --chrome-bottom honest about the space it occupies.
     <nav
       ref={navRef}
       aria-label="Primary"
       aria-hidden={hidden || undefined}
       inert={hidden || undefined}
-      className={`pointer-events-none fixed inset-x-0 bottom-0 z-50 px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-2 transition-transform duration-300 ease-out motion-reduce:transition-none sm:hidden ${
+      className={`pointer-events-none fixed inset-x-0 bottom-0 z-50 bg-[linear-gradient(to_top,var(--bg)_62%,transparent)] px-3 pb-[calc(0.6rem+env(safe-area-inset-bottom))] pt-5 transition-transform duration-300 ease-out motion-reduce:transition-none sm:hidden ${
         hidden ? "translate-y-[140%]" : "translate-y-0"
       }`}
     >

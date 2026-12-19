@@ -85,7 +85,7 @@ function DemoPage() {
     (state.cards.proof ?? 0);
 
   return (
-    <main className="page-wrap mx-auto max-w-xl space-y-4 px-4 pb-[calc(var(--chrome-bottom)+2rem)] pt-5 sm:pt-10">
+    <main className="page-wrap mx-auto max-w-xl space-y-4 px-4 pb-8 pt-5 sm:pt-10">
       <header className="text-center">
         <p className="inline-flex items-center gap-1.5 rounded-full border border-[var(--pink)] bg-[rgba(255,138,216,0.12)] px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--pink)]">
           <FlaskConical aria-hidden className="h-3.5 w-3.5" /> Admin only

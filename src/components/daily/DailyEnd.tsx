@@ -78,7 +78,23 @@ export function DailyEnd({
       )}
 
       <pre className="mt-5 whitespace-pre-wrap rounded-2xl border border-[var(--line)] bg-[var(--surface-muted)] px-4 py-3 text-left font-mono text-sm leading-relaxed text-[var(--text)]">
-        {share}
+        {share.split("\n").map((line, i) =>
+          isSquares(line) ? (
+            // Word-mode rows are one square per letter: keep each on one
+            // line, shrinking for long answers instead of wrapping.
+            <span
+              key={i}
+              className="block whitespace-nowrap leading-tight"
+              style={{ fontSize: squareSize(line) }}
+            >
+              {line}
+            </span>
+          ) : (
+            <span key={i} className="block">
+              {line}
+            </span>
+          ),
+        )}
       </pre>
       <button
         type="button"
@@ -281,4 +297,17 @@ function KeepBooksBox({
       </button>
     </div>
   );
+}
+
+const SQUARES =
+  /^(?:\u2B1B|[\u{1F7E5}-\u{1F7EB}]|\u{1F3AF}|\u2B06|\u2B07|\uFE0F|\s)+$/u;
+
+function isSquares(line: string): boolean {
+  return line.length > 0 && SQUARES.test(line);
+}
+
+/** Fit a row of n squares in ~270px (a 390px phone's share panel). */
+function squareSize(line: string): string {
+  const n = [...line.replace(/\uFE0F/g, "")].length;
+  return `${Math.max(7, Math.min(14, Math.floor(270 / (n * 1.3))))}px`;
 }

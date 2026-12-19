@@ -11,6 +11,8 @@ import { Masthead } from "@/components/daily/Masthead";
 import { useDailyGame } from "@/components/daily/useDailyGame";
 import { useImmersive } from "@/lib/ui/immersive";
 import { wordShareText } from "@/lib/puzzle/play";
+import { letterStates } from "@/lib/puzzle/word";
+import { useHighContrast } from "@/lib/ui/contrast";
 
 /**
  * Word modes: name the author (or title) from a stack of clue cards.
@@ -55,6 +57,7 @@ export function WordGame({
   const word = view.word!;
   const mode = view.mode as WordMode;
   const game = useDailyGame(view, demo);
+  const [highContrast, setHighContrast] = useHighContrast();
   useImmersive(game.hydrated && game.status === "playing");
   const reduceMotion = useReducedMotion();
   /** Letters typed so far for the next guess (on-screen or physical keys). */
@@ -99,13 +102,16 @@ export function WordGame({
   }
 
   const share = state
-    ? wordShareText({ number: view.number, mode, state })
+    ? wordShareText({ number: view.number, mode, state, highContrast })
     : "";
+  const keyStates = letterStates(results);
+  const guesses = results.filter((r) => !r.repeat);
   const cols = columns(word.length);
 
   return (
     <div
-      className={`space-y-4 ${over ? "pb-[calc(var(--chrome-bottom)+1.5rem)]" : "pb-[calc(13.5rem+env(safe-area-inset-bottom))]"}`}
+      data-contrast={highContrast ? "high" : undefined}
+      className={`space-y-4 ${over ? "pb-6" : "pb-[calc(13.5rem+env(safe-area-inset-bottom))]"}`}
     >
       <Masthead
         view={view}
@@ -147,7 +153,7 @@ export function WordGame({
                 known
                   ? game.status === "lost"
                     ? "border-[var(--danger)] text-[var(--text)]"
-                    : "border-[var(--accent)] bg-[rgba(198,255,61,0.12)] text-[var(--accent)]"
+                    : "mark-correct"
                   : preview
                     ? "border-[var(--line-strong)] bg-[var(--panel)] text-[var(--text-dim)]"
                     : "border-[var(--line-strong)] bg-[var(--surface-muted)]"
@@ -173,17 +179,31 @@ export function WordGame({
         </p>
       )}
 
-      <ClueDeck clues={clues} total={word.totalClues} over={over} />
-
-      {over && results.length > 0 && (
-        <ol className="space-y-1.5" aria-label="Your guesses">
-          {results.map((r, i) => (
-            <li key={i}>
-              <GuessRow result={r} />
-            </li>
-          ))}
-        </ol>
+      {guesses.length > 0 && (
+        <section aria-label="Your guesses" className="space-y-1.5">
+          <ol className="space-y-1">
+            {guesses.map((r, i) => (
+              <li key={i}>
+                <GuessRow result={r} cols={cols} />
+              </li>
+            ))}
+          </ol>
+          <div className="flex justify-center">
+            <button
+              type="button"
+              aria-pressed={highContrast}
+              onClick={() => setHighContrast(!highContrast)}
+              className="min-h-[32px] rounded-full px-3 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--text-faint)]"
+            >
+              <span className="mark-correct mr-1 inline-block h-2 w-2 rounded-sm align-middle" />
+              <span className="mark-present mr-1.5 inline-block h-2 w-2 rounded-sm align-middle" />
+              {highContrast ? "High contrast on" : "High contrast"}
+            </button>
+          </div>
+        </section>
       )}
+
+      <ClueDeck clues={clues} total={word.totalClues} over={over} />
 
       {!over && game.hydrated && (
         <>
@@ -193,6 +213,7 @@ export function WordGame({
             onEnter={() => void submit()}
             canEnter={ready}
             disabled={game.pending}
+            states={keyStates}
           />
         </>
       )}
@@ -239,20 +260,37 @@ export function WordGame({
   );
 }
 
-function GuessRow({ result }: { result: WordMoveResult }) {
+const MARK_LABEL = {
+  correct: "in place",
+  present: "elsewhere",
+  absent: "not in it",
+} as const;
+
+/** One guess, Wordle-style: green in place, yellow elsewhere, grey absent. */
+function GuessRow({ result, cols }: { result: WordMoveResult; cols: number }) {
+  const marks =
+    result.marks ?? result.matches.map((m) => (m ? "correct" : "absent"));
+  const n = result.letters.length;
   return (
     <div
-      className="flex items-center justify-center gap-[3px]"
-      aria-label={`${result.letters}: ${result.hit ? "correct" : `${result.matches.filter(Boolean).length} letters in place`}`}
+      className="mx-auto flex flex-wrap justify-center gap-[3px]"
+      style={{ maxWidth: `calc(${cols} * 1.6rem + ${cols - 1} * 3px)` }}
+      aria-label={`${result.letters}: ${
+        result.hit
+          ? "solved"
+          : [...result.letters]
+              .map((ch, i) => `${ch} ${MARK_LABEL[marks[i]!]}`)
+              .join(", ")
+      }`}
     >
       {[...result.letters].map((ch, i) => (
         <span
           key={i}
-          className={`grid h-6 w-5 place-items-center rounded font-mono text-[11px] font-bold ${
-            result.hit || result.matches[i]
-              ? "bg-[var(--rarity-uncommon)] text-[var(--bg)]"
-              : "bg-[var(--surface-muted)] text-[var(--text-faint)]"
-          }`}
+          aria-hidden
+          style={{
+            width: `calc((100% - ${Math.min(cols, n) - 1} * 3px) / ${Math.min(cols, n)})`,
+          }}
+          className={`mark-${marks[i]} grid aspect-[5/6] place-items-center rounded-[5px] border font-mono text-[12px] font-bold`}
         >
           {ch}
         </span>
