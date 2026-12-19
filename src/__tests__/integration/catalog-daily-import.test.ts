@@ -36,12 +36,12 @@ async function seedCatalog() {
 }
 
 describe("catalog reseed", () => {
-  it("upserts Hardcover rows, then picks the pool and readership rarity", async () => {
+  it("upserts Hardcover rows, then picks the puzzle pool", async () => {
     const result = await seedCatalog();
     expect(result.total).toBe(79);
     expect(result.pool).toBeGreaterThan(50);
-    expect(result.byRarity.common).toBeGreaterThan(
-      result.byRarity.legendary ?? 0,
+    expect(Object.values(result.byGenre).reduce((a, b) => a + b, 0)).toBe(
+      result.pool,
     );
     const pool = await loadPuzzlePool(testDb());
     expect(pool).toHaveLength(result.pool);

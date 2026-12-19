@@ -6,11 +6,9 @@
  * Every field on a Tome card comes from Hardcover: title, authors, cover,
  * year, pages and description from the book; genre and moods from the
  * community-voted `cached_tags`; rating, ratings count and readers count for
- * the puzzle and for rarity. Nothing is hand-curated, so nothing can drift
+ * the puzzle. Nothing is hand-curated, so nothing can drift
  * the way the old per-pack mood cycling did.
  */
-
-import type { Rarity } from "@/db/schema";
 
 /**
  * The shape of a Hardcover `books` row as Tome queries it (see
@@ -276,7 +274,7 @@ export function toBookRow(raw: HardcoverBookRaw): BookRow | null {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Pool + rarity
+// Pool
 // ─────────────────────────────────────────────────────────────────────────────
 
 /** Minimum Hardcover ratings for a book to enter the pack/puzzle pool. */
@@ -314,57 +312,4 @@ export function selectPool(rows: ReadonlyArray<BookRow>): Set<number> {
     if (!prev || row.readersCount > prev.readersCount) best.set(key, row);
   }
   return new Set([...best.values()].map((r) => r.id));
-}
-
-/**
- * Rarity is how few Hardcover readers a book has, relative to the pool:
- * the most-read 45% are Common, then Uncommon 30%, Rare 15%, Holo Foil 7%,
- * and the least-read 3% Mythic. Finding (and reading) a deep cut is the
- * chase, not owning the bestseller everyone has.
- */
-const RARITY_BANDS: ReadonlyArray<{ rarity: Rarity; upTo: number }> = [
-  { rarity: "common", upTo: 0.45 },
-  { rarity: "uncommon", upTo: 0.75 },
-  { rarity: "rare", upTo: 0.9 },
-  { rarity: "foil", upTo: 0.97 },
-  { rarity: "legendary", upTo: 1 },
-];
-
-/** Readers-count thresholds (descending) from a pool, for later lookups. */
-export function rarityThresholds(
-  readersCounts: ReadonlyArray<number>,
-): Array<{ rarity: Rarity; minReaders: number }> {
-  const sorted = [...readersCounts].sort((a, b) => b - a);
-  if (sorted.length === 0) return [{ rarity: "common", minReaders: 0 }];
-  return RARITY_BANDS.map(({ rarity, upTo }, i) => {
-    if (i === RARITY_BANDS.length - 1) return { rarity, minReaders: -1 };
-    const idx = Math.min(
-      sorted.length - 1,
-      Math.ceil(sorted.length * upTo) - 1,
-    );
-    return { rarity, minReaders: sorted[Math.max(0, idx)]! };
-  });
-}
-
-export function rarityFor(
-  readers: number,
-  thresholds: ReadonlyArray<{ rarity: Rarity; minReaders: number }>,
-): Rarity {
-  for (const t of thresholds) if (readers >= t.minReaders) return t.rarity;
-  return "legendary";
-}
-
-/** Assign rarity to each pool book by readership rank (ties by id). */
-export function assignRarities(
-  rows: ReadonlyArray<Pick<BookRow, "id" | "readersCount">>,
-): Map<number, Rarity> {
-  const ranked = [...rows].sort(
-    (a, b) => b.readersCount - a.readersCount || a.id - b.id,
-  );
-  const out = new Map<number, Rarity>();
-  ranked.forEach((row, i) => {
-    const p = (i + 1) / ranked.length;
-    out.set(row.id, RARITY_BANDS.find((b) => p <= b.upTo)!.rarity);
-  });
-  return out;
 }

@@ -3,13 +3,11 @@
  * import DB types. Built by `toCardData` in `book-to-card.ts`.
  */
 
-import type { CardSource, CardState, Rarity } from "@/db/schema";
+import type { CardSource, CardState, Finish } from "@/db/schema";
+import type { Edge } from "@/lib/cards/finish";
 
-export type { CardState, Rarity };
+export type { CardState, Edge, Finish };
 export type Genre = string;
-
-/** Finish on a bound card, from the reader's own rating. */
-export type Finish = "plain" | "gilt" | "holo";
 
 /** The personal layer printed on a card the reader owns. */
 export interface Plate {
@@ -20,7 +18,12 @@ export interface Plate {
   boundAt: number | null;
   preTome: boolean;
   rating: number | null;
+  /** This copy's shine: rolled when pulled, raised by duplicates. */
   finish: Finish;
+  /** Duplicates toward the next finish tier (0–2). */
+  polish: number;
+  /** From your rating once read: gilt edge at 4★, holo edge at 5★. */
+  edge: Edge;
   /** Where it came from: "Hardcover import", "Daily #18", "Pack". */
   source: string;
   /** Machine form of `source`, for filtering. */
@@ -38,9 +41,19 @@ export interface CardData {
   pageCount: number;
   publishedYear: number;
   genre: Genre;
-  rarity: Rarity;
   /** Max 3, from Hardcover's community mood tags. */
   moodTags: ReadonlyArray<string>;
   /** Present when the viewer owns this card. */
   plate?: Plate;
+  /** The starter set this book belongs to, if any. */
+  set?: CardSet;
+}
+
+/** A book's place in a starter set: printed as "MF 012/062". */
+export interface CardSet {
+  slug: string;
+  code: string;
+  name: string;
+  number: number;
+  total: number;
 }

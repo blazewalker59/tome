@@ -8,8 +8,11 @@ import {
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { PointerEvent as ReactPointerEvent } from "react";
-import type { PackKind } from "@/db/schema";
+import type { PackLook } from "@/lib/packs/palette";
+import type { PacksView } from "@/server/impl/packs";
 import type { Renderer } from "@/lib/packs/opening";
+import { lookFor } from "@/lib/packs/palette";
+import { OddsSheet } from "@/components/packs/OddsSheet";
 import { INITIAL } from "@/lib/packs/opening";
 import { secondsUntilNextDay } from "@/lib/puzzle/schedule";
 import { Pack3D, hasWarmPack } from "@/components/packs/Pack3D";
@@ -24,24 +27,13 @@ import { haptic } from "@/lib/ui/haptics";
 import { listPacksFn } from "@/server/packs";
 
 /**
- * /packs — what's waiting to be opened, shown as the packs themselves: the
- * same live 3D booster as the opening (or the CSS pack where 3D doesn't
- * run), on the same stage. Swipe between waiting packs; tap one (or the
- * button) and that very pack carries straight into the opening.
+ * /packs — your waiting packs, shown as the packs themselves: the same live
+ * 3D booster as the opening (or the CSS pack where 3D doesn't run), on the
+ * same stage. Earned daily and puzzle packs are opened from a set you pick:
+ * swipe through the four starter sets and open the one you want. Bonus
+ * packs from set milestones come with their set. The pack you tap carries
+ * straight into the opening.
  */
-
-export const PACK_LOOK: Record<
-  PackKind,
-  { genre: string; series: string; name: string }
-> = {
-  daily: { genre: "sci-fi", series: "Tome · Daily", name: "Daily" },
-  puzzle: { genre: "literary", series: "Tome · Puzzle", name: "Puzzle" },
-  first_edition: {
-    genre: "nonfiction",
-    series: "Your shelf",
-    name: "First Edition",
-  },
-};
 
 /** Every pack holds five (the opening redraws if a pull came up short). */
 const PACK_SIZE = 5;
@@ -49,7 +41,7 @@ const PACK_SIZE = 5;
 export const Route = createFileRoute("/packs/")({
   loader: async () => {
     try {
-      return { packs: await listPacksFn() };
+      return { view: await listPacksFn() };
     } catch {
       throw redirect({ to: "/sign-in", search: { redirect: "/packs" } });
     }
@@ -69,17 +61,85 @@ function useCountdown(): string {
 }
 
 function PacksPage() {
-  const { packs } = Route.useLoaderData();
+  const { view } = Route.useLoaderData();
   const next = useCountdown();
-  if (packs.length === 0) return <AllOpened next={next} />;
-  return <Shelf packs={packs} next={next} />;
+  const items = shelfItems(view);
+  if (items.length === 0) return <AllOpened next={next} />;
+  return <Shelf items={items} waiting={view.packs.length} next={next} />;
+}
+
+interface ShelfItem {
+  key: string;
+  packId: string;
+  look: PackLook;
+  /** Printed on the pack. */
+  title: string;
+  /** Set to open from (null for First Edition / preset packs). */
+  chooseSet: string | null;
+  setSlug: string | null;
+  floor: "foil" | "holo" | "mythic";
+  note: string;
+}
+
+/**
+ * Carousel entries: one per starter set while you have a pick-a-set pack
+ * (they all open the same earned pack), then any bonus / First Edition
+ * packs, which come with their contents decided.
+ */
+function shelfItems(view: PacksView): Array<ShelfItem> {
+  const out: Array<ShelfItem> = [];
+  const pick = view.packs.find(
+    (p) => p.setSlug === null && (p.kind === "daily" || p.kind === "puzzle"),
+  );
+  if (pick)
+    for (const s of view.sets)
+      out.push({
+        key: `pick:${s.slug}`,
+        packId: pick.id,
+        look: lookFor(s.slug),
+        title: s.name,
+        chooseSet: s.slug,
+        setSlug: s.slug,
+        floor: "foil",
+        note: s.pitch,
+      });
+  for (const p of view.packs) {
+    if (p.kind === "first_edition")
+      out.push({
+        key: p.id,
+        packId: p.id,
+        look: "first_edition",
+        title: "First Edition",
+        chooseSet: null,
+        setSlug: null,
+        floor: "foil",
+        note: "Five of your own books, every one Foil or better.",
+      });
+    else if (p.kind === "reward" && p.setSlug) {
+      const s = view.sets.find((x) => x.slug === p.setSlug);
+      const floor = p.hitFloor ?? "foil";
+      out.push({
+        key: p.id,
+        packId: p.id,
+        look: lookFor(p.setSlug),
+        title: s?.name ?? "Bonus",
+        chooseSet: null,
+        setSlug: p.setSlug,
+        floor,
+        note: `Bonus pack for your ${s?.name ?? ""} progress${floor === "mythic" ? ": Mythic guaranteed" : floor === "holo" ? ": Holo guaranteed" : ""}.`,
+      });
+    }
+  }
+  return out;
 }
 
 function Shelf({
-  packs,
+  items,
+  waiting,
   next,
 }: {
-  packs: Array<{ id: string; kind: PackKind; label: string }>;
+  items: Array<ShelfItem>;
+  waiting: number;
   next: string;
 }) {
   const navigate = useNavigate();
@@ -101,10 +161,10 @@ function Shelf({
     return () => window.clearTimeout(t);
   }, [renderer, glReady]);
 
-  const idx = Math.min(i, packs.length - 1);
-  const pack = packs[idx]!;
-  const look = PACK_LOOK[pack.kind];
-  const n = packs.length;
+  const [odds, setOdds] = useState(false);
+  const idx = Math.min(i, items.length - 1);
+  const item = items[idx]!;
+  const n = items.length;
 
   function go(d: -1 | 1) {
     if (n < 2) return;
@@ -114,7 +174,11 @@ function Shelf({
   function open() {
     if (opening) return;
     setOpening(true);
-    void navigate({ to: "/packs/$id", params: { id: pack.id } });
+    void navigate({
+      to: "/packs/$id",
+      params: { id: item.packId },
+      search: item.chooseSet ? { set: item.chooseSet } : {},
+    });
   }
 
   // CSS pack: the page handles tap and swipe itself.
@@ -134,10 +198,7 @@ function Shelf({
     } else if (Math.hypot(dx, dy) < 12 && e.timeStamp - p.t < 500) open();
   }
 
-  const label =
-    n > 1
-      ? `${look.name} pack · ${idx + 1} of ${n}`
-      : `${look.name} pack · ${PACK_SIZE} cards`;
+  const label = `${waiting} to open${item.chooseSet ? " · pick a set" : item.look === "first_edition" ? "" : " · bonus"}`;
   const css = renderer === "css" || (renderer === "webgl" && !glReady);
 
   return (
@@ -145,12 +206,14 @@ function Shelf({
       <div className="relative flex min-h-0 flex-1 flex-col items-center overflow-hidden px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
         {/* Same three bands as the opening, so the pack never moves. */}
         <div className="relative z-10 flex h-14 items-center justify-center text-center">
-          <p
-            className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--text-dim)]"
-            aria-live="polite"
-          >
-            {label}
-          </p>
+          <div aria-live="polite">
+            <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--text-dim)]">
+              {label}
+            </p>
+            <p className="mt-0.5 max-w-[20rem] truncate text-[12px] text-[var(--text-faint)]">
+              {item.note}
+            </p>
+          </div>
         </div>
 
         <div
@@ -166,7 +229,7 @@ function Shelf({
               role={renderer === "css" ? "button" : undefined}
               tabIndex={renderer === "css" ? 0 : -1}
               aria-label={
-                renderer === "css" ? `Open ${look.name} pack` : undefined
+                renderer === "css" ? `Open ${item.title} pack` : undefined
               }
               onKeyDown={(e) => {
                 if (renderer !== "css") return;
@@ -179,7 +242,7 @@ function Shelf({
             >
               <AnimatePresence initial={false} custom={dir} mode="popLayout">
                 <motion.div
-                  key={pack.id}
+                  key={item.key}
                   className="absolute inset-0"
                   custom={dir}
                   variants={{
@@ -199,8 +262,8 @@ function Shelf({
                   transition={{ type: "spring", stiffness: 320, damping: 32 }}
                 >
                   <PackCss
-                    kind={pack.kind}
-                    title={look.name}
+                    kind={item.look}
+                    title={item.title}
                     count={PACK_SIZE}
                     state={INITIAL}
                     dispatch={() => {}}
@@ -215,10 +278,10 @@ function Shelf({
           {renderer === "webgl" && (
             <Pack3D
               mode="landing"
-              kind={pack.kind}
-              title={look.name}
+              kind={item.look}
+              title={item.title}
               count={PACK_SIZE}
-              label={`Open ${look.name} pack`}
+              label={`Open ${item.title} pack`}
               swipeDir={dir}
               onSwipe={go}
               onTap={open}
@@ -258,13 +321,13 @@ function Shelf({
               role="tablist"
               aria-label="Waiting packs"
             >
-              {packs.map((p, k) => (
+              {items.map((p, k) => (
                 <button
-                  key={p.id}
+                  key={p.key}
                   type="button"
                   role="tab"
                   aria-selected={k === idx}
-                  aria-label={`${PACK_LOOK[p.kind].name} pack`}
+                  aria-label={`${p.title} pack`}
                   onClick={() => k !== idx && go(k > idx ? 1 : -1)}
                   className="grid h-6 w-6 place-items-center"
                 >
@@ -281,13 +344,34 @@ function Shelf({
             disabled={opening}
             className="btn-primary w-full max-w-[320px] rounded-2xl px-8 text-sm"
           >
-            {opening ? "Opening…" : `Open ${look.name} pack`}
+            {opening ? "Opening…" : `Open ${item.title} pack`}
           </button>
-          <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--text-faint)]">
-            {n > 1 ? "Swipe to browse · " : ""}Next free pack in {next}
-          </p>
+          <div className="flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--text-faint)]">
+            {item.setSlug && (
+              <Link
+                to="/sets/$slug"
+                params={{ slug: item.setSlug }}
+                className="min-h-[28px] content-center text-[var(--accent)] no-underline"
+              >
+                What&rsquo;s inside
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={() => setOdds(true)}
+              className="min-h-[28px] uppercase tracking-[0.14em] text-[var(--text-dim)]"
+            >
+              Odds
+            </button>
+            <span>Next free in {next}</span>
+          </div>
         </div>
       </div>
+      <OddsSheet
+        open={odds}
+        onClose={() => setOdds(false)}
+        floor={item.floor}
+      />
     </main>
   );
 }
@@ -309,7 +393,7 @@ function AllOpened({ next }: { next: string }) {
         aria-hidden
       >
         <PackCss
-          kind="daily"
+          kind="classics"
           title="Tomorrow"
           count={PACK_SIZE}
           state={INITIAL}

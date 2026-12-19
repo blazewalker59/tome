@@ -1,15 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { BookRow, HardcoverBookRaw } from "@/lib/catalog/hardcover-map";
 import {
-  assignRarities,
   authorsOf,
   cleanTitle,
   coverOf,
   genreFromTags,
   moodsFromTags,
   normalizeGenre,
-  rarityFor,
-  rarityThresholds,
   selectPool,
   toBookRow,
 } from "@/lib/catalog/hardcover-map";
@@ -104,7 +101,7 @@ describe("toBookRow", () => {
   });
 });
 
-describe("pool + rarity", () => {
+describe("pool", () => {
   const row = (
     id: number,
     readers: number,
@@ -125,33 +122,5 @@ describe("pool + rarity", () => {
       row(6, 50),
     ]);
     expect([...pool].sort()).toEqual([2, 6]);
-  });
-
-  it("makes the least-read books the rarest", () => {
-    const rows = Array.from({ length: 100 }, (_, i) =>
-      row(i + 1, (i + 1) * 100),
-    );
-    const r = assignRarities(rows);
-    expect(r.get(100)).toBe("common"); // most read
-    expect(r.get(1)).toBe("legendary"); // least read
-    const counts = [...r.values()].reduce<Record<string, number>>(
-      (m, x) => ({ ...m, [x]: (m[x] ?? 0) + 1 }),
-      {},
-    );
-    expect(counts).toEqual({
-      common: 45,
-      uncommon: 30,
-      rare: 15,
-      foil: 7,
-      legendary: 3,
-    });
-  });
-
-  it("thresholds place a non-pool book on the same scale", () => {
-    const t = rarityThresholds(
-      Array.from({ length: 100 }, (_, i) => (i + 1) * 100),
-    );
-    expect(rarityFor(10_000, t)).toBe("common");
-    expect(rarityFor(1, t)).toBe("legendary");
   });
 });

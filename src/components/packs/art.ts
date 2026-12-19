@@ -5,8 +5,7 @@
  * ink reads matte and the foil around it reads metallic.
  */
 
-import type { PackKind } from "@/db/schema";
-import type { PackPalette } from "@/lib/packs/palette";
+import type { PackLook, PackPalette } from "@/lib/packs/palette";
 import { PACK_PALETTE } from "@/lib/packs/palette";
 
 /** Pack proportions in world units (shared with the geometry). */
@@ -190,6 +189,7 @@ function front(
   ctx: CanvasRenderingContext2D,
   pal: PackPalette,
   pass: Pass,
+  kind: PackLook,
   title: string,
   count: number,
 ) {
@@ -249,7 +249,13 @@ function front(
   ctx.fillText(title, cx, py + ph * 0.44);
   ctx.font = '600 30px "JetBrains Mono Variable", monospace';
   ctx.fillStyle = pass === "mask" ? INK_MASK : pal.hi;
-  ctx.fillText(`TOME · SERIES 1 · ${count} CARDS`, cx, py + ph * 0.8);
+  ctx.fillText(
+    kind === "first_edition"
+      ? `YOUR SHELF · ${count} CARDS`
+      : `STARTER SET · ${count} CARDS`,
+    cx,
+    py + ph * 0.8,
+  );
 
   crimps(ctx, pal, pass);
 }
@@ -294,15 +300,15 @@ export interface PackArt {
 }
 
 export function drawPackArt(
-  kind: PackKind,
+  kind: PackLook,
   title: string,
   count: number,
 ): PackArt {
   const pal = PACK_PALETTE[kind];
   const [f, fc] = canvas(TEX_W, TEX_H);
-  front(fc, pal, "color", title, count);
+  front(fc, pal, "color", kind, title, count);
   const [fm, fmc] = canvas(TEX_W, TEX_H);
-  front(fmc, pal, "mask", title, count);
+  front(fmc, pal, "mask", kind, title, count);
   const [b, bc] = canvas(TEX_W, TEX_H);
   back(bc, pal, "color");
   const [bm, bmc] = canvas(TEX_W, TEX_H);

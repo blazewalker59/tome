@@ -4,14 +4,16 @@ import { Link } from "@tanstack/react-router";
 import { Pack3D, hasWarmPack } from "./Pack3D";
 import { cachedRenderer, demoteRenderer, pickRenderer } from "./renderer";
 import { PackCss } from "./PackCss";
-import { PackReveal, RARITY_GLOW } from "./PackReveal";
+import { FINISH_GLOW, PackReveal } from "./PackReveal";
 import type { ReactNode } from "react";
-import type { CardData, Rarity } from "@/lib/cards/types";
+import type { CardData, Finish } from "@/lib/cards/types";
+import type { PullOutcome } from "@/lib/cards/finish";
+import type { PackLook } from "@/lib/packs/palette";
 import type { PullCallout } from "@/lib/cards/reveal";
 import type { OpeningEvent, OpeningState, Renderer } from "@/lib/packs/opening";
-import type { PackKind } from "@/db/schema";
 import { Card } from "@/components/cards/Card";
-import { RARITIES_DESC, RARITY_STYLES } from "@/lib/cards/style";
+import { FINISH_STYLES, finishOf } from "@/lib/cards/style";
+import { FINISHES_DESC } from "@/lib/cards/finish";
 import { pullCallout, revealOrder } from "@/lib/cards/reveal";
 import { INITIAL, reduce } from "@/lib/packs/opening";
 import { useReducedMotionPref } from "@/lib/ui/holo-tilt";
@@ -19,20 +21,25 @@ import { useImmersive } from "@/lib/ui/immersive";
 
 const CALLOUT_TEXT: Record<Exclude<PullCallout, null>, string> = {
   mythic: "Mythic pull!",
-  holo: "Holo foil pull!",
-  rare: "Rare pull!",
+  holo: "Holo pull!",
 };
+
+/** A card as it came out of a pack: its finish, and what it did to your copy. */
+export type PulledCard = CardData & { outcome?: PullOutcome };
 
 export interface PackOpeningProps {
   /** The pulled cards, in pull order (what the server recorded). */
-  cards: ReadonlyArray<CardData>;
-  kind: PackKind;
+  cards: ReadonlyArray<PulledCard>;
+  /** Which pack art: the set, or the First Edition look. */
+  look: PackLook;
   /** "Puzzle", "Daily", "First Edition". */
   title: string;
   /** Called once, when the summary is reached. */
   onComplete?: () => void;
   next?: { label: string; onClick: () => void };
   summary?: ReactNode;
+  /** The set it came from: the summary links to its checklist. */
+  setSlug?: string | null;
 }
 
 /**
@@ -44,15 +51,19 @@ export interface PackOpeningProps {
  */
 export function PackOpening({
   cards,
-  kind,
+  look,
   title,
   onComplete,
   next,
   summary,
+  setSlug = null,
 }: PackOpeningProps) {
   const reduceMotion = useReducedMotionPref();
   const ordered = useMemo(
-    () => revealOrder(cards).map((i) => cards[i]!),
+    () =>
+      revealOrder(cards.map((c) => ({ finish: finishOf(c) }))).map(
+        (i) => cards[i]!,
+      ),
     [cards],
   );
   const [state, setState] = useState<OpeningState>(INITIAL);
@@ -115,11 +126,10 @@ export function PackOpening({
   }, [state.phase, onComplete]);
 
   const onShake = useCallback(
-    (r: Rarity) => {
+    (r: Finish) => {
       void stage.start({
-        x:
-          r === "legendary" ? [0, -12, 12, -8, 8, -3, 0] : [0, -6, 6, -3, 3, 0],
-        transition: { duration: r === "legendary" ? 0.55 : 0.4 },
+        x: r === "mythic" ? [0, -12, 12, -8, 8, -3, 0] : [0, -6, 6, -3, 3, 0],
+        transition: { duration: r === "mythic" ? 0.55 : 0.4 },
       });
     },
     [stage],
@@ -137,6 +147,7 @@ export function PackOpening({
         title={title}
         next={next}
         summary={summary}
+        setSlug={setSlug}
         reduceMotion={reduceMotion}
       />
     );
@@ -144,15 +155,15 @@ export function PackOpening({
   const revealing = state.phase === "revealing" ? state : null;
   const current = revealing ? ordered[revealing.step] : undefined;
   const callout =
-    revealing?.faceUp && current ? pullCallout(current.rarity) : null;
+    revealing?.faceUp && current ? pullCallout(finishOf(current)) : null;
   const glMounted = renderer === "webgl" && !glDone;
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col items-center overflow-hidden px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
       <Burst
-        color={current ? RARITY_GLOW[current.rarity] : RARITY_GLOW.foil}
+        color={current ? FINISH_GLOW[finishOf(current)] : FINISH_GLOW.holo}
         visible={Boolean(revealing?.faceUp && callout)}
-        strong={current?.rarity === "legendary"}
+        strong={current ? finishOf(current) === "mythic" : false}
         reduceMotion={reduceMotion}
       />
 
@@ -200,7 +211,7 @@ export function PackOpening({
             >
               Card {revealing.step + 1} of {ordered.length}
               {current && revealing.faceUp
-                ? ` · ${RARITY_STYLES[current.rarity].label}`
+                ? ` · ${FINISH_STYLES[finishOf(current)].label}${outcomeNote(current)}`
                 : ""}
             </motion.p>
           )}
@@ -211,7 +222,7 @@ export function PackOpening({
       <motion.div className="card-stage relative z-10" animate={stage}>
         {sealedish && renderer === "css" && (
           <PackCss
-            kind={kind}
+            kind={look}
             title={title}
             count={cards.length}
             state={state}
@@ -221,7 +232,7 @@ export function PackOpening({
         )}
         {sealedish && renderer === "webgl" && !glReady && (
           <PackCss
-            kind={kind}
+            kind={look}
             title={title}
             count={cards.length}
             state={state}
@@ -236,7 +247,7 @@ export function PackOpening({
           >
             <Pack3D
               mode="opening"
-              kind={kind}
+              kind={look}
               title={title}
               count={cards.length}
               state={state}
@@ -260,7 +271,8 @@ export function PackOpening({
         {/* Mythic flash */}
         <AnimatePresence>
           {revealing?.faceUp &&
-            current?.rarity === "legendary" &&
+            current &&
+            finishOf(current) === "mythic" &&
             !reduceMotion && (
               <motion.div
                 key={`flash-${revealing.step}`}
@@ -311,8 +323,8 @@ export function PackOpening({
                   >
                     {shown ? (
                       <span
-                        className={`${RARITY_STYLES[c.rarity].gem} !h-2 !w-2`}
-                        aria-label={RARITY_STYLES[c.rarity].label}
+                        className={`${FINISH_STYLES[finishOf(c)].gem} !h-2 !w-2`}
+                        aria-label={FINISH_STYLES[finishOf(c)].label}
                       />
                     ) : (
                       <span className="sr-only">face down</span>
@@ -353,7 +365,7 @@ function calloutClass(c: Exclude<PullCallout, null>): string {
   if (c === "mythic")
     return "bg-[image:var(--ember)] bg-clip-text text-transparent";
   if (c === "holo") return "text-holo";
-  return "text-[var(--rarity-rare)]";
+  return "text-[var(--gold)]";
 }
 
 /** Light burst behind the stage: a radial core plus slow rotating rays. */
@@ -416,18 +428,20 @@ function Summary({
   title,
   next,
   summary,
+  setSlug,
   reduceMotion,
 }: {
-  cards: ReadonlyArray<CardData>;
+  cards: ReadonlyArray<PulledCard>;
   title: string;
   next?: { label: string; onClick: () => void };
   summary?: ReactNode;
+  setSlug: string | null;
   reduceMotion: boolean;
 }) {
   const best = cards[cards.length - 1];
-  const bestCallout = best ? pullCallout(best.rarity) : null;
-  const tally = RARITIES_DESC.map(
-    (r) => [r, cards.filter((c) => c.rarity === r).length] as const,
+  const bestCallout = best ? pullCallout(finishOf(best)) : null;
+  const tally = FINISHES_DESC.map(
+    (r) => [r, cards.filter((c) => finishOf(c) === r).length] as const,
   ).filter(([, n]) => n > 0);
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3">
@@ -439,20 +453,20 @@ function Summary({
           className={`display mt-1.5 text-[1.9rem] font-black leading-none sm:text-4xl ${bestCallout ? calloutClass(bestCallout) : "text-[var(--text)]"}`}
         >
           {bestCallout
-            ? `Best pull: ${RARITY_STYLES[best!.rarity].label}`
+            ? `Best pull: ${FINISH_STYLES[finishOf(best!)].label}`
             : "Pack opened"}
         </h2>
         <ul
           className="mt-3 flex flex-wrap items-center justify-center gap-2"
-          aria-label="Rarity tally"
+          aria-label="Finish tally"
         >
           {tally.map(([r, n]) => (
             <li
               key={r}
               className="inline-flex items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--panel)] px-3 py-1.5 font-mono text-xs"
             >
-              <span className={RARITY_STYLES[r].gem} aria-hidden />
-              {n} {RARITY_STYLES[r].label}
+              <span className={FINISH_STYLES[r].gem} aria-hidden />
+              {n} {FINISH_STYLES[r].label}
             </li>
           ))}
         </ul>
@@ -500,13 +514,37 @@ function Summary({
             {next.label}
           </button>
         )}
-        <Link
-          to="/binder"
-          className={`${next ? "btn-secondary" : "btn-primary"} w-full max-w-[320px] rounded-2xl px-8 text-sm sm:w-auto`}
-        >
-          Open binder
-        </Link>
+        {setSlug ? (
+          <Link
+            to="/sets/$slug"
+            params={{ slug: setSlug }}
+            className={`${next ? "btn-secondary" : "btn-primary"} w-full max-w-[320px] rounded-2xl px-8 text-sm sm:w-auto`}
+          >
+            See your {title} set
+          </Link>
+        ) : (
+          <Link
+            to="/binder"
+            className={`${next ? "btn-secondary" : "btn-primary"} w-full max-w-[320px] rounded-2xl px-8 text-sm sm:w-auto`}
+          >
+            Open binder
+          </Link>
+        )}
       </div>
     </div>
   );
+}
+
+/** What a duplicate did to your copy, for the reveal label. */
+function outcomeNote(card: PulledCard): string {
+  switch (card.outcome) {
+    case "upgraded":
+      return " · Upgraded!";
+    case "polished":
+      return ` · +1 polish (${card.plate?.polish ?? 1}/3)`;
+    case "kept":
+      return " · Already yours";
+    default:
+      return card.outcome === "new" ? " · New" : "";
+  }
 }

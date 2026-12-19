@@ -28,14 +28,9 @@ import {
 // `daily_plays` records signed-in completions (the puzzle-pack grant).
 // ──────────────────────────────────────────────────────────────────────────────
 
-export const RARITIES = [
-  "common",
-  "uncommon",
-  "rare",
-  "foil",
-  "legendary",
-] as const;
-export type Rarity = (typeof RARITIES)[number];
+/** How shiny a copy is: rolled per card when pulled (see lib/cards/finish). */
+export const FINISHES = ["standard", "foil", "holo", "mythic"] as const;
+export type Finish = (typeof FINISHES)[number];
 
 export const CARD_STATES = ["proof", "reading", "bound"] as const;
 export type CardState = (typeof CARD_STATES)[number];
@@ -44,7 +39,17 @@ export type CardState = (typeof CARD_STATES)[number];
 export const CARD_SOURCES = ["import", "pack", "daily"] as const;
 export type CardSource = (typeof CARD_SOURCES)[number];
 
-export const PACK_KINDS = ["daily", "puzzle", "first_edition"] as const;
+/**
+ * Where a pack came from. daily (showing up) and puzzle (finishing the daily)
+ * are opened from a set you pick; reward packs (set milestones) come with
+ * their set; first_edition holds five of your own imported books.
+ */
+export const PACK_KINDS = [
+  "daily",
+  "puzzle",
+  "first_edition",
+  "reward",
+] as const;
 export type PackKind = (typeof PACK_KINDS)[number];
 
 export const PUZZLE_MODES = [
@@ -187,9 +192,9 @@ export const verifications = sqliteTable(
 /**
  * One row per book (a Hardcover *work*, not an edition). Everything here is
  * derived from Hardcover by `src/lib/catalog/hardcover-map.ts`; nothing is
- * hand-curated. `rarity` is a readership percentile frozen at seed time
- * (fewer Hardcover readers = rarer); `in_pool` marks books eligible for packs
- * and the puzzle (cover, enough ratings, not a box set, deduped).
+ * hand-curated. `in_pool` marks books eligible for the daily puzzle (cover,
+ * enough ratings, not a box set, deduped). Packs draw from curated sets
+ * instead (`sets` / `set_books`), and shine belongs to each copy (`cards.finish`).
  */
 export const books = sqliteTable(
   "books",
@@ -219,7 +224,6 @@ export const books = sqliteTable(
     ratingsCount: integer("ratings_count").notNull().default(0),
     /** Hardcover users who marked it read. */
     readersCount: integer("readers_count").notNull().default(0),
-    rarity: text("rarity", { enum: RARITIES }).notNull().default("common"),
     inPool: integer("in_pool", { mode: "boolean" }).notNull().default(false),
     fetchedAt: integer("fetched_at", { mode: "timestamp" })
       .notNull()
@@ -266,8 +270,12 @@ export const cards = sqliteTable(
     readerNumber: integer("reader_number"),
     /** Bound from history (import / "I've read it") rather than read in Tome. */
     preTome: integer("pre_tome", { mode: "boolean" }).notNull().default(false),
-    /** The reader's own rating, 0.5–5. Drives the card's finish. */
+    /** The reader's own rating, 0.5–5. Drives the card's edge (gilt/holo). */
     rating: real("rating"),
+    /** This copy's finish: rolled when pulled, raised by duplicates. */
+    finish: text("finish", { enum: FINISHES }).notNull().default("standard"),
+    /** Duplicates toward the next finish tier (0–2). */
+    polish: integer("polish").notNull().default(0),
     updatedAt: integer("updated_at", { mode: "timestamp" })
       .notNull()
       .default(sql`(unixepoch())`),
@@ -299,6 +307,18 @@ export const packs = sqliteTable(
     ref: text("ref").notNull(),
     /** Preset for first-edition packs; rolled server-side on open otherwise. */
     bookIds: text("book_ids", { mode: "json" }).$type<Array<number>>(),
+    /** The set it's opened from: chosen by the player, preset on rewards. */
+    setSlug: text("set_slug"),
+    /** Reward packs: the hit slot's minimum finish. */
+    hitFloor: text("hit_floor", { enum: ["foil", "holo", "mythic"] }),
+    /** What opening produced: book, finish, and new/upgraded/polished/kept. */
+    pulls: text("pulls", { mode: "json" }).$type<
+      Array<{
+        bookId: number;
+        finish: Finish;
+        outcome: "new" | "upgraded" | "polished" | "kept";
+      }>
+    >(),
     createdAt: integer("created_at", { mode: "timestamp" })
       .notNull()
       .default(sql`(unixepoch())`),
@@ -308,6 +328,37 @@ export const packs = sqliteTable(
     // One grant per (user, kind, key): a second claim is a no-op.
     uniqueIndex("packs_grant_uq").on(t.userId, t.kind, t.ref),
     index("packs_user_open_idx").on(t.userId, t.openedAt),
+  ],
+);
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Sets (curated checklists packs are opened from)
+// ──────────────────────────────────────────────────────────────────────────────
+
+export const sets = sqliteTable("sets", {
+  slug: text("slug").primaryKey(),
+  name: text("name").notNull(),
+  code: text("code").notNull(),
+  pitch: text("pitch").notNull(),
+  position: integer("position").notNull().default(0),
+});
+
+export const setBooks = sqliteTable(
+  "set_books",
+  {
+    setSlug: text("set_slug")
+      .notNull()
+      .references(() => sets.slug, { onDelete: "cascade" }),
+    bookId: integer("book_id")
+      .notNull()
+      .references(() => books.id, { onDelete: "restrict" }),
+    /** Collector number within the set, 1-based. */
+    number: integer("number").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.setSlug, t.bookId] }),
+    // One set per book: checklists never overlap.
+    uniqueIndex("set_books_book_uq").on(t.bookId),
   ],
 );
 

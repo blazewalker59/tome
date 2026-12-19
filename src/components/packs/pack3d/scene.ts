@@ -56,7 +56,7 @@ import {
   fontsReady,
 } from "../art";
 import type { Side } from "@/lib/packs/opening";
-import type { PackKind } from "@/db/schema";
+import type { PackLook } from "@/lib/packs/palette";
 import { STACK } from "@/lib/packs/opening";
 
 const { W, H, C } = PACK;
@@ -189,7 +189,7 @@ export interface PackHandlers {
 export interface PackSceneOptions {
   /** Draw into this canvas; omit and the scene makes its own (see `canvas`). */
   canvas?: HTMLCanvasElement;
-  kind: PackKind;
+  kind: PackLook;
   title: string;
   count: number;
   handlers: PackHandlers;
@@ -204,7 +204,7 @@ interface PackTextures {
   palette: ReturnType<typeof drawPackArt>["palette"];
 }
 
-export const packKey = (kind: PackKind, title: string, count: number) =>
+export const packKey = (kind: PackLook, title: string, count: number) =>
   `${kind}|${title}|${count}`;
 
 type TearMode = "idle" | "follow" | "spring" | "auto" | "snapped";
@@ -275,7 +275,7 @@ export class PackScene {
   private swapping: {
     dir: number;
     t: number;
-    next: [PackKind, string, number] | null;
+    next: [PackLook, string, number] | null;
   } | null = null;
 
   private readonly onLost = (e: Event) => {
@@ -509,7 +509,7 @@ export class PackScene {
     this.handlers = h;
   }
 
-  private textures(kind: PackKind, title: string, count: number): PackTextures {
+  private textures(kind: PackLook, title: string, count: number): PackTextures {
     const key = packKey(kind, title, count);
     let t = this.texCache.get(key);
     if (!t) {
@@ -528,7 +528,7 @@ export class PackScene {
   }
 
   /** Show another pack immediately (same pose). */
-  setPack(kind: PackKind, title: string, count: number) {
+  setPack(kind: PackLook, title: string, count: number) {
     const key = packKey(kind, title, count);
     if (key === this.current) return;
     const t = this.textures(kind, title, count);
@@ -558,7 +558,7 @@ export class PackScene {
   }
 
   /** Carousel: slide this pack out toward `dir` (−1 left, 1 right) and the next one in. */
-  swap(kind: PackKind, title: string, count: number, dir: number) {
+  swap(kind: PackLook, title: string, count: number, dir: number) {
     if (!this.reusable) return;
     // Draw the next art now, while this pack is still on screen.
     this.textures(kind, title, count);

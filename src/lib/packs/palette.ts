@@ -1,6 +1,15 @@
-import type { PackKind } from "@/db/schema";
+/**
+ * Pack looks: each starter set has its own foil (3D pack and CSS fallback),
+ * plus the First Edition pack of your own imported books.
+ */
 
-/** Foil, ink and crimp colours for each pack kind (3D pack and CSS fallback). */
+export type PackLook =
+  | "modern-fantasy"
+  | "contemporary-fiction"
+  | "contemporary-nonfiction"
+  | "classics"
+  | "first_edition";
+
 export interface PackPalette {
   /** The foil's two gradient stops. */
   foil: readonly [string, string];
@@ -14,29 +23,51 @@ export interface PackPalette {
   glow: string;
 }
 
-export const PACK_PALETTE: Record<PackKind, PackPalette> = {
-  puzzle: {
-    foil: ["#d8ff5c", "#0f8f7c"],
-    ink: "#0d1410",
-    inkSoft: "#1d2b22",
-    hi: "#efffb0",
-    crimp: ["#9fd84a", "#e6ffb3"],
-    glow: "rgba(198,255,61,0.55)",
+export const PACK_PALETTE: Record<PackLook, PackPalette> = {
+  "modern-fantasy": {
+    foil: ["#9d7bff", "#1fb8e8"],
+    ink: "#0b0820",
+    inkSoft: "#1d1640",
+    hi: "#ebe3ff",
+    crimp: ["#8a6cf0", "#d9ecff"],
+    glow: "rgba(140,110,255,0.55)",
   },
-  daily: {
-    foil: ["#6fe8ff", "#3b55ff"],
-    ink: "#0a0f24",
-    inkSoft: "#17204a",
-    hi: "#c9f6ff",
-    crimp: ["#5aa6ff", "#d4f2ff"],
-    glow: "rgba(94,170,255,0.55)",
+  "contemporary-fiction": {
+    foil: ["#ffb38a", "#d8407f"],
+    ink: "#22091a",
+    inkSoft: "#3d1430",
+    hi: "#ffe6da",
+    crimp: ["#f08a7a", "#ffe1d4"],
+    glow: "rgba(255,120,140,0.5)",
   },
-  first_edition: {
-    foil: ["#ffe08a", "#c0722a"],
-    ink: "#2a0b16",
-    inkSoft: "#46142a",
+  "contemporary-nonfiction": {
+    foil: ["#7ff2c9", "#13807f"],
+    ink: "#061a17",
+    inkSoft: "#0f302b",
+    hi: "#dcfff3",
+    crimp: ["#5cd6b0", "#d8fff0"],
+    glow: "rgba(70,220,180,0.5)",
+  },
+  classics: {
+    foil: ["#f0cf7a", "#7a1f2b"],
+    ink: "#1e0a0e",
+    inkSoft: "#3a1520",
     hi: "#fff1c4",
     crimp: ["#d9a441", "#fff0bf"],
-    glow: "rgba(255,190,90,0.55)",
+    glow: "rgba(230,170,90,0.5)",
+  },
+  first_edition: {
+    foil: ["#f6f8fc", "#8d97ab"],
+    ink: "#121420",
+    inkSoft: "#262a3d",
+    hi: "#ffffff",
+    crimp: ["#b7bfcf", "#ffffff"],
+    glow: "rgba(220,228,245,0.45)",
   },
 };
+
+export function lookFor(setSlug: string | null | undefined): PackLook {
+  return setSlug && setSlug in PACK_PALETTE
+    ? (setSlug as PackLook)
+    : "first_edition";
+}

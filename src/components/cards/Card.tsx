@@ -5,7 +5,8 @@ import { Link } from "@tanstack/react-router";
 import type { CardData, Plate } from "@/lib/cards/types";
 import { CoverImage } from "@/components/CoverImage";
 import {
-  RARITY_STYLES,
+  FINISH_STYLES,
+  finishOf,
   formatGenre,
   genreCode,
   joinMeta,
@@ -49,15 +50,16 @@ export interface CardProps {
 }
 
 /**
- * A Tome card — an original TCG layout: name bar with rarity gem, art
+ * A Tome card — an original TCG layout: name bar with finish gem, art
  * window, type line (genre · year · set code), a text box with the book's
  * mood tags as "keywords" and a flavor line from the synopsis, and a
  * collector foot with the page count.
  *
- * Rarity speaks through the frame:
- *   common  → brushed steel        uncommon → mint
- *   rare    → gold + glitter edge  foil     → prismatic holo (Holo Foil)
- *   legendary → full-art cover behind an ember frame (Mythic)
+ * The copy's FINISH speaks through the frame (`data-print`):
+ *   standard → brushed steel     foil   → silver foil + glitter edge
+ *   holo     → prismatic holo    mythic → full-art cover, ember frame
+ * Your rating adds an EDGE once read (`data-edge`): gilt at 4★, holo at 5★.
+ * Set cards print their collector number in the foot ("MF 012/062").
  *
  * The front face is decorative and `aria-hidden`; the flip button's label
  * and the back face carry the accessible content, so screen readers get
@@ -81,7 +83,11 @@ export function Card({
   const [flipped, setFlipped] = useState(startFlipped);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const reduceMotion = useReducedMotionPref();
-  const rarity = RARITY_STYLES[card.rarity];
+  const finish = finishOf(card);
+  const look = FINISH_STYLES[finish];
+  const setLine = card.set
+    ? `${card.set.code} ${String(card.set.number).padStart(3, "0")}/${String(card.set.total).padStart(3, "0")}`
+    : null;
   const genreLabel = formatGenre(card.genre);
   const code = genreCode(card.genre);
   const authors = card.authors.join(", ");
@@ -94,10 +100,12 @@ export function Card({
     <div
       ref={rootRef}
       className={`tcg group ${className}`}
-      data-rarity={card.rarity}
+      data-print={finish}
       data-state={card.plate?.state}
-      data-finish={
-        card.plate?.state === "bound" ? card.plate.finish : undefined
+      data-edge={
+        card.plate?.edge && card.plate.edge !== "none"
+          ? card.plate.edge
+          : undefined
       }
       data-live={live ? "true" : undefined}
       aria-hidden={interactive ? undefined : true}
@@ -119,7 +127,7 @@ export function Card({
             <div className="tcg-inner">
               <div className="tcg-name">
                 <span>{card.title}</span>
-                <span className={rarity.gem} />
+                <span className={look.gem} />
               </div>
               <div className="tcg-art">
                 <CoverImage
@@ -168,7 +176,10 @@ export function Card({
               ) : (
                 <div className="tcg-foot">
                   <span className="truncate">
-                    {joinMeta(serial ? `${code} ${serial}` : code, authors)}
+                    {joinMeta(
+                      serial ? `${code} ${serial}` : (setLine ?? code),
+                      authors,
+                    )}
                   </span>
                   {card.pageCount > 0 && (
                     <span className="pp">{card.pageCount} pp</span>
@@ -176,8 +187,10 @@ export function Card({
                 </div>
               )}
             </div>
-            {card.rarity === "legendary" && (
-              <span className="tcg-serial">MYTHIC · DEEP CUT</span>
+            {finish === "mythic" && (
+              <span className="tcg-serial">
+                MYTHIC{setLine ? ` · ${setLine}` : ""}
+              </span>
             )}
             <div className="tcg-glare" />
           </div>
@@ -185,8 +198,11 @@ export function Card({
           {/* Back */}
           <div className="tcg-face tcg-back">
             <div className="flex items-center gap-2">
-              <span className={rarity.gem} aria-hidden />
-              <p className="eyebrow !text-[3.2cqw]">{rarity.label}</p>
+              <span className={look.gem} aria-hidden />
+              <p className="eyebrow !text-[3.2cqw]">
+                {card.plate ? look.label : "Standard"}
+                {card.set ? ` · ${card.set.name} #${card.set.number}` : ""}
+              </p>
             </div>
             <div>
               <h3 className="text-[var(--text)]">{card.title}</h3>
@@ -243,7 +259,7 @@ export function Card({
           type="button"
           onClick={() => setFlipped((f) => !f)}
           aria-pressed={flipped}
-          aria-label={`${card.title}${authors ? ` by ${authors}` : ""}. ${rarity.label}${genreLabel ? ` ${genreLabel}` : ""} card${card.plate ? `, ${STATE_LABEL[card.plate.state]}` : ""}. ${
+          aria-label={`${card.title}${authors ? ` by ${authors}` : ""}. ${look.label}${genreLabel ? ` ${genreLabel}` : ""} card${card.plate ? `, ${STATE_LABEL[card.plate.state]}` : ""}. ${
             flipped ? "Showing details; click to flip back." : "Click to flip."
           }`}
           className="absolute inset-0 z-10 cursor-pointer rounded-[4.6cqw] bg-transparent"
@@ -331,6 +347,14 @@ function PlateBlock({ plate }: { plate: Plate }) {
         </p>
       )}
       <p className="mt-[0.8cqw]">From: {plate.source}</p>
+      {plate.polish > 0 &&
+        plate.finish !== "holo" &&
+        plate.finish !== "mythic" && (
+          <p className="mt-[0.8cqw]" aria-label={`Polish ${plate.polish} of 3`}>
+            Polish {"●".repeat(plate.polish)}
+            {"○".repeat(Math.max(0, 3 - plate.polish))}
+          </p>
+        )}
     </div>
   );
 }

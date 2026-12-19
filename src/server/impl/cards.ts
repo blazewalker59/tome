@@ -14,6 +14,7 @@ import {
   requireSessionUser,
 } from "@/lib/auth/session";
 import { toCardData } from "@/lib/cards/book-to-card";
+import { setInfoFor } from "@/lib/sets/store";
 
 export interface Binder {
   /** Has this reader imported from Hardcover yet? (Drives the import card.) */
@@ -41,8 +42,12 @@ export async function getBinder(db: Database): Promise<Binder> {
     reading: [],
     proofs: [],
   };
+  const placed = await setInfoFor(
+    db,
+    rows.map((r) => r.book.id),
+  );
   for (const { card, book } of rows) {
-    const data = toCardData(book, card);
+    const data = toCardData(book, card, placed.get(book.id));
     if (card.state === "bound") out.bound.push(data);
     else if (card.state === "reading") out.reading.push(data);
     else out.proofs.push(data);
@@ -70,7 +75,11 @@ export async function getCard(db: Database, bookId: number): Promise<CardView> {
         .where(and(eq(cards.userId, user.id), eq(cards.bookId, bookId)))
     : [];
   return {
-    card: toCardData(book, mine),
+    card: toCardData(
+      book,
+      mine,
+      (await setInfoFor(db, [book.id])).get(book.id),
+    ),
     owned: Boolean(mine),
     signedIn: Boolean(user),
     ratingsCount: book.ratingsCount,

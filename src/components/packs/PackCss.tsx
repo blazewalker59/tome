@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { PACK, SEAM_Y, drawPackArt, fontsReady } from "./art";
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 import type { OpeningEvent, OpeningState, Side } from "@/lib/packs/opening";
-import type { PackKind } from "@/db/schema";
+import type { PackLook } from "@/lib/packs/palette";
 import {
   TEAR_COMMIT,
   TEAR_SNAP,
@@ -53,7 +53,7 @@ export function PackCss({
   poster = false,
   showcase = false,
 }: {
-  kind: PackKind;
+  kind: PackLook;
   title: string;
   count: number;
   state: OpeningState;

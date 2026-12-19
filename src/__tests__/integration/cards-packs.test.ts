@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { and, eq } from "drizzle-orm";
-import { resetDb, seedBooks, seedUser, testDb } from "./_helpers";
+import { resetDb, seedBooks, seedSet, seedUser, testDb } from "./_helpers";
 import { bookReaders, cards, packs } from "@/db/schema";
 import { addCards, applyCardAction } from "@/lib/cards/store";
 import { grantPack, openPack, unopenedPacks } from "@/lib/packs/store";
 import { mulberry32 } from "@/lib/puzzle/rng";
+import { grantMilestones, progressFor } from "@/lib/sets/store";
 
 beforeEach(async () => {
   await resetDb();
@@ -175,65 +176,196 @@ describe("packs", () => {
     expect(await unopenedPacks(db, u)).toHaveLength(3);
   });
 
-  it("opens with five distinct pool books the player didn't own, as unread proofs", async () => {
+  it("a daily/puzzle pack is opened from the set you pick", async () => {
     const db = testDb();
     const u = await seedUser(db);
-    await seedBooks(db, 12);
-    await seedBooks(db, 5, { inPool: false, startId: 100 });
-    await addCards(
-      db,
-      u,
-      [1, 2, 3].map((bookId) => ({
-        bookId,
-        state: "bound" as const,
-        source: "import" as const,
-      })),
-      { upgrade: true },
-    );
+    await seedBooks(db, 20);
+    await seedSet(db, "alpha", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    await seedSet(db, "beta", [11, 12, 13, 14, 15, 16, 17, 18, 19, 20]);
     await grantPack(db, u, "daily", "d1");
     const [pack] = await unopenedPacks(db, u);
-    const opened = await openPack(db, u, pack!.id, mulberry32(1));
+    await expect(openPack(db, u, pack!.id, mulberry32(1))).rejects.toThrow(
+      /Pick a set/,
+    );
+    await expect(
+      openPack(db, u, pack!.id, mulberry32(1), { setSlug: "nope" }),
+    ).rejects.toThrow(/No such set/);
+
+    const opened = await openPack(db, u, pack!.id, mulberry32(1), {
+      setSlug: "beta",
+    });
     expect(opened.fresh).toBe(true);
-    expect(new Set(opened.bookIds).size).toBe(5);
-    for (const id of opened.bookIds) {
-      expect(id).toBeGreaterThan(3); // not already owned
-      expect(id).toBeLessThan(100); // pool only
-      expect(await card(u, id)).toMatchObject({
+    expect(opened.setSlug).toBe("beta");
+    expect(opened.pulls).toHaveLength(5);
+    expect(new Set(opened.pulls.map((p) => p.bookId)).size).toBe(5);
+    expect(opened.pulls.some((p) => p.finish !== "standard")).toBe(true);
+    for (const p of opened.pulls) {
+      expect(p.bookId).toBeGreaterThan(10);
+      expect(p.outcome).toBe("new");
+      expect(await card(u, p.bookId)).toMatchObject({
         state: "proof",
         source: "pack",
         sourceRef: pack!.id,
+        finish: p.finish,
+        polish: 0,
       });
     }
+    const [row] = await db.select().from(packs).where(eq(packs.id, pack!.id));
+    expect(row).toMatchObject({ setSlug: "beta" });
+    expect(row!.pulls).toEqual(opened.pulls);
     expect(await unopenedPacks(db, u)).toHaveLength(0);
+  });
+
+  it("duplicates make your copy better, never a second card", async () => {
+    const db = testDb();
+    const u = await seedUser(db);
+    await seedBooks(db, 5);
+    await seedSet(db, "tiny", [1, 2, 3, 4, 5]);
+    await addCards(
+      db,
+      u,
+      [1, 2, 3, 4, 5].map((bookId) => ({
+        bookId,
+        state: "proof" as const,
+        source: "daily" as const,
+      })),
+      { upgrade: false },
+    );
+    // Two polish already: any pull now raises every copy a tier at least.
+    await db.update(cards).set({ polish: 2 }).where(eq(cards.userId, u));
+    await grantPack(db, u, "puzzle", "d1");
+    const [pack] = await unopenedPacks(db, u);
+    const opened = await openPack(db, u, pack!.id, mulberry32(5), {
+      setSlug: "tiny",
+    });
+    expect(opened.pulls.every((p) => p.outcome === "upgraded")).toBe(true);
+    const mine = await db.select().from(cards).where(eq(cards.userId, u));
+    expect(mine).toHaveLength(5);
+    for (const c of mine) {
+      expect(c.finish).not.toBe("standard");
+      expect(c.polish).toBe(0);
+      expect(c.source).toBe("daily"); // origin is kept
+    }
+  });
+
+  it("a duplicate at the same finish adds one polish", async () => {
+    const db = testDb();
+    const u = await seedUser(db);
+    await seedBooks(db, 5);
+    await seedSet(db, "tiny", [1, 2, 3, 4, 5]);
+    await addCards(
+      db,
+      u,
+      [1, 2, 3, 4, 5].map((bookId) => ({
+        bookId,
+        state: "proof" as const,
+        source: "daily" as const,
+      })),
+      { upgrade: false },
+    );
+    await db.update(cards).set({ finish: "foil" }).where(eq(cards.userId, u));
+    await grantPack(db, u, "puzzle", "d1");
+    const [pack] = await unopenedPacks(db, u);
+    const opened = await openPack(db, u, pack!.id, mulberry32(8), {
+      setSlug: "tiny",
+    });
+    for (const p of opened.pulls) {
+      const c = (await card(u, p.bookId))!;
+      if (p.outcome === "polished")
+        expect(c).toMatchObject({ finish: "foil", polish: 1 });
+      if (p.outcome === "upgraded")
+        expect(["holo", "mythic"]).toContain(c.finish);
+    }
   });
 
   it("opening twice (even concurrently) returns the same cards once", async () => {
     const db = testDb();
     const u = await seedUser(db);
     await seedBooks(db, 20);
+    await seedSet(
+      db,
+      "alpha",
+      Array.from({ length: 20 }, (_, i) => i + 1),
+    );
     await grantPack(db, u, "puzzle", "d1");
     const [pack] = await unopenedPacks(db, u);
     const [a, b] = await Promise.all([
-      openPack(db, u, pack!.id, mulberry32(1)),
-      openPack(db, u, pack!.id, mulberry32(2)),
+      openPack(db, u, pack!.id, mulberry32(1), { setSlug: "alpha" }),
+      openPack(db, u, pack!.id, mulberry32(2), { setSlug: "alpha" }),
     ]);
-    expect(a.bookIds).toEqual(b.bookIds);
+    expect(a.pulls).toEqual(b.pulls);
     expect([a.fresh, b.fresh].filter(Boolean)).toHaveLength(1);
     const mine = await db.select().from(cards).where(eq(cards.userId, u));
     expect(mine).toHaveLength(5);
   });
 
-  it("a First Edition opens its preset books without creating cards", async () => {
+  it("a First Edition presses your own imported books at Foil or better", async () => {
     const db = testDb();
     const u = await seedUser(db);
     await seedBooks(db, 6);
-    await grantPack(db, u, "first_edition", "import", [4, 5, 6]);
+    await addCards(
+      db,
+      u,
+      [4, 5, 6].map((bookId) => ({
+        bookId,
+        state: "bound" as const,
+        source: "import" as const,
+      })),
+      { upgrade: true },
+    );
+    await grantPack(db, u, "first_edition", "import", { bookIds: [4, 5, 6] });
     const [pack] = await db.select().from(packs).where(eq(packs.userId, u));
     const opened = await openPack(db, u, pack!.id, mulberry32(1));
-    expect(opened.bookIds).toEqual([4, 5, 6]);
+    expect(opened.pulls.map((p) => p.bookId)).toEqual([4, 5, 6]);
+    const mine = await db.select().from(cards).where(eq(cards.userId, u));
+    expect(mine).toHaveLength(3);
+    for (const c of mine) expect(c.finish).not.toBe("standard");
+  });
+
+  it("set milestones grant one bonus pack each, with a better hit", async () => {
+    const db = testDb();
+    const u = await seedUser(db);
+    await seedBooks(db, 8);
+    await seedSet(db, "eight", [1, 2, 3, 4, 5, 6, 7, 8]);
+    await addCards(
+      db,
+      u,
+      [1, 2].map((bookId) => ({
+        bookId,
+        state: "bound" as const,
+        source: "import" as const,
+      })),
+      { upgrade: true },
+    );
+    expect(await grantMilestones(db, u)).toBe(1); // 25% (imports count)
+    expect(await grantMilestones(db, u)).toBe(0); // idempotent
+    await addCards(
+      db,
+      u,
+      [3, 4].map((bookId) => ({
+        bookId,
+        state: "proof" as const,
+        source: "daily" as const,
+      })),
+      { upgrade: false },
+    );
+    expect(await grantMilestones(db, u)).toBe(1); // 50% (kept puzzle books count)
+    const rewards = (await unopenedPacks(db, u)).filter(
+      (p) => p.kind === "reward",
+    );
+    expect(rewards.map((p) => [p.setSlug, p.hitFloor, p.ref]).sort()).toEqual([
+      ["eight", "foil", "eight:25"],
+      ["eight", "holo", "eight:50"],
+    ]);
+    // A reward pack already knows its set and honours its floor.
+    const r = rewards.find((p) => p.hitFloor === "holo")!;
+    const opened = await openPack(db, u, r.id, mulberry32(4));
+    expect(opened.setSlug).toBe("eight");
     expect(
-      await db.select().from(cards).where(eq(cards.userId, u)),
-    ).toHaveLength(0);
+      opened.pulls.some((p) => p.finish === "holo" || p.finish === "mythic"),
+    ).toBe(true);
+    const progress = await progressFor(db, u);
+    expect(progress[0]!.completion.owned).toBeGreaterThanOrEqual(4);
   });
 
   it("can't open someone else's pack", async () => {

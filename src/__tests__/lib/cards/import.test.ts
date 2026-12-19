@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import library from "../../../../fixtures/hardcover-library.json";
 import type { HardcoverUserBook } from "@/lib/catalog/hardcover-map";
-import { finishFor } from "@/lib/cards/book-to-card";
+import { edgeFor } from "@/lib/cards/finish";
 import {
   FIRST_EDITION_SIZE,
   pickFirstEdition,
@@ -112,14 +112,14 @@ describe("pickFirstEdition", () => {
   });
 });
 
-describe("finish from rating", () => {
-  it("5★ holo, 4★ gilt, otherwise plain", () => {
-    expect([5, 4.5, 4, 3.5, null].map(finishFor)).toEqual([
+describe("edge from rating", () => {
+  it("5★ holo, 4★ gilt, otherwise none", () => {
+    expect([5, 4.5, 4, 3.5, null].map(edgeFor)).toEqual([
       "holo",
       "gilt",
       "gilt",
-      "plain",
-      "plain",
+      "none",
+      "none",
     ]);
   });
 });

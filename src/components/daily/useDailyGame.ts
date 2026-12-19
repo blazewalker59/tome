@@ -39,7 +39,7 @@ export function statusOf(play: PlayView | null): Status {
 }
 
 export function savedKey(view: DailyView, demo?: DemoParams): string {
-  return `tome-daily:v3:${view.date}:${view.mode}:${demo?.salt ?? "live"}`;
+  return `tome-daily:v4:${view.date}:${view.mode}:${demo?.salt ?? "live"}`;
 }
 
 /** Read today's local progress without mounting the game (for the intro). */

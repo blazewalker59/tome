@@ -1,20 +1,30 @@
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { PackOpening } from "@/components/packs/PackOpening";
-import { PACK_LOOK } from "@/routes/packs.index";
+import { lookFor } from "@/lib/packs/palette";
 import { listPacksFn, openPackFn } from "@/server/packs";
 
 /**
- * /packs/$id — open a pack. The server rolls and records the cards when the
- * page loads (never trusting a client roll); the tear-open and reveal are
- * the ceremony on top. Reloading an opened pack replays the same cards.
+ * /packs/$id?set=<slug> — open a pack. Earned daily/puzzle packs are opened
+ * from the set you picked on /packs; bonus packs know their set. The server
+ * rolls and records the cards when the page loads (never trusting a client
+ * roll); the tear-open and reveal are the ceremony on top. Reloading an
+ * opened pack replays the same cards.
  */
 export const Route = createFileRoute("/packs/$id")({
-  loader: async ({ params }) => {
+  validateSearch: (s: Record<string, unknown>): { set?: string } =>
+    typeof s.set === "string" && /^[a-z-]{2,40}$/.test(s.set)
+      ? { set: s.set }
+      : {},
+  loaderDeps: ({ search }) => ({ set: search.set }),
+  loader: async ({ params, deps }) => {
     try {
-      const pack = await openPackFn({ data: { id: params.id } });
+      const pack = await openPackFn({
+        data: { id: params.id, set: deps.set ?? null },
+      });
       const rest = await listPacksFn();
-      return { pack, next: rest[0]?.id ?? null };
+      return { pack, more: rest.packs.length > 0 };
     } catch {
+      // Unknown pack, or a pick-a-set pack opened without a set.
       throw redirect({ to: "/packs" });
     }
   },
@@ -22,22 +32,29 @@ export const Route = createFileRoute("/packs/$id")({
 });
 
 function OpenPackPage() {
-  const { pack, next } = Route.useLoaderData();
+  const { pack, more } = Route.useLoaderData();
   const navigate = useNavigate();
-  const look = PACK_LOOK[pack.kind];
   return (
     <main className="viewport-stage">
       <PackOpening
         key={pack.id}
         cards={pack.cards}
-        kind={pack.kind}
-        title={look.name}
+        look={
+          pack.kind === "first_edition"
+            ? "first_edition"
+            : lookFor(pack.setSlug)
+        }
+        title={
+          pack.kind === "first_edition"
+            ? "First Edition"
+            : (pack.setName ?? "Starter")
+        }
+        setSlug={pack.setSlug}
         next={
-          next
+          more
             ? {
-                label: "Open the next pack",
-                onClick: () =>
-                  void navigate({ to: "/packs/$id", params: { id: next } }),
+                label: "Open another pack",
+                onClick: () => void navigate({ to: "/packs" }),
               }
             : undefined
         }

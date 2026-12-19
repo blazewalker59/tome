@@ -220,10 +220,7 @@ function KeepBooksBox({
         to="/binder"
         className="mt-3 flex items-center gap-3 rounded-2xl border border-[var(--line)] px-4 py-3 text-left text-sm text-[var(--text)] no-underline"
       >
-        <BookCheck
-          aria-hidden
-          className="h-5 w-5 text-[var(--rarity-uncommon)]"
-        />
+        <BookCheck aria-hidden className="h-5 w-5 text-[var(--good)]" />
         <span className="flex-1">{kept}</span>
         <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--text-dim)]">
           Binder →
@@ -266,7 +263,7 @@ function KeepBooksBox({
                     on ? r.filter((x) => x !== b.id) : [...r, b.id],
                   )
                 }
-                className={`relative block w-full overflow-hidden rounded-lg border-2 ${on ? "border-[var(--rarity-uncommon)]" : "border-transparent"}`}
+                className={`relative block w-full overflow-hidden rounded-lg border-2 ${on ? "border-[var(--good)]" : "border-transparent"}`}
               >
                 <CoverImage
                   src={b.coverUrl ?? ""}
@@ -274,7 +271,7 @@ function KeepBooksBox({
                   className={`aspect-[2/3] w-full object-cover ${on ? "" : "opacity-60 grayscale"}`}
                 />
                 {on && (
-                  <span className="absolute right-1 top-1 grid h-4 w-4 place-items-center rounded-full bg-[var(--rarity-uncommon)] text-[var(--bg)]">
+                  <span className="absolute right-1 top-1 grid h-4 w-4 place-items-center rounded-full bg-[var(--good)] text-[var(--bg)]">
                     <Check aria-hidden className="h-3 w-3" />
                   </span>
                 )}

@@ -8,6 +8,7 @@ import {
 import { FlaskConical } from "lucide-react";
 import { AdminForbidden } from "@/components/AdminForbidden";
 import { checkAdminFn } from "@/server/admin";
+import { syncSetsFn } from "@/server/sets";
 import {
   catalogStatsFn,
   finalizeCatalogFn,
@@ -44,6 +45,30 @@ function AdminPage() {
 
   const say = (line: string) => setLog((l) => [...l, line]);
 
+  async function runSync() {
+    setBusy(true);
+    setLog([]);
+    try {
+      const r = await syncSetsFn();
+      for (const s of r.sets)
+        say(
+          `${s.slug}: ${s.books} books${s.missing.length ? ` · missing: ${s.missing.join("; ")}` : ""}`,
+        );
+      say(
+        !r.live
+          ? "No Hardcover token here, so missing books weren't looked up"
+          : r.added.length
+            ? `Added from Hardcover: ${r.added.join("; ")}`
+            : "Nothing new needed from Hardcover",
+      );
+      await router.invalidate();
+    } catch (e) {
+      say(`Sync failed: ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function runProbe() {
     setBusy(true);
     try {
@@ -66,11 +91,6 @@ function AdminPage() {
       }
       const f = await finalizeCatalogFn();
       say(`Finalized: ${f.pool} in pool of ${f.total} books`);
-      say(
-        `Rarity: ${Object.entries(f.byRarity)
-          .map(([k, v]) => `${k} ${v}`)
-          .join(", ")}`,
-      );
       say(
         `Genres: ${Object.entries(f.byGenre)
           .sort((a, b) => b[1] - a[1])
@@ -128,12 +148,29 @@ function AdminPage() {
 
       <section className="panel space-y-3 rounded-3xl p-5">
         <h2 className="display text-lg font-bold text-[var(--text)]">
+          Starter sets
+        </h2>
+        <p className="text-sm text-[var(--text-dim)]">
+          Writes the curated set lists (src/lib/sets/definitions.ts). Books
+          missing from the catalog are looked up on Hardcover by title and added
+          first.
+        </p>
+        <button
+          disabled={busy}
+          onClick={() => void runSync()}
+          className="btn-primary w-full rounded-2xl px-5 text-sm"
+        >
+          {busy ? "Working…" : "Sync sets"}
+        </button>
+      </section>
+
+      <section className="panel space-y-3 rounded-3xl p-5">
+        <h2 className="display text-lg font-bold text-[var(--text)]">
           Hardcover
         </h2>
         <p className="text-sm text-[var(--text-dim)]">
           Probe reads one page and writes nothing. Reseed fetches up to 2,000 of
-          the most-read books with 50+ ratings, then picks the pool and assigns
-          rarity.
+          the most-read books with 50+ ratings, then picks the puzzle pool.
         </p>
         <div className="flex flex-col gap-2 sm:flex-row">
           <button

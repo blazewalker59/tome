@@ -53,10 +53,10 @@ function WelcomePage() {
   }
 
   async function openFirstEdition() {
-    const packs = await listPacksFn();
-    const pack = packs.find((p) => p.kind === "first_edition") ?? packs[0];
+    const { packs } = await listPacksFn();
+    const pack = packs.find((p) => p.kind === "first_edition");
     if (pack) void navigate({ to: "/packs/$id", params: { id: pack.id } });
-    else void navigate({ to: "/binder" });
+    else void navigate({ to: "/packs" });
   }
 
   const s = result?.summary;

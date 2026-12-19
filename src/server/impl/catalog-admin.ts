@@ -6,7 +6,7 @@
  * lives. It's page-at-a-time (the admin page loops), so each request stays
  * short and the client shows progress:
  *   reseedPage(0..19)  → upsert up to 2,000 most-read books (≥50 ratings)
- *   finalize()         → pick the pool, assign readership rarity
+ *   finalize()         → pick the puzzle pool
  */
 
 import { eq, sql } from "drizzle-orm";
