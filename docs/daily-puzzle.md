@@ -20,15 +20,17 @@ books as cards.
 | Day | Mode | Goal | Feedback per guess |
 |---|---|---|---|
 | Mon | **Highest** | the 3 highest-rated of 15 | trio average · "N of 3 right" |
-| Tue | **Name the Author** | the author's name, letter by letter | hit/miss; each miss unlocks a clue |
+| Tue | **Name the Author** | the author's name, typed in full | right-position letters stay lit; each miss unlocks the next clue card |
 | Wed | **Closest** | the 3 books whose ratings are each nearest a shown target (mid-range) | average · "N of 3 right" |
 | Thu | **Lowest** | the 3 lowest-rated | average · "N of 3 right" |
-| Fri | **Name the Title** | a book's title, letter by letter | hit/miss; clues unlock |
+| Fri | **Name the Title** | a book's title, typed in full | same as Name the Author |
 | Sat | **Exact** | the one trio whose average (2 dp) equals the target | average · too high/low by how much |
 | Sun | **Middle** | the books ranked 7th–9th of 15 | average · "N of 3 right" |
 
-Rating modes: 4 guesses of 3 books. Word modes: 6 misses (a wrong letter or a
-wrong full solve). **Hints are optional and OFF by default**: when switched on
+Rating modes: 4 guesses of 3 books. Word modes: the answer is ONE unbroken run
+of letter blanks ("New Moon" = 7 blanks, typed `newmoon`; no word gaps, so
+length says nothing about word count). Guesses must be that many letters;
+clues are a swipeable stack of cards; 6 wrong guesses ends it. **Hints are optional and OFF by default**: when switched on
 before the first guess, they also mark which picks are in the answer.
 
 ### Why "Closest" works per book, not per trio average

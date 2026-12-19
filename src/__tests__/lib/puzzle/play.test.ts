@@ -208,15 +208,13 @@ describe("share strings", () => {
     ]);
   });
 
-  it("word modes share one square per move", () => {
+  it("word modes share one square per guess", () => {
     const state = replayWord(
       { answer: "Ann Leckie", clues: [], startClues: 0 },
-      [{ letter: "E" }, { letter: "Z" }, { solve: "Ann Leckie" }],
+      [{ solve: "annleckey" }, { solve: "Ann Leckie" }],
     );
     expect(wordShareText({ number: 22, mode: "author", state })).toBe(
-      ["Tome Daily #22 · Name the Author ✍️", "🟩🟥🎯", "1/6 misses"].join(
-        "\n",
-      ),
+      ["Tome Daily #22 · Name the Author ✍️", "🟥🎯", "1/6 misses"].join("\n"),
     );
   });
 });
