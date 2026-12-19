@@ -11,7 +11,7 @@ import {
 import type { PointerEvent as ReactPointerEvent } from "react";
 import type { PackHandlers, PackScene, ScreenFrame } from "./pack3d/scene";
 import type { OpeningEvent, OpeningState, Side } from "@/lib/packs/opening";
-import type { PackKind } from "@/db/schema";
+import type { PackLook } from "@/lib/packs/palette";
 import {
   TEAR_COMMIT,
   TEAR_SNAP,
@@ -38,7 +38,7 @@ interface Grip {
 }
 
 type Props = {
-  kind: PackKind;
+  kind: PackLook;
   title: string;
   count: number;
   onReady: () => void;

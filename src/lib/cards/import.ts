@@ -21,7 +21,7 @@ import type { BookRow, HardcoverUserBook } from "@/lib/catalog/hardcover-map";
 import type { NewCard } from "@/lib/cards/store";
 import { users } from "@/db/schema";
 import { toBookRow } from "@/lib/catalog/hardcover-map";
-import { rarityLookup, upsertBooks } from "@/lib/catalog/store";
+import { upsertBooks } from "@/lib/catalog/store";
 import { addCards } from "@/lib/cards/store";
 import { grantPack } from "@/lib/packs/store";
 
@@ -123,12 +123,14 @@ export async function runImport(
   userBooks: ReadonlyArray<HardcoverUserBook>,
 ): Promise<ImportSummary> {
   const plan = planImport(userBooks.slice(0, MAX_IMPORT), username);
-  await upsertBooks(db, plan.rows, { rarity: await rarityLookup(db) });
+  await upsertBooks(db, plan.rows);
   const created = await addCards(db, userId, plan.cards, { upgrade: true });
   const firstEdition = pickFirstEdition(plan);
   const firstEditionPack =
     firstEdition.length > 0 &&
-    (await grantPack(db, userId, "first_edition", "import", firstEdition));
+    (await grantPack(db, userId, "first_edition", "import", {
+      bookIds: firstEdition,
+    }));
   await db
     .update(users)
     .set({ hardcoverUsername: username, importedAt: new Date() })

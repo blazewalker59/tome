@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   AnimatePresence,
   motion,
@@ -26,6 +27,10 @@ export function Sheet({
   children: ReactNode;
 }) {
   const reduce = useReducedMotion();
+  // Portal to <body>: a sheet opened inside a fixed stage (e.g. /packs)
+  // would otherwise be trapped in its stacking context, under the tab bar.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   const panel = useRef<HTMLDivElement>(null);
   const drag = useDragControls();
 
@@ -42,7 +47,8 @@ export function Sheet({
     };
   }, [open, onClose]);
 
-  return (
+  if (!mounted) return null;
+  return createPortal(
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center">
@@ -111,6 +117,7 @@ export function Sheet({
           </motion.div>
         </div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }

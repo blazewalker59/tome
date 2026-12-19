@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { LayoutGrid, Puzzle, Sparkles } from "lucide-react";
 import { usePackCount } from "@/lib/packs/pack-count";
 import { useIsImmersive } from "@/lib/ui/immersive";
@@ -107,6 +107,7 @@ export default function BottomTabs() {
           to="/packs"
           label="Packs"
           badge={packs}
+          also={["/sets"]}
           icon={<Sparkles aria-hidden className="h-5 w-5" />}
         />
         <Tab
@@ -125,14 +126,20 @@ function Tab({
   icon,
   badge = null,
   exact = false,
+  also = [],
 }: {
   to: string;
   label: string;
   icon: React.ReactNode;
   badge?: number | null;
   exact?: boolean;
+  /** Other path prefixes that belong to this tab (e.g. /sets under Packs). */
+  also?: ReadonlyArray<string>;
 }) {
-  const base = "bottom-tab";
+  const path = useRouterState({ select: (r) => r.location.pathname });
+  const base = also.some((p) => path.startsWith(p))
+    ? "bottom-tab is-active"
+    : "bottom-tab";
   return (
     <li>
       <Link

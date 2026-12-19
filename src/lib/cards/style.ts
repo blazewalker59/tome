@@ -1,82 +1,29 @@
-import type { Rarity } from "./types";
+import { FINISH_LABEL } from "./finish";
+import type { Finish } from "./types";
 
-export interface RarityStyle {
-  /** Tailwind classes for a rarity-colored ring around a thumbnail/tile. */
-  ring: string;
-  /** Soft tinted background for rarity chips. */
-  gemBg: string;
-  /** Text color for rarity chips. */
-  gemText: string;
-  /** `.gem` modifier class — a small rotated diamond in the rarity color. */
+export interface FinishStyle {
+  /** `.gem` modifier class: a small rotated diamond in the finish colour. */
   gem: string;
-  /** Label shown in the UI. */
   label: string;
-  /** Sparkle/glow intensity (0–4) used by the rip animation. */
+  /** Sparkle/glow intensity (0–3) used by the reveal. */
   glow: number;
 }
 
 /**
- * Holo Night rarity presentation.
- *
- * Presentation only: "Holo Foil" and "Mythic" are display names for the
- * stored `foil` and `legendary` tiers. Rarity is readership-based (fewest
- * Hardcover readers = rarest; see `src/lib/catalog/hardcover-map.ts`), and
- * Mythic is the least-read 3% of the pool. That's a catalog fact, NOT a
- * pull rate, and the UI must never present it as one.
- *
- * Progression: steel → mint → gold → prismatic holo → ember.
+ * Holo Night finish presentation: steel → silver foil → prismatic holo →
+ * ember Mythic. A finish belongs to a copy, never to a book.
  */
-export const RARITY_STYLES: Record<Rarity, RarityStyle> = {
-  common: {
-    ring: "ring-1 ring-[color:var(--rarity-common)]",
-    gemBg: "bg-[color:var(--rarity-common-soft)]",
-    gemText: "text-[color:var(--rarity-common)]",
-    gem: "gem gem-common",
-    label: "Common",
-    glow: 0,
-  },
-  uncommon: {
-    ring: "ring-2 ring-[color:var(--rarity-uncommon)]",
-    gemBg: "bg-[color:var(--rarity-uncommon-soft)]",
-    gemText: "text-[color:var(--rarity-uncommon)]",
-    gem: "gem gem-uncommon",
-    label: "Uncommon",
-    glow: 1,
-  },
-  rare: {
-    ring: "ring-2 ring-[color:var(--rarity-rare)]",
-    gemBg: "bg-[color:var(--rarity-rare-soft)]",
-    gemText: "text-[color:var(--rarity-rare)]",
-    gem: "gem gem-rare",
-    label: "Rare",
-    glow: 2,
-  },
-  foil: {
-    ring: "ring-2 ring-[color:var(--rarity-foil)]",
-    gemBg: "bg-[color:var(--rarity-foil-soft)]",
-    gemText: "text-[color:var(--rarity-foil)]",
-    gem: "gem gem-foil",
-    label: "Holo Foil",
-    glow: 3,
-  },
-  legendary: {
-    ring: "ring-[3px] ring-[color:var(--rarity-legendary)]",
-    gemBg: "bg-[color:var(--rarity-legendary-soft)]",
-    gemText: "text-[color:var(--rarity-legendary)]",
-    gem: "gem gem-legendary",
-    label: "Mythic",
-    glow: 4,
-  },
+export const FINISH_STYLES: Record<Finish, FinishStyle> = {
+  standard: { gem: "gem gem-standard", label: FINISH_LABEL.standard, glow: 0 },
+  foil: { gem: "gem gem-foil", label: FINISH_LABEL.foil, glow: 1 },
+  holo: { gem: "gem gem-holo", label: FINISH_LABEL.holo, glow: 2 },
+  mythic: { gem: "gem gem-mythic", label: FINISH_LABEL.mythic, glow: 3 },
 };
 
-/** Rarities from rarest to most common — the order collectors scan in. */
-export const RARITIES_DESC: ReadonlyArray<Rarity> = [
-  "legendary",
-  "foil",
-  "rare",
-  "uncommon",
-  "common",
-];
+/** The finish of a card as shown: an unowned card is a Standard print. */
+export function finishOf(card: { plate?: { finish: Finish } }): Finish {
+  return card.plate?.finish ?? "standard";
+}
 
 /**
  * Title-case a kebab-case genre slug for display.

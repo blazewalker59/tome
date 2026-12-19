@@ -4,7 +4,7 @@ import { BookCheck, BookOpen, Star, Undo2 } from "lucide-react";
 import type { CardAction } from "@/lib/cards/store";
 import type { CardView } from "@/server/cards";
 import { Card } from "@/components/cards/Card";
-import { RARITY_STYLES } from "@/lib/cards/style";
+import { FINISH_STYLES, finishOf } from "@/lib/cards/style";
 import { cardActionFn, getCardFn } from "@/server/cards";
 
 /**
@@ -54,10 +54,9 @@ function CardPage() {
 
       <section className="text-center sm:text-left">
         <p className="eyebrow">
-          {RARITY_STYLES[view.card.rarity].label}
           {plate
-            ? ` · ${plate.state === "bound" ? "Read" : plate.state === "reading" ? "Reading" : "Unread proof"}`
-            : ""}
+            ? `${FINISH_STYLES[finishOf(view.card)].label} · ${plate.state === "bound" ? "Read" : plate.state === "reading" ? "Reading" : "Unread proof"}`
+            : "Not in your binder"}
         </p>
         <h1 className="display mt-2 text-3xl font-black text-[var(--text)]">
           {view.card.title}
@@ -65,6 +64,16 @@ function CardPage() {
         <p className="mt-1 text-[var(--text-dim)]">
           {view.card.authors.join(", ")}
         </p>
+        {view.card.set && (
+          <Link
+            to="/sets/$slug"
+            params={{ slug: view.card.set.slug }}
+            className="mt-2 inline-flex rounded-full border border-[var(--line)] px-3 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--text-dim)] no-underline"
+          >
+            {view.card.set.name} · #{view.card.set.number} of{" "}
+            {view.card.set.total}
+          </Link>
+        )}
         <p className="mt-3 font-mono text-xs text-[var(--text-dim)]">
           {view.rating ? `★${view.rating.toFixed(2)} · ` : ""}
           {view.ratingsCount.toLocaleString("en-US")} Hardcover ratings ·{" "}
@@ -204,7 +213,7 @@ function Stars({
           >
             <Star
               aria-hidden
-              className={`h-5 w-5 ${on ? "fill-[var(--rarity-rare)] text-[var(--rarity-rare)]" : "text-[var(--text-faint)]"}`}
+              className={`h-5 w-5 ${on ? "fill-[var(--gold)] text-[var(--gold)]" : "text-[var(--text-faint)]"}`}
             />
           </button>
         );

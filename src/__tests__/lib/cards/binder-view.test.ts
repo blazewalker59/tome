@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CardData, Rarity } from "@/lib/cards/types";
+import type { CardData, Finish } from "@/lib/cards/types";
 import type { CardSource } from "@/db/schema";
 import {
   DEFAULT_QUERY,
@@ -24,7 +24,7 @@ let n = 0;
 function card(
   title: string,
   opts: {
-    rarity?: Rarity;
+    finish?: Finish;
     genre?: string;
     authors?: Array<string>;
     origin?: CardSource;
@@ -42,7 +42,6 @@ function card(
     pageCount: 100,
     publishedYear: 2020,
     genre: opts.genre ?? "fantasy",
-    rarity: opts.rarity ?? "common",
     moodTags: [],
     plate: {
       state: "proof",
@@ -50,7 +49,9 @@ function card(
       boundAt: opts.boundAt ?? null,
       preTome: false,
       rating: opts.rating ?? null,
-      finish: "plain",
+      finish: opts.finish ?? "standard",
+      polish: 0,
+      edge: "none",
       source: "Pack",
       origin: opts.origin ?? "pack",
       acquiredAt: opts.acquiredAt ?? 0,
@@ -60,35 +61,35 @@ function card(
 
 const CARDS = [
   card("The Hobbit", {
-    rarity: "rare",
+    finish: "holo",
     genre: "fantasy",
     authors: ["J.R.R. Tolkien"],
     origin: "import",
     acquiredAt: 1,
   }),
   card("A Wizard of Earthsea", {
-    rarity: "legendary",
+    finish: "mythic",
     genre: "fantasy",
     authors: ["Ursula K. Le Guin"],
     origin: "pack",
     acquiredAt: 3,
   }),
   card("Dune", {
-    rarity: "common",
+    finish: "standard",
     genre: "science-fiction",
     authors: ["Frank Herbert"],
     origin: "daily",
     acquiredAt: 5,
   }),
   card("Good Omens", {
-    rarity: "uncommon",
+    finish: "foil",
     genre: "fantasy",
     authors: ["Terry Pratchett", "Neil Gaiman"],
     origin: "pack",
     acquiredAt: 4,
   }),
   card("Neuromancer", {
-    rarity: "rare",
+    finish: "holo",
     genre: "science-fiction",
     authors: ["William Gibson"],
     origin: "pack",
@@ -108,9 +109,9 @@ describe("sorting", () => {
     ]);
   });
 
-  it("rarity: rarest first, then by title", () => {
+  it("finish: rarest first, then by title", () => {
     expect(
-      titles(applyQuery(CARDS, { ...DEFAULT_QUERY, sort: "rarity" }, "unread")),
+      titles(applyQuery(CARDS, { ...DEFAULT_QUERY, sort: "finish" }, "unread")),
     ).toEqual([
       "A Wizard of Earthsea",
       "The Hobbit",
@@ -175,19 +176,19 @@ describe("sorting", () => {
     ).toBe("Dune");
   });
 
-  it("groups into rarity sections only when sorted by rarity", () => {
+  it("groups into finish sections only when sorted by finish", () => {
     const sorted = applyQuery(
       CARDS,
-      { ...DEFAULT_QUERY, sort: "rarity" },
+      { ...DEFAULT_QUERY, sort: "finish" },
       "unread",
     );
     expect(
-      groupCards(sorted, "rarity").map((g) => [g.label, g.cards.length]),
+      groupCards(sorted, "finish").map((g) => [g.label, g.cards.length]),
     ).toEqual([
       ["Mythic", 1],
-      ["Rare", 2],
-      ["Uncommon", 1],
-      ["Common", 1],
+      ["Holo", 2],
+      ["Foil", 1],
+      ["Standard", 1],
     ]);
     expect(groupCards(sorted, "title")).toHaveLength(1);
   });
@@ -195,8 +196,8 @@ describe("sorting", () => {
 
 describe("filtering", () => {
   it("multi-select within a facet is OR, across facets is AND", () => {
-    let q = toggle(DEFAULT_QUERY, "rarity", "rare");
-    q = toggle(q, "rarity", "legendary");
+    let q = toggle(DEFAULT_QUERY, "finish", "holo");
+    q = toggle(q, "finish", "mythic");
     expect(titles(applyQuery(CARDS, q, "unread")).sort()).toEqual([
       "A Wizard of Earthsea",
       "Neuromancer",
@@ -253,10 +254,10 @@ describe("facet options", () => {
 
   it("count with the other facets applied, so no chip leads to nothing", () => {
     const q = toggle(DEFAULT_QUERY, "genre", "science-fiction");
-    const rarity = facetOptions(CARDS, q, "rarity");
-    expect(rarity.map((o) => [o.value, o.count])).toEqual([
-      ["rare", 1],
-      ["common", 1],
+    const finishes = facetOptions(CARDS, q, "finish");
+    expect(finishes.map((o) => [o.value, o.count])).toEqual([
+      ["holo", 1],
+      ["standard", 1],
     ]);
   });
 
@@ -269,10 +270,42 @@ describe("facet options", () => {
     });
   });
 
-  it("rarity options run rarest first", () => {
+  it("finish options run rarest first", () => {
     expect(
-      facetOptions(CARDS, DEFAULT_QUERY, "rarity").map((o) => o.value),
-    ).toEqual(["legendary", "rare", "uncommon", "common"]);
+      facetOptions(CARDS, DEFAULT_QUERY, "finish").map((o) => o.value),
+    ).toEqual(["mythic", "holo", "foil", "standard"]);
+  });
+});
+
+describe("set filter", () => {
+  const inSet = (c: CardData, slug: string, name: string): CardData => ({
+    ...c,
+    set: { slug, code: "XX", name, number: 1, total: 10 },
+  });
+  const withSets = [
+    inSet(CARDS[0]!, "classics", "Classics"),
+    inSet(CARDS[1]!, "modern-fantasy", "Modern Fantasy"),
+    CARDS[2]!,
+  ];
+
+  it("filters to a set and labels options with the set's name", () => {
+    expect(
+      applyQuery(
+        withSets,
+        toggle(DEFAULT_QUERY, "set", "classics"),
+        "unread",
+      ).map((c) => c.id),
+    ).toEqual([CARDS[0]!.id]);
+    expect(
+      facetOptions(withSets, DEFAULT_QUERY, "set")
+        .map((o) => o.label)
+        .sort(),
+    ).toEqual(["Classics", "Modern Fantasy"]);
+  });
+
+  it("round-trips through the URL", () => {
+    const q = toggle(DEFAULT_QUERY, "set", "classics");
+    expect(parseQuery(toSearch(q) as Record<string, unknown>)).toEqual(q);
   });
 });
 
@@ -281,7 +314,7 @@ describe("URL and storage", () => {
     expect(toSearch(DEFAULT_QUERY)).toEqual({});
     const q = {
       ...toggle(
-        toggle(DEFAULT_QUERY, "rarity", "rare"),
+        toggle(DEFAULT_QUERY, "finish", "holo"),
         "author",
         "Ursula K. Le Guin",
       ),
@@ -294,13 +327,13 @@ describe("URL and storage", () => {
     expect(
       parseQuery({
         sort: "nope",
-        rarity: ["mythical", "rare"],
+        finish: ["mythical", "holo"],
         source: "pack",
         genre: "",
       }),
     ).toEqual({
       ...DEFAULT_QUERY,
-      rarity: ["rare"],
+      finish: ["holo"],
       source: ["pack"],
     });
     expect(isDefault(parseQuery({}))).toBe(true);
@@ -314,7 +347,7 @@ describe("URL and storage", () => {
     };
     const query = {
       ...toggle(DEFAULT_QUERY, "genre", "fantasy"),
-      sort: "rarity" as const,
+      sort: "finish" as const,
     };
     saveView(storage, { tab: "unread", query });
     expect(mem.has(STORAGE_KEY)).toBe(true);

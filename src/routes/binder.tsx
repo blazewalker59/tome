@@ -7,7 +7,7 @@ import {
 } from "@tanstack/react-router";
 import { ArrowDownUp, Check, ChevronDown, Download, X } from "lucide-react";
 import type { ReactNode } from "react";
-import type { CardData } from "@/lib/cards/types";
+import type { CardData, Finish } from "@/lib/cards/types";
 import type {
   BinderQuery,
   FacetKey,
@@ -16,7 +16,7 @@ import type {
 } from "@/lib/cards/binder-view";
 import { Card } from "@/components/cards/Card";
 import { Sheet } from "@/components/Sheet";
-import { RARITY_STYLES } from "@/lib/cards/style";
+import { FINISH_STYLES } from "@/lib/cards/style";
 import {
   SORT_LABEL,
   activeFilters,
@@ -37,7 +37,7 @@ import { getBinderFn } from "@/server/cards";
 /**
  * /binder — the collection. Three shelves as three equal tiles (they're the
  * tabs): Read, Reading, Unread. Under them, one row of quick controls: sort,
- * Genre / Author / Source pickers (bottom sheets with counts), and rarity as
+ * Set / Genre / Author / Source pickers (bottom sheets with counts), and finish as
  * one-tap chips. Everything lives in the URL (back keeps it) and the last
  * view is remembered for next time. Newest first by default.
  */
@@ -75,7 +75,7 @@ function caption(card: CardData, tab: Shelf, sort: SortKey): string | null {
   if (sort === "author") return card.authors[0] ?? null;
   if (sort === "rating")
     return p?.rating ? `${"★".repeat(Math.round(p.rating))}` : "Unrated";
-  if (tab === "read" && p && sort !== "rarity") {
+  if (tab === "read" && p && sort !== "finish") {
     const when = p.boundAt ? monthYear(p.boundAt) : "Before Tome";
     return p.readerNumber ? `#${p.readerNumber} · ${when}` : when;
   }
@@ -218,6 +218,13 @@ function BinderPage() {
         </Link>
       )}
 
+      <Link
+        to="/sets"
+        className="mx-auto mt-3 flex w-fit items-center gap-1.5 rounded-full border border-[var(--line)] px-3.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--text-dim)] no-underline"
+      >
+        Starter sets · your progress →
+      </Link>
+
       {shelfCards.length > 0 && (
         <Controls
           cards={shelfCards}
@@ -276,7 +283,7 @@ function BinderPage() {
         }}
         onClose={() => setSheet(null)}
       />
-      {(["genre", "author", "source"] as const).map((f) => (
+      {(["set", "genre", "author", "source"] as const).map((f) => (
         <FacetSheet
           key={f}
           open={sheet === f}
@@ -292,7 +299,8 @@ function BinderPage() {
 }
 
 const FACET_TITLE: Record<FacetKey, string> = {
-  rarity: "Rarity",
+  finish: "Finish",
+  set: "Set",
   genre: "Genre",
   author: "Author",
   source: "Source",
@@ -313,8 +321,8 @@ function Controls({
   onQuery: (q: BinderQuery) => void;
   onOpen: (s: FacetKey | "sort") => void;
 }) {
-  const rarity = useMemo(
-    () => facetOptions(cards, query, "rarity"),
+  const finishes = useMemo(
+    () => facetOptions(cards, query, "finish"),
     [cards, query],
   );
   const sources = useMemo(
@@ -323,7 +331,7 @@ function Controls({
   );
   const n = activeFilters(query);
   const chips: Array<{ facet: FacetKey; value: string; label: string }> = [];
-  for (const f of ["genre", "author", "source"] as const)
+  for (const f of ["set", "genre", "author", "source"] as const)
     for (const o of facetOptions(cards, query, f))
       if (o.on) chips.push({ facet: f, value: o.value, label: o.label });
 
@@ -335,7 +343,7 @@ function Controls({
           <ArrowDownUp aria-hidden className="h-3.5 w-3.5" />
           {SORT_LABEL[sort]}
         </Pill>
-        {(["genre", "author"] as const).map((f) => (
+        {(["set", "genre", "author"] as const).map((f) => (
           <Pill
             key={f}
             onClick={() => onOpen(f)}
@@ -358,20 +366,20 @@ function Controls({
         )}
       </div>
 
-      {/* Row 2: rarity, one tap each */}
-      {rarity.length > 1 || query.rarity.length > 0 ? (
+      {/* Row 2: finish, one tap each */}
+      {finishes.length > 1 || query.finish.length > 0 ? (
         <div
           className="no-scrollbar -mx-4 mt-2 flex gap-1.5 overflow-x-auto px-4"
           role="group"
-          aria-label="Rarity"
+          aria-label="Finish"
         >
-          {rarity.map((o) => (
+          {finishes.map((o) => (
             <button
               key={o.value}
               type="button"
               aria-pressed={o.on}
               onClick={() =>
-                onQuery(toggle(query, "rarity", o.value as CardData["rarity"]))
+                onQuery(toggle(query, "finish", o.value as Finish))
               }
               className={`chip inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 text-[12px] ${
                 o.on
@@ -380,7 +388,7 @@ function Controls({
               }`}
             >
               <span
-                className={`${RARITY_STYLES[o.value as CardData["rarity"]].gem} !h-2 !w-2`}
+                className={`${FINISH_STYLES[o.value as Finish].gem} !h-2 !w-2`}
                 aria-hidden
               />
               {o.label}
@@ -469,7 +477,7 @@ function SortSheet({
 }) {
   const hint: Record<SortKey, string> = {
     recent: tab === "read" ? "Most recently read first" : "Newest first",
-    rarity: "Mythic down to Common, in sections",
+    finish: "Mythic down to Standard, in sections",
     title: "A to Z, ignoring “The”",
     author: "By surname",
     rating: "Your stars, highest first",
@@ -607,7 +615,7 @@ const Grid = memo(function Grid({
             {g.label && (
               <h2 className="mb-2 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--text-dim)]">
                 <span
-                  className={`${RARITY_STYLES[g.key as CardData["rarity"]].gem} !h-2 !w-2`}
+                  className={`${FINISH_STYLES[g.key as Finish].gem} !h-2 !w-2`}
                   aria-hidden
                 />
                 {g.label}

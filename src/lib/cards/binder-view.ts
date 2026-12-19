@@ -4,24 +4,27 @@
  * storage helpers take a Storage), so it's unit-tested and memoizable.
  */
 
-import type { CardData, Rarity } from "@/lib/cards/types";
+import type { CardData, Finish } from "@/lib/cards/types";
 import type { CardSource } from "@/db/schema";
-import { RARITIES_DESC, RARITY_STYLES, formatGenre } from "@/lib/cards/style";
+import { FINISH_STYLES, finishOf, formatGenre } from "@/lib/cards/style";
+import { FINISHES_DESC, FINISH_RANK } from "@/lib/cards/finish";
 
 export type Shelf = "read" | "reading" | "unread";
-export type SortKey = "recent" | "rarity" | "title" | "author" | "rating";
+export type SortKey = "recent" | "finish" | "title" | "author" | "rating";
 
 export interface BinderQuery {
   sort: SortKey;
-  rarity: Array<Rarity>;
+  finish: Array<Finish>;
+  set: Array<string>;
   genre: Array<string>;
   author: Array<string>;
   source: Array<CardSource>;
 }
 
-export type FacetKey = "rarity" | "genre" | "author" | "source";
+export type FacetKey = "finish" | "set" | "genre" | "author" | "source";
 export const FACETS: ReadonlyArray<FacetKey> = [
-  "rarity",
+  "finish",
+  "set",
   "genre",
   "author",
   "source",
@@ -34,7 +37,8 @@ export const FACETS: ReadonlyArray<FacetKey> = [
  */
 export const DEFAULT_QUERY: BinderQuery = {
   sort: "recent",
-  rarity: [],
+  finish: [],
+  set: [],
   genre: [],
   author: [],
   source: [],
@@ -42,7 +46,7 @@ export const DEFAULT_QUERY: BinderQuery = {
 
 export const SORT_LABEL: Record<SortKey, string> = {
   recent: "Recent",
-  rarity: "Rarity",
+  finish: "Finish",
   title: "Title",
   author: "Author",
   rating: "My rating",
@@ -51,8 +55,8 @@ export const SORT_LABEL: Record<SortKey, string> = {
 /** Your rating only exists on books you've read. */
 export function sortsFor(shelf: Shelf): Array<SortKey> {
   return shelf === "read"
-    ? ["recent", "rarity", "title", "author", "rating"]
-    : ["recent", "rarity", "title", "author"];
+    ? ["recent", "finish", "title", "author", "rating"]
+    : ["recent", "finish", "title", "author"];
 }
 
 export const SOURCE_LABEL: Record<CardSource, string> = {
@@ -64,7 +68,7 @@ export const SOURCE_LABEL: Record<CardSource, string> = {
 const SOURCES: ReadonlyArray<CardSource> = ["import", "daily", "pack"];
 const SORTS: ReadonlyArray<SortKey> = [
   "recent",
-  "rarity",
+  "finish",
   "title",
   "author",
   "rating",
@@ -86,9 +90,10 @@ export function parseQuery(search: Record<string, unknown>): BinderQuery {
     : "recent";
   return {
     sort,
-    rarity: list(search.rarity).filter((r): r is Rarity =>
-      (RARITIES_DESC as Array<string>).includes(r),
+    finish: list(search.finish).filter((r): r is Finish =>
+      (FINISHES_DESC as Array<string>).includes(r),
     ),
+    set: [...new Set(list(search.set))].filter((x) => /^[a-z-]{2,40}$/.test(x)),
     genre: [...new Set(list(search.genre))],
     author: [...new Set(list(search.author))],
     source: list(search.source).filter((s): s is CardSource =>
@@ -128,13 +133,23 @@ export function toggle<TFacet extends FacetKey>(
 }
 
 export function clearFilters(q: BinderQuery): BinderQuery {
-  return { ...q, rarity: [], genre: [], author: [], source: [] };
+  return { ...q, finish: [], set: [], genre: [], author: [], source: [] };
 }
 
 // ── Filtering and sorting ──────────────────────────────────────────────
 
 function matches(card: CardData, q: BinderQuery, skip?: FacetKey): boolean {
-  if (skip !== "rarity" && q.rarity.length && !q.rarity.includes(card.rarity))
+  if (
+    skip !== "finish" &&
+    q.finish.length &&
+    !q.finish.includes(finishOf(card))
+  )
+    return false;
+  if (
+    skip !== "set" &&
+    q.set.length &&
+    !(card.set && q.set.includes(card.set.slug))
+  )
     return false;
   if (skip !== "genre" && q.genre.length && !q.genre.includes(card.genre))
     return false;
@@ -154,13 +169,7 @@ function matches(card: CardData, q: BinderQuery, skip?: FacetKey): boolean {
   return true;
 }
 
-const RANK: Record<Rarity, number> = {
-  common: 0,
-  uncommon: 1,
-  rare: 2,
-  foil: 3,
-  legendary: 4,
-};
+const RANK = FINISH_RANK;
 
 /** "The Hobbit" files under H. */
 export function titleKey(title: string): string {
@@ -197,9 +206,9 @@ export function sortCards(
       return out.sort(
         (a, b) => recentKey(b, shelf) - recentKey(a, shelf) || byTitle(a, b),
       );
-    case "rarity":
+    case "finish":
       return out.sort(
-        (a, b) => RANK[b.rarity] - RANK[a.rarity] || byTitle(a, b),
+        (a, b) => RANK[finishOf(b)] - RANK[finishOf(a)] || byTitle(a, b),
       );
     case "title":
       return out.sort(byTitle);
@@ -236,20 +245,20 @@ export interface Group {
   cards: Array<CardData>;
 }
 
-/** Rarity order reads best in sections; everything else is one grid. */
+/** Finish order reads best in sections; everything else is one grid. */
 export function groupCards(
   sorted: Array<CardData>,
   sort: SortKey,
 ): Array<Group> {
-  if (sort !== "rarity") return [{ key: "all", label: null, cards: sorted }];
+  if (sort !== "finish") return [{ key: "all", label: null, cards: sorted }];
   const groups: Array<Group> = [];
   for (const c of sorted) {
     const last = groups[groups.length - 1];
-    if (last?.key === c.rarity) last.cards.push(c);
+    if (last?.key === finishOf(c)) last.cards.push(c);
     else
       groups.push({
-        key: c.rarity,
-        label: RARITY_STYLES[c.rarity].label,
+        key: finishOf(c),
+        label: FINISH_STYLES[finishOf(c)].label,
         cards: [c],
       });
   }
@@ -277,39 +286,47 @@ export function facetOptions(
   facet: FacetKey,
 ): Array<FacetOption> {
   const counts = new Map<string, number>();
+  const setNames = new Map<string, string>();
   for (const c of cards) {
+    if (c.set) setNames.set(c.set.slug, c.set.name);
     if (!matches(c, q, facet)) continue;
     const values =
-      facet === "rarity"
-        ? [c.rarity]
-        : facet === "genre"
-          ? [c.genre]
-          : facet === "author"
-            ? [...new Set(c.authors)]
-            : c.plate?.origin
-              ? [c.plate.origin]
-              : [];
+      facet === "finish"
+        ? [finishOf(c)]
+        : facet === "set"
+          ? c.set
+            ? [c.set.slug]
+            : []
+          : facet === "genre"
+            ? [c.genre]
+            : facet === "author"
+              ? [...new Set(c.authors)]
+              : c.plate?.origin
+                ? [c.plate.origin]
+                : [];
     for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1);
   }
   const selected = q[facet] as Array<string>;
   for (const v of selected) if (!counts.has(v)) counts.set(v, 0);
   const label = (v: string) =>
-    facet === "rarity"
-      ? RARITY_STYLES[v as Rarity].label
-      : facet === "genre"
-        ? formatGenre(v) || "Other"
-        : facet === "source"
-          ? SOURCE_LABEL[v as CardSource]
-          : v;
+    facet === "finish"
+      ? FINISH_STYLES[v as Finish].label
+      : facet === "set"
+        ? (setNames.get(v) ?? v)
+        : facet === "genre"
+          ? formatGenre(v) || "Other"
+          : facet === "source"
+            ? SOURCE_LABEL[v as CardSource]
+            : v;
   const opts = [...counts].map(([value, count]) => ({
     value,
     label: label(value),
     count,
     on: selected.includes(value),
   }));
-  if (facet === "rarity")
+  if (facet === "finish")
     return opts.sort(
-      (a, b) => RANK[b.value as Rarity] - RANK[a.value as Rarity],
+      (a, b) => RANK[b.value as Finish] - RANK[a.value as Finish],
     );
   if (facet === "source")
     return opts.sort(

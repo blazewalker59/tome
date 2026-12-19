@@ -17,13 +17,15 @@ export const listPacksFn = createServerFn({ method: "GET" }).handler(
 
 export const openPackFn = createServerFn({ method: "POST" })
   .validator((raw: unknown) => {
-    const id = (raw as { id?: unknown } | undefined)?.id;
-    if (typeof id !== "string" || id.length > 64)
+    const r = raw as { id?: unknown; set?: unknown } | undefined;
+    if (typeof r?.id !== "string" || r.id.length > 64)
       throw new Error("pack id required");
-    return { id };
+    const set =
+      typeof r.set === "string" && /^[a-z-]{2,40}$/.test(r.set) ? r.set : null;
+    return { id: r.id, set };
   })
   .handler(
     withErrorLogging("openPackFn", async ({ data }) =>
-      open(await getDb(), data.id),
+      open(await getDb(), data.id, data.set),
     ),
   );

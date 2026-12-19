@@ -1,8 +1,7 @@
 import { env } from "cloudflare:test";
 import type { Database } from "@/db/client";
-import type { Rarity } from "@/db/schema";
 import { dbFromD1, setWorkerEnv } from "@/db/client";
-import { books, users } from "@/db/schema";
+import { books, setBooks, sets, users } from "@/db/schema";
 
 /**
  * Shared fixtures for the D1 integration tests (real D1, in workerd, with
@@ -19,6 +18,8 @@ const TABLES_CHILD_FIRST = [
   "daily_puzzles",
   "packs",
   "cards",
+  "set_books",
+  "sets",
   "book_readers",
   "sessions",
   "accounts",
@@ -45,7 +46,7 @@ export async function seedUser(db: Database, id = "reader-1"): Promise<string> {
 export async function seedBooks(
   db: Database,
   n: number,
-  opts: { inPool?: boolean; rarity?: Rarity; startId?: number } = {},
+  opts: { inPool?: boolean; startId?: number } = {},
 ): Promise<Array<number>> {
   const start = opts.startId ?? 1;
   const ids = Array.from({ length: n }, (_, i) => start + i);
@@ -68,9 +69,20 @@ export async function seedBooks(
       rating: 3.4 + ((id * 37) % 140) / 100,
       ratingsCount: 200 + id,
       readersCount: 1000 + ((id * 53) % 900),
-      rarity: opts.rarity ?? "common",
       inPool: opts.inPool ?? true,
     });
   }
   return ids;
+}
+
+/** A starter set over some books (collector numbers in the given order). */
+export async function seedSet(
+  db: Database,
+  slug: string,
+  bookIds: ReadonlyArray<number>,
+): Promise<string> {
+  await db.insert(sets).values({ slug, name: slug, code: "TS", pitch: "test" });
+  for (const [i, bookId] of bookIds.entries())
+    await db.insert(setBooks).values({ setSlug: slug, bookId, number: i + 1 });
+  return slug;
 }

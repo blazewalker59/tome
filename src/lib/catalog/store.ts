@@ -3,31 +3,23 @@
  *
  * Reseed is two steps so it fits Worker request limits and Hardcover's rate
  * limit: (1) upsert pages of books (`upsertBooks`, one call per Hardcover
- * page), then (2) `finalizeCatalog` recomputes the pool and rarity across
- * everything. Imported books that aren't in the curated pool are upserted
- * too (a card needs its book row) and get a rarity from the pool's
- * thresholds, but never enter the pool.
+ * page), then (2) `finalizeCatalog` recomputes the puzzle pool across
+ * everything. Imported books and set books outside the pool are upserted
+ * too (a card needs its book row) but never enter the pool.
  */
 
 import { eq } from "drizzle-orm";
 import type { Database } from "@/db/client";
-import type { Rarity } from "@/db/schema";
 import type { BookRow } from "@/lib/catalog/hardcover-map";
 import type { PuzzleBook } from "@/lib/puzzle/types";
 import { books } from "@/db/schema";
-import {
-  assignRarities,
-  rarityFor,
-  rarityThresholds,
-  selectPool,
-} from "@/lib/catalog/hardcover-map";
+import { selectPool } from "@/lib/catalog/hardcover-map";
 import { toPuzzleBook } from "@/lib/catalog/pool";
 
-/** Upsert metadata. Pool membership and rarity are left to `finalize`. */
+/** Upsert metadata. Pool membership is left to `finalize`. */
 export async function upsertBooks(
   db: Database,
   rows: ReadonlyArray<BookRow>,
-  options: { rarity?: (row: BookRow) => Rarity } = {},
 ): Promise<number> {
   // One row per statement: D1 caps bound parameters per statement at 100.
   const statements = rows.map((row) =>
@@ -35,7 +27,6 @@ export async function upsertBooks(
       .insert(books)
       .values({
         ...row,
-        rarity: options.rarity?.(row) ?? "common",
         fetchedAt: new Date(),
       })
       .onConflictDoUpdate({
@@ -66,11 +57,10 @@ export async function upsertBooks(
   return rows.length;
 }
 
-/** Recompute `in_pool` and `rarity` for every book. */
+/** Recompute `in_pool` for every book. */
 export async function finalizeCatalog(db: Database): Promise<{
   total: number;
   pool: number;
-  byRarity: Record<string, number>;
   byGenre: Record<string, number>;
 }> {
   const all = await db.select().from(books);
@@ -92,16 +82,10 @@ export async function finalizeCatalog(db: Database): Promise<{
   }));
   const poolIds = selectPool(rows);
   const poolRows = rows.filter((r) => poolIds.has(r.id));
-  const rarities = assignRarities(poolRows);
-  const thresholds = rarityThresholds(poolRows.map((r) => r.readersCount));
-
   const updates = rows.map((r) =>
     db
       .update(books)
-      .set({
-        inPool: poolIds.has(r.id),
-        rarity: rarities.get(r.id) ?? rarityFor(r.readersCount, thresholds),
-      })
+      .set({ inPool: poolIds.has(r.id) })
       .where(eq(books.id, r.id)),
   );
   for (let i = 0; i < updates.length; i += 100) {
@@ -110,26 +94,9 @@ export async function finalizeCatalog(db: Database): Promise<{
       await db.batch(chunk as [(typeof chunk)[0], ...typeof chunk]);
   }
 
-  const byRarity: Record<string, number> = {};
   const byGenre: Record<string, number> = {};
-  for (const r of poolRows) {
-    const rarity = rarities.get(r.id)!;
-    byRarity[rarity] = (byRarity[rarity] ?? 0) + 1;
-    byGenre[r.genre] = (byGenre[r.genre] ?? 0) + 1;
-  }
-  return { total: rows.length, pool: poolRows.length, byRarity, byGenre };
-}
-
-/** Rarity for books added outside a reseed (imports), from pool thresholds. */
-export async function rarityLookup(
-  db: Database,
-): Promise<(row: BookRow) => Rarity> {
-  const pool = await db
-    .select({ readers: books.readersCount })
-    .from(books)
-    .where(eq(books.inPool, true));
-  const thresholds = rarityThresholds(pool.map((p) => p.readers));
-  return (row) => rarityFor(row.readersCount, thresholds);
+  for (const r of poolRows) byGenre[r.genre] = (byGenre[r.genre] ?? 0) + 1;
+  return { total: rows.length, pool: poolRows.length, byGenre };
 }
 
 export async function loadPuzzlePool(db: Database): Promise<Array<PuzzleBook>> {

@@ -12,7 +12,7 @@
  */
 
 import type { PackHandlers, PackScene } from "./pack3d/scene";
-import type { PackKind } from "@/db/schema";
+import type { PackLook } from "@/lib/packs/palette";
 
 const LINGER_MS = 1500;
 
@@ -27,7 +27,7 @@ export function warmScene(): PackScene | null {
 
 function claim(
   scene: PackScene,
-  kind: PackKind,
+  kind: PackLook,
   title: string,
   count: number,
   handlers: PackHandlers,
@@ -43,7 +43,7 @@ function claim(
 }
 
 export function claimWarm(
-  kind: PackKind,
+  kind: PackLook,
   title: string,
   count: number,
   handlers: PackHandlers,
@@ -53,7 +53,7 @@ export function claimWarm(
 }
 
 export async function acquireScene(
-  kind: PackKind,
+  kind: PackLook,
   title: string,
   count: number,
   handlers: PackHandlers,

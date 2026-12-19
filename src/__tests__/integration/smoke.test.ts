@@ -9,7 +9,7 @@ beforeEach(async () => {
 });
 
 describe("D1 test harness", () => {
-  it("applies the real drizzle migration, and only the Ex Libris tables", async () => {
+  it("applies the real drizzle migrations, and only the Tome tables", async () => {
     const tables = await env.DB.prepare(
       "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name <> 'd1_migrations' ORDER BY name",
     ).all<{ name: string }>();
@@ -22,6 +22,8 @@ describe("D1 test harness", () => {
       "daily_puzzles",
       "packs",
       "sessions",
+      "set_books",
+      "sets",
       "users",
       "verifications",
     ]);

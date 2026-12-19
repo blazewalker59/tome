@@ -1,72 +1,192 @@
 import { describe, expect, it } from "vitest";
-import { gen, property } from "@anomaly/tear/pbt";
-import { propTest } from "@anomaly/tear/pbt/vitest";
-import type { Candidate } from "@/lib/cards/pull";
-import type { Rarity } from "@/db/schema";
-import { PACK_SIZE, PULL_WEIGHTS, samplePack } from "@/lib/cards/pull";
+import type { Finish } from "@/lib/cards/finish";
+import {
+  BASE_ODDS,
+  FINISH_RANK,
+  HIT_ODDS,
+  PACK_SIZE,
+  applyDuplicate,
+  edgeFor,
+  packOdds,
+  rollFinish,
+} from "@/lib/cards/finish";
+import { UNOWNED_WEIGHT, pickBooks, rollPack } from "@/lib/cards/pull";
 import { mulberry32 } from "@/lib/puzzle/rng";
 
-const RARITIES: ReadonlyArray<Rarity> = [
-  "common",
-  "uncommon",
-  "rare",
-  "foil",
-  "legendary",
-];
+const SET = Array.from({ length: 70 }, (_, i) => 1000 + i);
 
-const candidatesGen = gen
-  .array(gen.constantFrom(...RARITIES), { minLength: 0, maxLength: 30 })
-  .map((rs) => rs.map((rarity, i): Candidate => ({ id: i + 1, rarity })));
-
-describe("samplePack", () => {
-  propTest(
-    "returns min(count, pool) distinct ids, all from the pool",
-    property(
-      candidatesGen,
-      gen.int({ min: 0, max: 10_000 }),
-      (cands, seed, cx) => {
-        cx.collect(cands.length < PACK_SIZE ? "short pool" : "full pack");
-        const ids = samplePack(cands, mulberry32(seed));
-        expect(ids).toHaveLength(Math.min(PACK_SIZE, cands.length));
-        expect(new Set(ids).size).toBe(ids.length);
-        const pool = new Set(cands.map((c) => c.id));
-        for (const id of ids) expect(pool.has(id)).toBe(true);
-      },
-    ),
-  );
-
-  it("is deterministic for a seed and independent of candidate order", () => {
-    const cands = RARITIES.flatMap((rarity, r) =>
-      Array.from({ length: 6 }, (_, i): Candidate => ({
-        id: r * 10 + i,
-        rarity,
-      })),
-    );
-    const a = samplePack(cands, mulberry32(42));
-    expect(samplePack([...cands].reverse(), mulberry32(42))).toEqual(a);
+describe("odds tables", () => {
+  it("each table sums to 1", () => {
+    const sum = (t: Partial<Record<Finish, number>>) =>
+      Object.values(t).reduce((s, x) => s + (x ?? 0), 0);
+    expect(sum(BASE_ODDS)).toBeCloseTo(1, 10);
+    expect(sum(HIT_ODDS)).toBeCloseTo(1, 10);
   });
 
-  it("favours rarer books in proportion to the weights", () => {
-    const cands: Array<Candidate> = [
-      ...Array.from({ length: 50 }, (_, i): Candidate => ({
-        id: i,
-        rarity: "common",
-      })),
-      ...Array.from({ length: 50 }, (_, i): Candidate => ({
-        id: 100 + i,
-        rarity: "legendary",
-      })),
-    ];
+  it("published odds: always a Foil+, about 1 Mythic per 7 packs", () => {
+    const o = packOdds();
+    expect(o.atLeastOne.foil).toBe(1);
+    expect(o.mythicsPerPack).toBeCloseTo(0.14, 10);
+    expect(o.oneMythicIn).toBe(7);
+    expect(o.atLeastOne.mythic).toBeCloseTo(1 - 0.98 ** 4 * 0.94, 10);
+    expect(o.atLeastOne.holo).toBeCloseTo(1 - 0.9 ** 4 * 0.7, 10);
+    expect(o.perCard).toEqual(BASE_ODDS);
+  });
+
+  it("reward floors raise the hit", () => {
+    expect(packOdds("holo").hit.holo + packOdds("holo").hit.mythic).toBe(1);
+    expect(packOdds("mythic").atLeastOne.mythic).toBe(1);
+  });
+
+  it("rollFinish matches its table over many rolls", () => {
     const rng = mulberry32(7);
-    let legendary = 0;
-    for (let i = 0; i < 400; i++) {
-      legendary += samplePack(cands, rng, 1).filter((id) => id >= 100).length;
+    const n = 200_000;
+    const seen: Record<Finish, number> = {
+      standard: 0,
+      foil: 0,
+      holo: 0,
+      mythic: 0,
+    };
+    for (let i = 0; i < n; i++) seen[rollFinish(rng, BASE_ODDS)]++;
+    for (const f of Object.keys(BASE_ODDS) as Array<Finish>)
+      expect(seen[f] / n).toBeCloseTo(BASE_ODDS[f], 2);
+  });
+});
+
+describe("rollPack: simulated over many packs", () => {
+  const rng = mulberry32(42);
+  const packs = Array.from({ length: 20_000 }, () =>
+    rollPack({ bookIds: SET, owned: new Set(), rng }),
+  );
+
+  it("5 different books, all from the set", () => {
+    for (const p of packs.slice(0, 2000)) {
+      expect(p).toHaveLength(PACK_SIZE);
+      expect(new Set(p.map((x) => x.bookId)).size).toBe(PACK_SIZE);
+      for (const x of p) expect(SET).toContain(x.bookId);
     }
-    // Expected share 8/9 ≈ 0.89.
-    const share = legendary / 400;
-    expect(share).toBeGreaterThan(0.8);
+  });
+
+  it("every single pack has at least one Foil or better", () => {
+    expect(packs.every((p) => p.some((x) => FINISH_RANK[x.finish] >= 1))).toBe(
+      true,
+    );
+  });
+
+  it("Mythics arrive at the published rate (~0.14 per pack)", () => {
+    const mythics = packs.reduce(
+      (s, p) => s + p.filter((x) => x.finish === "mythic").length,
+      0,
+    );
+    expect(mythics / packs.length).toBeCloseTo(packOdds().mythicsPerPack, 1);
+    const withMythic = packs.filter((p) =>
+      p.some((x) => x.finish === "mythic"),
+    ).length;
+    expect(withMythic / packs.length).toBeCloseTo(
+      packOdds().atLeastOne.mythic,
+      1,
+    );
+  });
+
+  it("is deterministic for a seed", () => {
+    const a = rollPack({ bookIds: SET, owned: new Set(), rng: mulberry32(9) });
+    const b = rollPack({ bookIds: SET, owned: new Set(), rng: mulberry32(9) });
+    expect(a).toEqual(b);
+  });
+
+  it("a mythic-floor reward pack always has a Mythic", () => {
+    const r = mulberry32(3);
+    for (let i = 0; i < 500; i++)
+      expect(
+        rollPack({
+          bookIds: SET,
+          owned: new Set(),
+          rng: r,
+          floor: "mythic",
+        }).some((x) => x.finish === "mythic"),
+      ).toBe(true);
+  });
+
+  it("a small set yields as many as it has", () => {
     expect(
-      PULL_WEIGHTS.legendary / (PULL_WEIGHTS.legendary + PULL_WEIGHTS.common),
-    ).toBeCloseTo(0.889, 2);
+      rollPack({ bookIds: [1, 2], owned: new Set(), rng: mulberry32(1) }),
+    ).toHaveLength(2);
+  });
+});
+
+describe("pickBooks favours books you don't own", () => {
+  it(`unowned books are ${UNOWNED_WEIGHT}x as likely`, () => {
+    const ids = Array.from({ length: 10 }, (_, i) => i + 1);
+    const owned = new Set([1, 2, 3, 4, 5]);
+    const rng = mulberry32(11);
+    let unowned = 0;
+    const n = 40_000;
+    for (let i = 0; i < n; i++)
+      if (!owned.has(pickBooks(ids, owned, rng, 1)[0]!)) unowned++;
+    // 5 × 3 / (5 × 3 + 5 × 1) = 0.75
+    expect(unowned / n).toBeCloseTo(0.75, 2);
+  });
+});
+
+describe("duplicates: your copy only gets better", () => {
+  it("a better finish replaces yours", () => {
+    expect(applyDuplicate({ finish: "standard", polish: 2 }, "holo")).toEqual({
+      finish: "holo",
+      polish: 0,
+      outcome: "upgraded",
+    });
+  });
+
+  it("an equal or worse pull adds polish", () => {
+    expect(applyDuplicate({ finish: "foil", polish: 0 }, "standard")).toEqual({
+      finish: "foil",
+      polish: 1,
+      outcome: "polished",
+    });
+  });
+
+  it("3 polish raises a tier and resets", () => {
+    expect(
+      applyDuplicate({ finish: "standard", polish: 2 }, "standard"),
+    ).toEqual({
+      finish: "foil",
+      polish: 0,
+      outcome: "upgraded",
+    });
+    expect(applyDuplicate({ finish: "foil", polish: 2 }, "foil")).toEqual({
+      finish: "holo",
+      polish: 0,
+      outcome: "upgraded",
+    });
+  });
+
+  it("polish never makes a Mythic; Holo and Mythic copies are kept as is", () => {
+    expect(applyDuplicate({ finish: "holo", polish: 0 }, "foil").outcome).toBe(
+      "kept",
+    );
+    expect(applyDuplicate({ finish: "mythic", polish: 0 }, "holo")).toEqual({
+      finish: "mythic",
+      polish: 0,
+      outcome: "kept",
+    });
+    // …but a Mythic pull still upgrades a Holo
+    expect(applyDuplicate({ finish: "holo", polish: 0 }, "mythic").finish).toBe(
+      "mythic",
+    );
+  });
+
+  it("simulated: repeated duplicates climb Standard → Foil → Holo and stop", () => {
+    let copy = { finish: "standard" as Finish, polish: 0 };
+    for (let i = 0; i < 20; i++) copy = applyDuplicate(copy, "standard");
+    expect(copy.finish).toBe("holo");
+  });
+});
+
+describe("edge from your rating", () => {
+  it("gilt at 4★, holo at 5★", () => {
+    expect(edgeFor(null)).toBe("none");
+    expect(edgeFor(3.5)).toBe("none");
+    expect(edgeFor(4)).toBe("gilt");
+    expect(edgeFor(5)).toBe("holo");
   });
 });

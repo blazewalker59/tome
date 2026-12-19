@@ -41,13 +41,11 @@ describe("contrast on the void", () => {
     },
   );
 
-  it.each(["common", "uncommon", "rare", "foil", "legendary"])(
-    "rarity %s color reads as text on the panels (used for chips/labels)",
+  it.each(["good", "gold", "hot", "violet", "steel", "finish-foil"])(
+    "accent %s reads as text on the panels (used for chips/labels)",
     (r) => {
       for (const g of grounds) {
-        expect(contrast(token(`rarity-${r}`), token(g))).toBeGreaterThanOrEqual(
-          4.5,
-        );
+        expect(contrast(token(r), token(g))).toBeGreaterThanOrEqual(4.5);
       }
     },
   );

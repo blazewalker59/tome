@@ -2,8 +2,9 @@
  * Book row (+ the viewer's card, if any) → `CardData` for the UI.
  */
 
-import type { CardSource, CardState, Rarity } from "@/db/schema";
-import type { CardData, Finish, Plate } from "./types";
+import { edgeFor } from "./finish";
+import type { CardSource, CardState, Finish } from "@/db/schema";
+import type { CardData, CardSet, Plate } from "./types";
 
 export interface BookLike {
   id: number;
@@ -14,7 +15,6 @@ export interface BookLike {
   pages: number | null;
   releaseYear: number | null;
   genre: string;
-  rarity: Rarity;
   moods: ReadonlyArray<string>;
 }
 
@@ -28,14 +28,8 @@ export interface CardLike {
   rating: number | null;
   /** When it joined the binder (sorting "Recent"). */
   acquiredAt?: Date | null;
-}
-
-/** 5★ → holo, 4–4.5★ → gilt edge, anything else → plain cloth. */
-export function finishFor(rating: number | null): Finish {
-  if (rating === null) return "plain";
-  if (rating >= 5) return "holo";
-  if (rating >= 4) return "gilt";
-  return "plain";
+  finish?: Finish;
+  polish?: number;
 }
 
 export function sourceLabel(source: CardSource, ref: string | null): string {
@@ -51,14 +45,20 @@ export function toPlate(card: CardLike): Plate {
     boundAt: card.boundAt ? card.boundAt.getTime() : null,
     preTome: card.preTome,
     rating: card.rating,
-    finish: card.state === "bound" ? finishFor(card.rating) : "plain",
+    finish: card.finish ?? "standard",
+    polish: card.polish ?? 0,
+    edge: card.state === "bound" ? edgeFor(card.rating) : "none",
     source: sourceLabel(card.source, card.sourceRef),
     origin: card.source,
     acquiredAt: card.acquiredAt ? card.acquiredAt.getTime() : null,
   };
 }
 
-export function toCardData(book: BookLike, card?: CardLike | null): CardData {
+export function toCardData(
+  book: BookLike,
+  card?: CardLike | null,
+  set?: CardSet | null,
+): CardData {
   return {
     id: book.id,
     title: book.title,
@@ -71,8 +71,8 @@ export function toCardData(book: BookLike, card?: CardLike | null): CardData {
     pageCount: book.pages ?? 0,
     publishedYear: book.releaseYear ?? 0,
     genre: book.genre,
-    rarity: book.rarity,
     moodTags: book.moods,
     plate: card ? toPlate(card) : undefined,
+    set: set ?? undefined,
   };
 }

@@ -2,11 +2,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import userEvent from "@testing-library/user-event";
 import { renderWithRouter, screen } from "@test/utils";
-import type { CardData, Rarity } from "@/lib/cards/types";
+import type { CardData, Finish } from "@/lib/cards/types";
 import { PackOpening } from "@/components/packs/PackOpening";
 import { resetRendererCache } from "@/components/packs/renderer";
 
-function card(name: string, rarity: Rarity): CardData {
+function card(name: string, finish: Finish): CardData {
   return {
     id: [...name].reduce((h, c) => h * 31 + c.charCodeAt(0), 7),
     title: `Book ${name}`,
@@ -16,18 +16,28 @@ function card(name: string, rarity: Rarity): CardData {
     pageCount: 100,
     publishedYear: 2020,
     genre: "fantasy",
-    rarity,
     moodTags: [],
+    plate: {
+      state: "proof",
+      readerNumber: null,
+      boundAt: null,
+      preTome: false,
+      rating: null,
+      finish,
+      polish: 0,
+      edge: "none",
+      source: "Pack",
+    },
   };
 }
 
 // Pulled in this order (what the server records)…
 const PULL = [
-  card("mythic", "legendary"),
-  card("c1", "common"),
-  card("holo", "foil"),
-  card("u1", "uncommon"),
-  card("c2", "common"),
+  card("mythic", "mythic"),
+  card("c1", "standard"),
+  card("holo", "holo"),
+  card("u1", "foil"),
+  card("c2", "standard"),
 ];
 
 function mockReducedMotion(reduce: boolean) {
@@ -61,7 +71,7 @@ describe("<PackOpening>", () => {
     const utils = renderWithRouter(
       <PackOpening
         cards={PULL}
-        kind="puzzle"
+        look="classics"
         title="Puzzle"
         onComplete={onComplete}
       />,
@@ -76,7 +86,7 @@ describe("<PackOpening>", () => {
 
   it("offers the pack itself as a tear target and an explicit button", async () => {
     const { ready } = renderWithRouter(
-      <PackOpening cards={PULL} kind="daily" title="Daily" />,
+      <PackOpening cards={PULL} look="modern-fantasy" title="Daily" />,
     );
     await ready;
     expect(
@@ -90,7 +100,7 @@ describe("<PackOpening>", () => {
 
   it("uses the CSS pack, never the 3D one, under reduced motion", async () => {
     const { ready, container } = renderWithRouter(
-      <PackOpening cards={PULL} kind="puzzle" title="Puzzle" />,
+      <PackOpening cards={PULL} look="classics" title="Puzzle" />,
     );
     await ready;
     await screen.findByRole("button", { name: "Rip Puzzle" });
@@ -101,7 +111,7 @@ describe("<PackOpening>", () => {
   it("Enter on the pack tears it, like the button", async () => {
     const user = userEvent.setup();
     const { ready } = renderWithRouter(
-      <PackOpening cards={PULL} kind="puzzle" title="Puzzle" />,
+      <PackOpening cards={PULL} look="classics" title="Puzzle" />,
     );
     await ready;
     (await screen.findByRole("button", { name: "Rip Puzzle" })).focus();
@@ -118,7 +128,7 @@ describe("<PackOpening>", () => {
       await user.click(screen.getByRole("button", { name: "Flip" }));
       const expected =
         i === 3
-          ? /Holo foil pull!/i
+          ? /Holo pull!/i
           : i === 4
             ? /Mythic pull!/i
             : new RegExp(`Card ${i + 1} of 5`);
@@ -128,18 +138,18 @@ describe("<PackOpening>", () => {
         await user.click(screen.getByRole("button", { name: "Next card" }));
     }
     expect(seen.slice(0, 3).every((t) => /Card \d of 5/.test(t))).toBe(true);
-    expect(seen[3]).toMatch(/Holo foil pull!/i);
+    expect(seen[3]).toMatch(/Holo pull!/i);
     expect(seen[4]).toMatch(/Mythic pull!/i);
   });
 
-  it("commits once, then shows the whole pull with a rarity tally", async () => {
+  it("commits once, then shows the whole pull with a finish tally", async () => {
     const { user, onComplete } = await openPack();
     await user.click(screen.getByRole("button", { name: "Reveal all" }));
     expect(onComplete).toHaveBeenCalledTimes(1);
     expect(await screen.findByText(/Best pull: Mythic/)).toBeInTheDocument();
-    const tally = screen.getByRole("list", { name: "Rarity tally" });
+    const tally = screen.getByRole("list", { name: "Finish tally" });
     expect(tally.textContent).toContain("1 Mythic");
-    expect(tally.textContent).toContain("2 Common");
+    expect(tally.textContent).toContain("2 Standard");
   });
 
   it("does not shake the stage or buzz under reduced motion", async () => {
@@ -152,7 +162,7 @@ describe("<PackOpening>", () => {
   it("an empty pack says so instead of showing nothing", async () => {
     const user = userEvent.setup();
     const { ready } = renderWithRouter(
-      <PackOpening cards={[]} kind="daily" title="Daily" />,
+      <PackOpening cards={[]} look="modern-fantasy" title="Daily" />,
     );
     await ready;
     await user.click(

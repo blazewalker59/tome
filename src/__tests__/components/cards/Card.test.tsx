@@ -20,8 +20,18 @@ const sampleCard: CardData = {
   pageCount: 272,
   publishedYear: 2020,
   genre: "fantasy",
-  rarity: "legendary",
   moodTags: ["dreamlike", "literary", "lonely"],
+  plate: {
+    state: "proof",
+    readerNumber: null,
+    boundAt: null,
+    preTome: false,
+    rating: null,
+    finish: "mythic",
+    polish: 0,
+    edge: "none",
+    source: "Pack",
+  },
 };
 
 describe("<Card>", () => {
@@ -38,16 +48,64 @@ describe("<Card>", () => {
     expect(screen.getAllByRole("heading")).toHaveLength(1);
   });
 
-  it("shows presentation names for rarities without changing the stored value", () => {
+  it("dresses the frame by this copy's finish", () => {
     const { container } = renderWithProviders(<Card card={sampleCard} />);
-    // `legendary` is presented as Mythic; the data attribute keeps the real
-    // rarity so styling and any consumer still key off the stored value.
     expect(container.querySelector(".tcg")).toHaveAttribute(
-      "data-rarity",
-      "legendary",
+      "data-print",
+      "mythic",
     );
     const back = container.querySelector(".tcg-back") as HTMLElement;
     expect(within(back).getByText("Mythic")).toBeInTheDocument();
+  });
+
+  it("an unowned card is a Standard print", () => {
+    const { container } = renderWithProviders(
+      <Card card={{ ...sampleCard, plate: undefined }} />,
+    );
+    expect(container.querySelector(".tcg")).toHaveAttribute(
+      "data-print",
+      "standard",
+    );
+  });
+
+  it("prints the set's collector number in the foot", () => {
+    const { container } = renderWithProviders(
+      <Card
+        card={{
+          ...sampleCard,
+          set: {
+            slug: "modern-fantasy",
+            code: "MF",
+            name: "Modern Fantasy",
+            number: 12,
+            total: 62,
+          },
+        }}
+      />,
+    );
+    expect(container.querySelector(".tcg-foot")?.textContent).toContain(
+      "MF 012/062",
+    );
+  });
+
+  it("your rating adds an edge once read", () => {
+    const { container } = renderWithProviders(
+      <Card
+        card={{
+          ...sampleCard,
+          plate: {
+            ...sampleCard.plate!,
+            state: "bound",
+            rating: 5,
+            edge: "holo",
+          },
+        }}
+      />,
+    );
+    expect(container.querySelector(".tcg")).toHaveAttribute(
+      "data-edge",
+      "holo",
+    );
   });
 
   it("limits mood keywords to 3 on both faces", () => {
@@ -142,7 +200,7 @@ describe("<Card>", () => {
     expect(container.querySelector(".tcg-type")?.textContent).toBe("2010TOM");
     expect(container.querySelector(".tcg-foot")?.textContent).toBe("TOM272 pp");
     expect(
-      screen.getByRole("button", { name: /^Piranesi\. Mythic card\./ }),
+      screen.getByRole("button", { name: /^Piranesi\. Mythic card/ }),
     ).toBeInTheDocument();
   });
 

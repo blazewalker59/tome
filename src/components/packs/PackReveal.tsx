@@ -7,29 +7,28 @@ import {
   useTransform,
 } from "motion/react";
 import type { PanInfo } from "motion/react";
-import type { CardData, Rarity } from "@/lib/cards/types";
+import type { CardData, Finish } from "@/lib/cards/types";
+import { finishOf } from "@/lib/cards/style";
 import { Card, CardBack } from "@/components/cards/Card";
 import { STACK } from "@/lib/packs/opening";
 import { haptic } from "@/lib/ui/haptics";
 
 /** Card colours for glows, flashes and sparks. */
-export const RARITY_GLOW: Record<Rarity, string> = {
-  common: "rgba(183,140,255,0.22)",
-  uncommon: "rgba(61,224,165,0.3)",
-  rare: "rgba(255,201,61,0.45)",
-  foil: "rgba(183,140,255,0.6)",
-  legendary: "rgba(255,122,69,0.7)",
+export const FINISH_GLOW: Record<Finish, string> = {
+  standard: "rgba(183,140,255,0.22)",
+  foil: "rgba(225,232,245,0.45)",
+  holo: "rgba(183,140,255,0.6)",
+  mythic: "rgba(255,122,69,0.7)",
 };
 
-const SPARK: Record<Rarity, Array<string>> = {
-  common: [],
-  uncommon: [],
-  rare: ["#ffc93d", "#fff1b8"],
-  foil: ["#7cf5ff", "#b78cff", "#ff8ad8", "#ffe14d"],
-  legendary: ["#ff3d6e", "#ff8a3d", "#ffe14d", "#fff"],
+const SPARK: Record<Finish, Array<string>> = {
+  standard: [],
+  foil: ["#ffffff", "#dfe6f2", "#a9b2c4"],
+  holo: ["#7cf5ff", "#b78cff", "#ff8ad8", "#ffe14d"],
+  mythic: ["#ff3d6e", "#ff8a3d", "#ffe14d", "#fff"],
 };
 
-const big = (r: Rarity) => r === "foil" || r === "legendary";
+const big = (r: Finish) => r === "holo" || r === "mythic";
 
 /**
  * One card at a time from a face-down stack. Tap or swipe a face-down card
@@ -61,7 +60,7 @@ export function PackReveal({
   faceUp: boolean;
   onAdvance: () => void;
   reduceMotion: boolean;
-  onShake: (rarity: Rarity) => void;
+  onShake: (finish: Finish) => void;
 }) {
   const current = cards[step];
   const remaining = cards.length - step;
@@ -129,7 +128,7 @@ function TopCard({
   reduceMotion: boolean;
   onFlip: () => void;
   onThrow: (dir: number) => void;
-  onShake: (rarity: Rarity) => void;
+  onShake: (finish: Finish) => void;
 }) {
   const x = useMotionValue(0);
   const y = useMotionValue(0);
@@ -139,7 +138,7 @@ function TopCard({
   const dragged = useRef(false);
   const [charging, setCharging] = useState(false);
   const [moment, setMoment] = useState(false);
-  const r = card.rarity;
+  const r = finishOf(card);
 
   const dir = useRef(1);
   const played = useRef(faceUp);
@@ -159,7 +158,7 @@ function TopCard({
       return;
     }
     void (async () => {
-      if (r === "legendary") {
+      if (r === "mythic") {
         // Anticipation: a held breath before the Mythic turns.
         setCharging(true);
         await lift.start({
@@ -170,11 +169,11 @@ function TopCard({
       }
       turn.set({ rotateY: dir.current > 0 ? 180 : -180 });
       haptic(
-        r === "legendary"
+        r === "mythic"
           ? [22, 40, 30]
-          : r === "foil"
+          : r === "holo"
             ? 18
-            : r === "rare"
+            : r === "foil"
               ? 12
               : 7,
       );
@@ -215,7 +214,7 @@ function TopCard({
     () =>
       Array.from(
         {
-          length: r === "legendary" ? 34 : big(r) ? 22 : r === "rare" ? 12 : 0,
+          length: r === "mythic" ? 34 : big(r) ? 22 : r === "foil" ? 12 : 0,
         },
         (_, i) => {
           const a = (i / 34) * Math.PI * 2 + Math.random() * 0.6;
@@ -285,7 +284,7 @@ function TopCard({
               flippable={false}
               className="w-full"
             />
-            {moment && !reduceMotion && r !== "common" && (
+            {moment && !reduceMotion && r !== "standard" && (
               <div aria-hidden className={`reveal-glint reveal-glint-${r}`} />
             )}
           </div>
@@ -293,18 +292,18 @@ function TopCard({
             <motion.div
               className="absolute inset-0"
               animate={
-                !faceUp && r === "legendary" && !reduceMotion
+                !faceUp && r === "mythic" && !reduceMotion
                   ? { x: [0, -1.5, 1.5, -1, 1, 0] }
                   : { x: 0 }
               }
               transition={
-                !faceUp && r === "legendary" && !reduceMotion
+                !faceUp && r === "mythic" && !reduceMotion
                   ? { duration: 0.5, repeat: Infinity, repeatDelay: 0.6 }
                   : undefined
               }
             >
               <TellGlow
-                rarity={faceUp ? null : r}
+                finish={faceUp ? null : r}
                 reduceMotion={reduceMotion}
               />
               <CardBack />
@@ -343,27 +342,27 @@ function TopCard({
   );
 }
 
-/** A coloured halo behind a face-down Rare-or-better card: the tell. */
+/** A coloured halo behind a face-down Foil-or-better card: the tell. */
 function TellGlow({
-  rarity,
+  finish,
   reduceMotion,
 }: {
-  rarity: Rarity | null;
+  finish: Finish | null;
   reduceMotion: boolean;
 }) {
-  if (!rarity || rarity === "common" || rarity === "uncommon") return null;
+  if (!finish || finish === "standard") return null;
   const color =
-    rarity === "legendary"
-      ? "var(--rarity-legendary)"
-      : rarity === "foil"
-        ? "var(--rarity-foil)"
-        : "var(--rarity-rare)";
+    finish === "mythic"
+      ? "var(--hot)"
+      : finish === "holo"
+        ? "var(--violet)"
+        : "var(--finish-foil)";
   return (
     <motion.div
       aria-hidden
       className="pointer-events-none absolute -inset-3 rounded-[2rem]"
       style={{
-        boxShadow: `0 0 ${rarity === "legendary" ? 60 : 40}px ${rarity === "legendary" ? 12 : 6}px ${color}`,
+        boxShadow: `0 0 ${finish === "mythic" ? 60 : 40}px ${finish === "mythic" ? 12 : 6}px ${color}`,
       }}
       animate={
         reduceMotion ? { opacity: 0.8 } : { opacity: [0.35, 0.95, 0.35] }
@@ -372,7 +371,7 @@ function TellGlow({
         reduceMotion
           ? undefined
           : {
-              duration: rarity === "legendary" ? 0.9 : 1.4,
+              duration: finish === "mythic" ? 0.9 : 1.4,
               repeat: Infinity,
               ease: "easeInOut",
             }

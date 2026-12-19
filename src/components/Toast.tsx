@@ -209,13 +209,13 @@ function ToastItem({
     toast.tone === "shard"
       ? "var(--accent)"
       : toast.tone === "success"
-        ? "var(--rarity-uncommon)"
+        ? "var(--good)"
         : "var(--text)";
   const accentSoft =
     toast.tone === "shard"
       ? "color-mix(in oklab, var(--accent) 16%, transparent)"
       : toast.tone === "success"
-        ? "var(--rarity-uncommon-soft)"
+        ? "var(--good-soft)"
         : "var(--chip-bg)";
 
   return (

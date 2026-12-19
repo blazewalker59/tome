@@ -19,6 +19,8 @@ import { Route as AdminDemoRouteImport } from './routes/admin.demo'
 import { Route as CardIdRouteImport } from './routes/card.$id'
 import { Route as PacksIndexRouteImport } from './routes/packs.index'
 import { Route as PacksIdRouteImport } from './routes/packs.$id'
+import { Route as SetsIndexRouteImport } from './routes/sets.index'
+import { Route as SetsSlugRouteImport } from './routes/sets.$slug'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -70,6 +72,16 @@ const PacksIdRoute = PacksIdRouteImport.update({
   path: '/packs/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SetsIndexRoute = SetsIndexRouteImport.update({
+  id: '/sets/',
+  path: '/sets/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SetsSlugRoute = SetsSlugRouteImport.update({
+  id: '/sets/$slug',
+  path: '/sets/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -80,8 +92,10 @@ export interface FileRoutesByFullPath {
   '/admin/demo': typeof AdminDemoRoute
   '/card/$id': typeof CardIdRoute
   '/packs/$id': typeof PacksIdRoute
+  '/sets/$slug': typeof SetsSlugRoute
   '/admin/': typeof AdminIndexRoute
   '/packs/': typeof PacksIndexRoute
+  '/sets/': typeof SetsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -92,8 +106,10 @@ export interface FileRoutesByTo {
   '/admin/demo': typeof AdminDemoRoute
   '/card/$id': typeof CardIdRoute
   '/packs/$id': typeof PacksIdRoute
+  '/sets/$slug': typeof SetsSlugRoute
   '/admin': typeof AdminIndexRoute
   '/packs': typeof PacksIndexRoute
+  '/sets': typeof SetsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -105,8 +121,10 @@ export interface FileRoutesById {
   '/admin/demo': typeof AdminDemoRoute
   '/card/$id': typeof CardIdRoute
   '/packs/$id': typeof PacksIdRoute
+  '/sets/$slug': typeof SetsSlugRoute
   '/admin/': typeof AdminIndexRoute
   '/packs/': typeof PacksIndexRoute
+  '/sets/': typeof SetsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -119,8 +137,10 @@ export interface FileRouteTypes {
     | '/admin/demo'
     | '/card/$id'
     | '/packs/$id'
+    | '/sets/$slug'
     | '/admin/'
     | '/packs/'
+    | '/sets/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -131,8 +151,10 @@ export interface FileRouteTypes {
     | '/admin/demo'
     | '/card/$id'
     | '/packs/$id'
+    | '/sets/$slug'
     | '/admin'
     | '/packs'
+    | '/sets'
   id:
     | '__root__'
     | '/'
@@ -143,8 +165,10 @@ export interface FileRouteTypes {
     | '/admin/demo'
     | '/card/$id'
     | '/packs/$id'
+    | '/sets/$slug'
     | '/admin/'
     | '/packs/'
+    | '/sets/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -156,8 +180,10 @@ export interface RootRouteChildren {
   AdminDemoRoute: typeof AdminDemoRoute
   CardIdRoute: typeof CardIdRoute
   PacksIdRoute: typeof PacksIdRoute
+  SetsSlugRoute: typeof SetsSlugRoute
   AdminIndexRoute: typeof AdminIndexRoute
   PacksIndexRoute: typeof PacksIndexRoute
+  SetsIndexRoute: typeof SetsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -232,6 +258,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PacksIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sets/': {
+      id: '/sets/'
+      path: '/sets'
+      fullPath: '/sets/'
+      preLoaderRoute: typeof SetsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sets/$slug': {
+      id: '/sets/$slug'
+      path: '/sets/$slug'
+      fullPath: '/sets/$slug'
+      preLoaderRoute: typeof SetsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -244,8 +284,10 @@ const rootRouteChildren: RootRouteChildren = {
   AdminDemoRoute: AdminDemoRoute,
   CardIdRoute: CardIdRoute,
   PacksIdRoute: PacksIdRoute,
+  SetsSlugRoute: SetsSlugRoute,
   AdminIndexRoute: AdminIndexRoute,
   PacksIndexRoute: PacksIndexRoute,
+  SetsIndexRoute: SetsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -35,28 +35,26 @@ export function instruction(
 }
 
 const BAND_STYLE = {
-  exact:
-    "border-[var(--rarity-uncommon)] text-[var(--rarity-uncommon)] bg-[var(--rarity-uncommon-soft)]",
-  close:
-    "border-[var(--rarity-rare)] text-[var(--rarity-rare)] bg-[var(--rarity-rare-soft)]",
-  near: "border-[var(--rarity-legendary)] text-[var(--rarity-legendary)] bg-[var(--rarity-legendary-soft)]",
+  exact: "border-[var(--good)] text-[var(--good)] bg-[var(--good-soft)]",
+  close: "border-[var(--gold)] text-[var(--gold)] bg-[var(--gold-soft)]",
+  near: "border-[var(--hot)] text-[var(--hot)] bg-[var(--hot-soft)]",
   far: "border-[color:var(--danger)] text-[var(--danger)] bg-[var(--danger-soft)]",
 } as const;
 
 function pipTone(r: TrioResult): string {
-  if (r.solved) return "bg-[var(--rarity-uncommon)]";
+  if (r.solved) return "bg-[var(--good)]";
   if (r.correct !== null) {
     return r.correct === 2
-      ? "bg-[var(--rarity-rare)]"
+      ? "bg-[var(--gold)]"
       : r.correct === 1
-        ? "bg-[var(--rarity-legendary)]"
+        ? "bg-[var(--hot)]"
         : "bg-[var(--danger)]";
   }
   const b = bandFor(r.deltaCents ?? 99);
   return b === "close"
-    ? "bg-[var(--rarity-rare)]"
+    ? "bg-[var(--gold)]"
     : b === "near"
-      ? "bg-[var(--rarity-legendary)]"
+      ? "bg-[var(--hot)]"
       : "bg-[var(--danger)]";
 }
 
@@ -382,7 +380,7 @@ function MiniCover({
       <CoverImage
         src={book?.coverUrl ?? ""}
         alt=""
-        className={`aspect-[2/3] w-full rounded-md border object-cover ${mark === true ? "border-[var(--rarity-uncommon)]" : "border-[var(--line)]"} ${mark === false ? "opacity-40 grayscale" : ""}`}
+        className={`aspect-[2/3] w-full rounded-md border object-cover ${mark === true ? "border-[var(--good)]" : "border-[var(--line)]"} ${mark === false ? "opacity-40 grayscale" : ""}`}
         fallback={
           <span className="grid aspect-[2/3] w-full place-items-center rounded-md border border-[var(--line)] bg-[var(--panel-2)] text-xs font-bold text-[var(--text-dim)]">
             {book?.title.slice(0, 1)}
@@ -391,7 +389,7 @@ function MiniCover({
       />
       {mark !== undefined && (
         <span
-          className={`absolute -right-1.5 -top-1.5 grid h-4 w-4 place-items-center rounded-full text-[var(--bg)] ${mark ? "bg-[var(--rarity-uncommon)]" : "bg-[var(--text-faint)]"}`}
+          className={`absolute -right-1.5 -top-1.5 grid h-4 w-4 place-items-center rounded-full text-[var(--bg)] ${mark ? "bg-[var(--good)]" : "bg-[var(--text-faint)]"}`}
         >
           {mark ? (
             <Check aria-label="in the answer" className="h-3 w-3" />
@@ -515,7 +513,7 @@ function Tile({
           </span>
         )}
         {known === true && !revealed && (
-          <span className="absolute left-1.5 top-1.5 inline-flex items-center gap-0.5 rounded-full bg-[var(--rarity-uncommon)] px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase text-[var(--bg)]">
+          <span className="absolute left-1.5 top-1.5 inline-flex items-center gap-0.5 rounded-full bg-[var(--good)] px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase text-[var(--bg)]">
             <Check aria-hidden className="h-2.5 w-2.5" /> In
           </span>
         )}

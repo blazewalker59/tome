@@ -193,6 +193,41 @@ export async function fetchUserLibraryPage(args: {
 }
 
 /**
+ * Find books by exact title (case-insensitive where Hardcover allows), most
+ * read first. Used by the admin "Sync sets" to add gap books to the catalog.
+ * Variants degrade like the catalog query: ilike, then eq.
+ */
+const TITLE_OPS = ["_ilike", "_eq"] as const;
+let titleVariant: number | null = null;
+
+export async function fetchBooksByTitle(
+  title: string,
+): Promise<Array<HardcoverBookRaw>> {
+  const json = await firstWorking(
+    titleVariant,
+    TITLE_OPS.length,
+    (i) =>
+      hardcoverRequest<{ books?: Array<HardcoverBookRaw> }>(
+        "BooksByTitle",
+        /* GraphQL */ `
+          query BooksByTitle($title: String!) {
+            books(
+              where: { title: { ${TITLE_OPS[i]}: $title } }
+              order_by: { users_read_count: desc }
+              limit: 8
+            ) {
+              ${BOOK_FIELDS}
+            }
+          }
+        `,
+        { title },
+      ),
+    (i) => (titleVariant = i),
+  );
+  return json.books ?? [];
+}
+
+/**
  * FIFO queue of pending requests. Each enqueued function returns a
  * promise; we chain them so the next only runs `MIN_REQUEST_SPACING_MS`
  * after the previous *started*. Module-level state — intentional. The
@@ -221,6 +256,7 @@ export function __resetRateLimitForTests(): void {
   lastRequestStartedAt = 0;
   catalogVariant = null;
   libraryVariant = null;
+  titleVariant = null;
 }
 
 export class HardcoverError extends Error {

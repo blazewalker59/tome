@@ -13,8 +13,11 @@
  *
  * Invariants checked after every round:
  *   - at most one pack per (user, kind, day)
- *   - opened packs hold distinct books, and every one became a card exactly
- *     once (cards are keyed (user, book), so a double open can't duplicate)
+ *   - opened packs hold distinct books from the chosen set, and every one
+ *     became a card exactly once (cards are keyed (user, book), so a double
+ *     open or a duplicate pull can't create a second card)
+ *   - every copy has a valid finish and 0–2 polish (duplicates upgrade or
+ *     polish, never overflow)
  *   - reader numbers per book are exactly 1..N for its N bound cards, and
  *     the counter equals N: unique, gapless, never two for one card
  *
@@ -27,7 +30,16 @@ import { localD1 } from "./_d1";
 import type { Choice } from "@anomaly/tear/mbt";
 import type { Database } from "@/db/client";
 import { dbFromD1, setWorkerEnv } from "@/db/client";
-import { bookReaders, books, cards, packs, users } from "@/db/schema";
+import {
+  FINISHES,
+  bookReaders,
+  books,
+  cards,
+  packs,
+  setBooks,
+  sets,
+  users,
+} from "@/db/schema";
 import { addCards, applyCardAction } from "@/lib/cards/store";
 import { grantPack, openPack, unopenedPacks } from "@/lib/packs/store";
 import { mulberry32 } from "@/lib/puzzle/rng";
@@ -48,6 +60,7 @@ interface Snap {
   cardKeys: Array<string>;
   bound: Array<{ book: number; reader: number | null }>;
   counters: Record<number, number>;
+  copies: Array<{ finish: string; polish: number }>;
 }
 
 interface App {
@@ -72,7 +85,9 @@ async function run(db: Database, a: Act): Promise<unknown> {
       return grantPack(db, a.user, "daily", a.day);
     case "open": {
       const [p] = await unopenedPacks(db, a.user);
-      return p ? openPack(db, a.user, p.id, mulberry32(p.id.length)) : null;
+      return p
+        ? openPack(db, a.user, p.id, mulberry32(p.id.length), { setSlug: "s" })
+        : null;
     }
     case "bind":
       await addCards(
@@ -110,9 +125,15 @@ const store = host<App, Act, unknown, Snap>({
         genre: "fantasy",
         rating: 4,
         inPool: true,
-        rarity: id % 2 ? "common" : "rare",
       });
     }
+    await db
+      .insert(sets)
+      .values({ slug: "s", name: "S", code: "SS", pitch: "test" });
+    for (let id = 1; id <= 8; id++)
+      await db
+        .insert(setBooks)
+        .values({ setSlug: "s", bookId: id, number: id });
     return { db, close };
   },
   act: ({ db }, a) => run(db, a),
@@ -131,6 +152,7 @@ const store = host<App, Act, unknown, Snap>({
         .filter((c) => c.state === "bound")
         .map((c) => ({ book: c.bookId, reader: c.readerNumber })),
       counters: Object.fromEntries(counters.map((c) => [c.bookId, c.count])),
+      copies: allCards.map((c) => ({ finish: c.finish, polish: c.polish })),
     };
   },
   close: (app) => app.close(),
@@ -175,6 +197,18 @@ export default test<Act, Record<string, never>, { store: typeof store }>({
           `${p.user} book ${id}`,
         );
       }
+    }
+    for (const c of s.copies) {
+      assert(
+        (FINISHES as ReadonlyArray<string>).includes(c.finish),
+        "finish-valid",
+        c.finish,
+      );
+      assert(
+        c.polish >= 0 && c.polish <= 2,
+        "polish-in-range",
+        String(c.polish),
+      );
     }
     const byBook = new Map<number, Array<number | null>>();
     for (const b of s.bound)

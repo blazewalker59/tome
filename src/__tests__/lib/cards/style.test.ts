@@ -1,34 +1,30 @@
 import { describe, expect, it } from "vitest";
-import { RARITIES } from "@/db/schema";
+import { FINISHES } from "@/db/schema";
+import { FINISHES_DESC } from "@/lib/cards/finish";
 import {
-  RARITIES_DESC,
-  RARITY_STYLES,
+  FINISH_STYLES,
+  finishOf,
   formatGenre,
   genreCode,
   isUncuratedGenre,
   joinMeta,
 } from "@/lib/cards/style";
 
-describe("RARITY_STYLES", () => {
-  it("covers every stored rarity — the presentation layer adds no tiers", () => {
-    expect(Object.keys(RARITY_STYLES).sort()).toEqual([...RARITIES].sort());
-    expect([...RARITIES_DESC].sort()).toEqual([...RARITIES].sort());
+describe("FINISH_STYLES", () => {
+  it("covers every stored finish: the presentation layer adds no tiers", () => {
+    expect(Object.keys(FINISH_STYLES).sort()).toEqual([...FINISHES].sort());
+    expect([...FINISHES_DESC].sort()).toEqual([...FINISHES].sort());
   });
 
-  it("presents foil as Holo Foil and legendary as Mythic", () => {
-    expect(RARITY_STYLES.foil.label).toBe("Holo Foil");
-    expect(RARITY_STYLES.legendary.label).toBe("Mythic");
-    expect(RARITY_STYLES.common.label).toBe("Common");
+  it("labels and orders finishes rarest first", () => {
+    expect(FINISHES_DESC).toEqual(["mythic", "holo", "foil", "standard"]);
+    expect(FINISH_STYLES.mythic.label).toBe("Mythic");
+    expect(FINISH_STYLES.standard.label).toBe("Standard");
   });
 
-  it("orders RARITIES_DESC rarest first", () => {
-    expect(RARITIES_DESC).toEqual([
-      "legendary",
-      "foil",
-      "rare",
-      "uncommon",
-      "common",
-    ]);
+  it("an unowned card shows as a Standard print", () => {
+    expect(finishOf({})).toBe("standard");
+    expect(finishOf({ plate: { finish: "holo" } })).toBe("holo");
   });
 });
 

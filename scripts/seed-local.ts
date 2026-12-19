@@ -4,7 +4,7 @@
  *   bun run db:seed-local
  *
  * Runs the fixture through the same mapper the production reseed uses
- * (`toBookRow` → `selectPool` → `assignRarities`) and applies it with
+ * (`toBookRow` → `selectPool`) and applies it with
  * `wrangler d1 execute --local`. There is no remote mode: production is
  * seeded from the live Hardcover API through /admin, inside the Worker.
  */
@@ -14,13 +14,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import fixture from "../fixtures/hardcover-catalog.json" with { type: "json" };
-import {
-  assignRarities,
-  rarityFor,
-  rarityThresholds,
-  selectPool,
-  toBookRow,
-} from "../src/lib/catalog/hardcover-map";
+import { selectPool, toBookRow } from "../src/lib/catalog/hardcover-map";
 import type {
   BookRow,
   HardcoverBookRaw,
@@ -35,9 +29,6 @@ const rows = (fixture.books as Array<HardcoverBookRaw>)
   .map(toBookRow)
   .filter((r): r is BookRow => r !== null);
 const pool = selectPool(rows);
-const poolRows = rows.filter((r) => pool.has(r.id));
-const rarities = assignRarities(poolRows);
-const thresholds = rarityThresholds(poolRows.map((r) => r.readersCount));
 
 const q = (v: unknown): string => {
   if (v === null || v === undefined) return "NULL";
@@ -47,7 +38,6 @@ const q = (v: unknown): string => {
 };
 
 const sql = rows.map((r) => {
-  const rarity = rarities.get(r.id) ?? rarityFor(r.readersCount, thresholds);
   const cols = {
     id: r.id,
     slug: r.slug,
@@ -63,7 +53,6 @@ const sql = rows.map((r) => {
     rating: r.rating,
     ratings_count: r.ratingsCount,
     readers_count: r.readersCount,
-    rarity,
     in_pool: pool.has(r.id),
   };
   return `INSERT OR REPLACE INTO books (${Object.keys(cols).join(", ")}) VALUES (${Object.values(cols).map(q).join(", ")});`;
