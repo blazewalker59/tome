@@ -31,6 +31,7 @@ vi.mock("@/lib/auth/server", () => ({
 
 vi.mock("@tanstack/react-start/server", () => ({
   getRequest: () => requestMock,
+  setResponseStatus: vi.fn(),
 }));
 
 describe("getSessionUser", () => {

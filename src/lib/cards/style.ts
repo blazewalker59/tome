@@ -18,13 +18,11 @@ export interface RarityStyle {
 /**
  * Holo Night rarity presentation.
  *
- * IMPORTANT — presentation only. The stored rarity values (`common` …
- * `legendary`) and everything that depends on them — the global bucketing in
- * `rarity.ts`, the pull weights in `pull.ts`, pack composition rules, dupe
- * refunds — are untouched. "Holo Foil" and "Mythic" are display names for the
- * existing `foil` and `legendary` tiers, not new tiers. Mythic's "1%" framing
- * is true of the catalog (legendary is the top 1% by score, see `rarity.ts`);
- * it is NOT a pull rate, and the UI must never present it as one.
+ * Presentation only: "Holo Foil" and "Mythic" are display names for the
+ * stored `foil` and `legendary` tiers. Rarity is readership-based (fewest
+ * Hardcover readers = rarest; see `src/lib/catalog/hardcover-map.ts`), and
+ * Mythic is the least-read 3% of the pool. That's a catalog fact, NOT a
+ * pull rate, and the UI must never present it as one.
  *
  * Progression: steel → mint → gold → prismatic holo → ember.
  */

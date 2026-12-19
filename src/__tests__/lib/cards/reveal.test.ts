@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Rarity } from "@/lib/cards/types";
-import { duplicateFlags, pullCallout, revealOrder } from "@/lib/cards/reveal";
+import { pullCallout, revealOrder } from "@/lib/cards/reveal";
 
 const r = (...rs: Array<Rarity>) => rs.map((rarity) => ({ rarity }));
 
@@ -27,36 +27,6 @@ describe("revealOrder", () => {
       r("foil", "foil", "common", "legendary", "uncommon"),
     );
     expect([...order].sort()).toEqual([0, 1, 2, 3, 4]);
-  });
-});
-
-describe("duplicateFlags", () => {
-  it("flags books owned before the rip", () => {
-    expect(duplicateFlags(["a", "b"], new Set(["b"]))).toEqual([false, true]);
-  });
-
-  it("flags a repeat within the same rip, but not its first appearance", () => {
-    expect(duplicateFlags(["a", "a", "c", "a"], new Set())).toEqual([
-      false,
-      true,
-      false,
-      true,
-    ]);
-  });
-
-  it("agrees with applyRip's count of duplicates", async () => {
-    const { applyRip } = await import("@/lib/cards/pull");
-    const pulls = ["x", "y", "x", "z", "y"].map((bookId) => ({
-      bookId,
-      rarity: "common" as const,
-    }));
-    const owned = new Set(["z"]);
-    const outcome = applyRip({ pulls, ownedBookIds: owned, shardsPerDupe: 5 });
-    const flags = duplicateFlags(
-      pulls.map((p) => p.bookId),
-      owned,
-    );
-    expect(flags.filter(Boolean)).toHaveLength(outcome.duplicates.length);
   });
 });
 

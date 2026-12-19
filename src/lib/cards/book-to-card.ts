@@ -1,43 +1,74 @@
 /**
- * Mapper: Drizzle `books` row → UI `CardData`.
- *
- * Keeps the component layer free of DB types. The row shape returned by
- * Drizzle uses camelCase because we configured `casing: 'snake_case'` in
- * drizzle.config.ts (column names stay snake_case in SQL, but the TS types
- * are camelCase).
+ * Book row (+ the viewer's card, if any) → `CardData` for the UI.
  */
 
-import type { CardData, Rarity } from "./types";
+import type { CardSource, CardState, Rarity } from "@/db/schema";
+import type { CardData, Finish, Plate } from "./types";
 
-export interface BookRow {
-  id: string;
+export interface BookLike {
+  id: number;
   title: string;
   authors: ReadonlyArray<string>;
   coverUrl: string | null;
   description: string | null;
-  pageCount: number | null;
-  publishedYear: number | null;
+  pages: number | null;
+  releaseYear: number | null;
   genre: string;
   rarity: Rarity;
-  moodTags: ReadonlyArray<string>;
+  moods: ReadonlyArray<string>;
 }
 
-export function bookRowToCardData(row: BookRow): CardData {
+export interface CardLike {
+  state: CardState;
+  source: CardSource;
+  sourceRef: string | null;
+  boundAt: Date | null;
+  readerNumber: number | null;
+  preTome: boolean;
+  rating: number | null;
+}
+
+/** 5★ → holo, 4–4.5★ → gilt edge, anything else → plain cloth. */
+export function finishFor(rating: number | null): Finish {
+  if (rating === null) return "plain";
+  if (rating >= 5) return "holo";
+  if (rating >= 4) return "gilt";
+  return "plain";
+}
+
+export function sourceLabel(source: CardSource, ref: string | null): string {
+  if (source === "import") return "Hardcover import";
+  if (source === "daily") return ref ? `Daily · ${ref}` : "Daily puzzle";
+  return "Pack";
+}
+
+export function toPlate(card: CardLike): Plate {
   return {
-    id: row.id,
-    title: row.title,
-    authors: row.authors,
-    // The UI component requires a string — fall back to a tiny data-URI pixel
-    // so missing covers render a blank tile instead of crashing. Shouldn't
-    // happen in practice because the seed always sets coverUrl.
+    state: card.state,
+    readerNumber: card.readerNumber,
+    boundAt: card.boundAt ? card.boundAt.getTime() : null,
+    preTome: card.preTome,
+    rating: card.rating,
+    finish: card.state === "bound" ? finishFor(card.rating) : "plain",
+    source: sourceLabel(card.source, card.sourceRef),
+  };
+}
+
+export function toCardData(book: BookLike, card?: CardLike | null): CardData {
+  return {
+    id: book.id,
+    title: book.title,
+    authors: book.authors,
+    // Components need a string; a 1×1 SVG renders as a blank tile.
     coverUrl:
-      row.coverUrl ??
+      book.coverUrl ??
       'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"/>',
-    description: row.description ?? "",
-    pageCount: row.pageCount ?? 0,
-    publishedYear: row.publishedYear ?? 0,
-    genre: row.genre,
-    rarity: row.rarity,
-    moodTags: row.moodTags,
+    description: book.description ?? "",
+    pageCount: book.pages ?? 0,
+    publishedYear: book.releaseYear ?? 0,
+    genre: book.genre,
+    rarity: book.rarity,
+    moodTags: book.moods,
+    plate: card ? toPlate(card) : undefined,
   };
 }

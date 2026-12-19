@@ -1,0 +1,2301 @@
+{
+  "_note": "DEV FIXTURE. Hardcover-shaped books (the fields Tome queries), built from the Hardcover data Tome had cached in D1 on 2026-12-18. users_read_count is approximated as 3x ratings_count and Mood tags are absent because the cache had neither; the production catalog comes from the live Hardcover API via /admin.",
+  "books": [
+    {
+      "id": -2097699645,
+      "slug": null,
+      "title": "Fun Home",
+      "description": "A graphic memoir of a daughter, a closeted father, and a funeral home in rural Pennsylvania.",
+      "pages": 232,
+      "release_year": 2006,
+      "rating": null,
+      "ratings_count": 0,
+      "users_read_count": 0,
+      "cached_image": {
+        "url": "https://covers.openlibrary.org/b/isbn/9780618871711-L.jpg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Memoir",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Alison Bechdel"
+          }
+        }
+      ]
+    },
+    {
+      "id": -1747265276,
+      "slug": null,
+      "title": "Citizen: An American Lyric",
+      "description": "A genre-bending lyric on race, refusal, and the small daily aggressions of being seen.",
+      "pages": 169,
+      "release_year": 2014,
+      "rating": null,
+      "ratings_count": 0,
+      "users_read_count": 0,
+      "cached_image": {
+        "url": "https://covers.openlibrary.org/b/isbn/9781555976903-L.jpg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Poetry",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Claudia Rankine"
+          }
+        }
+      ]
+    },
+    {
+      "id": -1674067385,
+      "slug": null,
+      "title": "Piranesi",
+      "description": "A man wanders an infinite house of statues and tides, keeping faithful records of every wonder.",
+      "pages": 272,
+      "release_year": 2020,
+      "rating": null,
+      "ratings_count": 0,
+      "users_read_count": 0,
+      "cached_image": {
+        "url": "https://covers.openlibrary.org/b/isbn/9781635575637-L.jpg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Fantasy",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Susanna Clarke"
+          }
+        }
+      ]
+    },
+    {
+      "id": -1633062418,
+      "slug": null,
+      "title": "The Body Keeps the Score",
+      "description": "A landmark synthesis of trauma research showing how mind and body intertwine in healing.",
+      "pages": 464,
+      "release_year": 2014,
+      "rating": null,
+      "ratings_count": 0,
+      "users_read_count": 0,
+      "cached_image": {
+        "url": "https://covers.openlibrary.org/b/isbn/9780143127741-L.jpg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Psychology",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Bessel van der Kolk"
+          }
+        }
+      ]
+    },
+    {
+      "id": -1302233220,
+      "slug": null,
+      "title": "Station Eleven",
+      "description": "A traveling Shakespearean troupe crosses a quiet, post-collapse Great Lakes region.",
+      "pages": 333,
+      "release_year": 2014,
+      "rating": null,
+      "ratings_count": 0,
+      "users_read_count": 0,
+      "cached_image": {
+        "url": "https://covers.openlibrary.org/b/isbn/9780804172448-L.jpg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Science Fiction",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Emily St. John Mandel"
+          }
+        }
+      ]
+    },
+    {
+      "id": -1135804237,
+      "slug": null,
+      "title": "Watchmen",
+      "description": "A noir deconstruction of the superhero, told in twelve issues of formal precision.",
+      "pages": 416,
+      "release_year": 1987,
+      "rating": null,
+      "ratings_count": 0,
+      "users_read_count": 0,
+      "cached_image": {
+        "url": "https://covers.openlibrary.org/b/isbn/9780930289232-L.jpg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Graphic Novel",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Alan Moore"
+          }
+        },
+        {
+          "author": {
+            "name": "Dave Gibbons"
+          }
+        }
+      ]
+    },
+    {
+      "id": -884956938,
+      "slug": null,
+      "title": "The Long Way to a Small, Angry Planet",
+      "description": "A wandering crew of misfits aboard a tunnelling ship that punches holes in space.",
+      "pages": 441,
+      "release_year": 2014,
+      "rating": null,
+      "ratings_count": 0,
+      "users_read_count": 0,
+      "cached_image": {
+        "url": "https://covers.openlibrary.org/b/isbn/9780062444134-L.jpg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Science Fiction",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Becky Chambers"
+          }
+        }
+      ]
+    },
+    {
+      "id": -801146159,
+      "slug": null,
+      "title": "The Overstory",
+      "description": "Nine strangers, summoned in different ways by the world's trees, find their lives entwined.",
+      "pages": 502,
+      "release_year": 2018,
+      "rating": null,
+      "ratings_count": 0,
+      "users_read_count": 0,
+      "cached_image": {
+        "url": "https://covers.openlibrary.org/b/isbn/9780393635522-L.jpg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Literary Fiction",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Richard Powers"
+          }
+        }
+      ]
+    },
+    {
+      "id": -777121508,
+      "slug": null,
+      "title": "The Immortal Life of Henrietta Lacks",
+      "description": "The story of the woman whose cells, taken without consent, transformed modern medicine.",
+      "pages": 400,
+      "release_year": 2010,
+      "rating": null,
+      "ratings_count": 0,
+      "users_read_count": 0,
+      "cached_image": {
+        "url": "https://covers.openlibrary.org/b/isbn/9781400052189-L.jpg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Biography",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Rebecca Skloot"
+          }
+        }
+      ]
+    },
+    {
+      "id": -772311982,
+      "slug": null,
+      "title": "The Night Circus",
+      "description": "Two magicians bound to a duel they did not choose, played out under a black-and-white tent.",
+      "pages": 387,
+      "release_year": 2011,
+      "rating": null,
+      "ratings_count": 0,
+      "users_read_count": 0,
+      "cached_image": {
+        "url": "https://covers.openlibrary.org/b/isbn/9780307744432-L.jpg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Fantasy",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Erin Morgenstern"
+          }
+        }
+      ]
+    },
+    {
+      "id": -721965397,
+      "slug": null,
+      "title": "Devotions",
+      "description": "Mary Oliver's own selection from a half-century of luminous attention to the world.",
+      "pages": 480,
+      "release_year": 2017,
+      "rating": null,
+      "ratings_count": 0,
+      "users_read_count": 0,
+      "cached_image": {
+        "url": "https://covers.openlibrary.org/b/isbn/9780399563249-L.jpg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Poetry",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Mary Oliver"
+          }
+        }
+      ]
+    },
+    {
+      "id": -603255931,
+      "slug": null,
+      "title": "Pachinko",
+      "description": "Four generations of a Korean family in twentieth-century Japan, surviving and not.",
+      "pages": 490,
+      "release_year": 2017,
+      "rating": null,
+      "ratings_count": 0,
+      "users_read_count": 0,
+      "cached_image": {
+        "url": "https://covers.openlibrary.org/b/isbn/9781455563937-L.jpg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Historical Fiction",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Min Jin Lee"
+          }
+        }
+      ]
+    },
+    {
+      "id": 20941,
+      "slug": null,
+      "title": "Gideon the Ninth",
+      "description": "The Emperor needs necromancers.\n\nThe Ninth Necromancer needs a swordswoman.\n\nGideon has a sword, some dirty magazines, and no more time for undead nonsense.\n\nTamsyn Muir’s Gideon the Ninth unveils a solar system of swordplay, cut-throat politics, and lesbian necromancers. Her characters leap off the page, as skillfully animated as arcane revenants. The result is a heart-pounding epic science fantasy.\n\nBrought up by unfriendly, ossifying nuns, ancient retainers, and countless skeletons, Gideon is ready to abandon a life of servitude and an afterlife as a reanimated corpse. She packs up her sword, her shoes, and her dirty magazines, and prepares to launch her daring escape. But her childhood nemesis won’t set her free without a service.\n\nHarrowhark Nonagesimus, Reverend Daughter of the Ninth House and bone witch extraordinaire, has been summoned into action. The Emperor has invited the heirs to each of his loyal Houses to a deadly trial of wits and skill. If Harrowhark succeeds she will be become an immortal, all-powerful servant of the Resurrection, but no necromancer can ascend without their cavalier. Without Gideon’s sword, Harrow will fail, and the Ninth House will die.\n\nOf course, some things are better left dead.",
+      "pages": 448,
+      "release_year": 2019,
+      "rating": 4.0898133748055985,
+      "ratings_count": 1286,
+      "users_read_count": 3858,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/book_mappings/7332376/5bf3c29956bfa33ff0829ae4a136dd7c1e006543.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Fantasy",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Tamsyn Muir"
+          }
+        }
+      ]
+    },
+    {
+      "id": 51507,
+      "slug": null,
+      "title": "An American Marriage",
+      "description": "Newlyweds Celestial and Roy are the embodiment of both the American Dream and the New South. He is a young executive and she is an artist on the brink of an exciting career. But as they settle into the routine of their life together, they are ripped apart by circumstances neither could have imagined. Roy is arrested and sentenced to twelve years for a crime Celestial knows he didn't commit. Though fiercely independent, Celestial finds herself bereft and unmoored, taking comfort in Andre, her childhood friend, and best man at their wedding. As Roy's time in prison passes, she is unable to hold on to the love that has been her center. After five years, Roy's conviction is suddenly overturned, and he returns to Atlanta ready to resume their life together.",
+      "pages": 321,
+      "release_year": 1957,
+      "rating": 3.9274193548387095,
+      "ratings_count": 310,
+      "users_read_count": 930,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/external_data/44157323/2f2d253d799f85ab9d4086047adee77238c4d0ce.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Literary Fiction",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Tayari Jones"
+          }
+        }
+      ]
+    },
+    {
+      "id": 57214,
+      "slug": null,
+      "title": "Dark Matter",
+      "description": "NEW YORK TIMES BESTSELLER • OVER ONE MILLION COPIES SOLD! • NOW STREAMING ON APPLE TV+\n\nA “mind-blowing” (Entertainment Weekly) speculative thriller about an ordinary man who awakens in a world inexplicably different from the reality he thought he knew—from the author of Upgrade, Recursion, and the Wayward Pines trilogy\n\n“Are you happy with your life?”\n\nThose are the last words Jason Dessen hears before the kidnapper knocks him unconscious. \n\nBefore he awakens to find himself strapped to a gurney, surrounded by strangers in hazmat suits.\n\nBefore a man he’s never met smiles down at him and says, “Welcome back, my friend.”\n\nIn this world he’s woken up to, Jason’s life is not the one he knows. His wife is not his wife. His son was never born. And Jason is not an ordinary college professor but a celebrated genius who has achieved something remarkable. Something impossible.\n\nIs it this life or the other that’s the dream? And even if the home he remembers is real, how will Jason make it back to the family he loves?\n\nFrom the bestselling author Blake Crouch, Dark Matter is a mind-bending thriller about choices, paths not taken, and how far we’ll go to claim the lives we dream of.",
+      "pages": 340,
+      "release_year": 2016,
+      "rating": 4.036653386454184,
+      "ratings_count": 2510,
+      "users_read_count": 7530,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/book_mappings/7332342/e3c5928fc0a24ca97940c68f03dd2b503e42ba4f.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Science Fiction",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Blake Crouch"
+          }
+        }
+      ]
+    },
+    {
+      "id": 68746,
+      "slug": null,
+      "title": "H is for Hawk",
+      "description": "When Helen Macdonald's father died suddenly on a London street, she was devastated. An experienced falconer, Helen had never before been tempted to train one of the most vicious predators, the goshawk, but in her grief, she saw that the goshawk's fierce and feral temperament mirrored her own. Resolving to purchase and raise the deadly creature as a means to cope with her loss, she adopted Mabel, and turned to the guidance of The Once and Future King author T.H. White's chronicle The Goshawk to begin her challenging endeavor. Projecting herself \"in the hawk's wild mind to tame her\" tested the limits of Macdonald's humanity and changed her life.",
+      "pages": 324,
+      "release_year": 2008,
+      "rating": 3.859060402684564,
+      "ratings_count": 149,
+      "users_read_count": 447,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/external_data/48528361/f459e093f7ade93277aa3f2183eb044b4c4ea5c6.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Nonfiction",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Helen Macdonald"
+          }
+        }
+      ]
+    },
+    {
+      "id": 92482,
+      "slug": null,
+      "title": "A Memory Called Empire",
+      "description": "Ambassador Mahit Dzmare arrives in the center of the multi-system Teixcalaanli Empire only to discover that her predecessor, the previous ambassador from their small but fiercely independent mining Station, has died. But no one will admit that his death wasn't an accident—or that Mahit might be next to die, during a time of political instability in the highest echelons of the imperial court.\n\nNow, Mahit must discover who is behind the murder, rescue herself, and save her Station from Teixcalaan's unceasing expansion—all while navigating an alien culture that is all too seductive, engaging in intrigues of her own, and hiding a deadly technological secret—one that might spell the end of her Station and her way of life—or rescue it from annihilation.\n\nArkady Martine's debut novel A Memory Called Empire is a fascinating space opera and an interstellar mystery adventure.",
+      "pages": 464,
+      "release_year": 2019,
+      "rating": 4.158854166666667,
+      "ratings_count": 768,
+      "users_read_count": 2304,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/external_data/38085113/6cc9282322ce3e8ed1b63f98bf93f57dca7cda90.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Science Fiction",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Arkady Martine"
+          }
+        }
+      ]
+    },
+    {
+      "id": 143200,
+      "slug": null,
+      "title": "The Poppy War",
+      "description": "\"To the test officials, who couldn’t believe a war orphan from Rooster Province could pass without cheating; to Rin’s guardians, who believed they’d finally be able to marry her off and further their criminal enterprise; and to Rin herself, who realized she was finally free of the servitude and despair that had made up her daily existence. That she got into Sinegard—the most elite military school in Nikan—was even more surprising.\n\nBut surprises aren’t always good.\n\nBecause being a dark-skinned peasant girl from the south is not an easy thing at Sinegard. Targeted from the outset by rival classmates for her color, poverty, and gender, Rin discovers she possesses a lethal, unearthly power—an aptitude for the nearly-mythical art of shamanism. Exploring the depths of her gift with the help of a seemingly insane teacher and psychoactive substances, Rin learns that gods long thought dead are very much alive—and that mastering control over those powers could mean more than just surviving school.\n\nFor while the Nikara Empire is at peace, the Federation of Mugen still lurks across a narrow sea. The militarily advanced Federation occupied Nikan for decades after the First Poppy War, and only barely lost the continent in the Second. And while most of the people are complacent to go about their lives, a few are aware that a Third Poppy War is just a spark away . . .\n\nRin’s shamanic powers may be the only way to save her people. But as she finds out more about the god that has chosen her, the vengeful Phoenix, she fears that winning the war may cost her humanity . . . and that it may already be too late.\"-- Provided by Amazon",
+      "pages": 527,
+      "release_year": 2018,
+      "rating": 3.9655994550408717,
+      "ratings_count": 1468,
+      "users_read_count": 4404,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/edition/30474703/a131f38041ff2c99c8667ca5fdf142f27da739ce.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Fantasy",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "R.F. Kuang"
+          }
+        }
+      ]
+    },
+    {
+      "id": 179241,
+      "slug": null,
+      "title": "A Little Life",
+      "description": "\"While their relationships, which are tinged by addiction, success, and pride, deepen over the decades, the men are held together by their devotion to the brilliant, enigmatic Jude, a man scarred by an unspeakable childhood trauma. A hymn to brotherly bonds and a masterful depiction of love in the twenty-first century, Hanya Yanagihara’s stunning novel is about the families we are born into, and those that we make for ourselves.\"-- Provided by Amazon",
+      "pages": 720,
+      "release_year": 2008,
+      "rating": 4.114954221770091,
+      "ratings_count": 983,
+      "users_read_count": 2949,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/edition/774817/0bdba65a5c5c95da0a4a2cac8c6eeb447d6d5947.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Literary Fiction",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Hanya Yanagihara"
+          }
+        }
+      ]
+    },
+    {
+      "id": 192491,
+      "slug": null,
+      "title": "Annihilation",
+      "description": "\"Nature has reclaimed the last vestiges of human civilization. The first expedition returned with reports of a pristine, Edenic landscape; the second expedition ended in mass suicide; the third expedition in a hail of gunfire as its members turned on one another. The members of the eleventh expedition returned as shadows of their former selves, and within weeks, all had died of cancer. In Annihilation, the first volume of Jeff VanderMeer's Southern Reach trilogy, we join the twelfth expedition.\n\nThe group is made up of four women: an anthropologist; a surveyor; a psychologist, the de facto leader; and our narrator, a biologist. Their mission is to map the terrain, record all observations of their surroundings and of one another, and, above all, avoid being contaminated by Area X itself.\n\nThey arrive expecting the unexpected, and Area X delivers―they discover a massive topographic anomaly and life forms that surpass understanding―but it's the surprises that came across the border with them and the secrets the expedition members are keeping from one another that change everything.\"-- Provided by Amazon",
+      "pages": 210,
+      "release_year": 2014,
+      "rating": 3.7199635922330097,
+      "ratings_count": 1648,
+      "users_read_count": 4944,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/editions/30649546/876164954158920.jpg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Science Fiction",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Jeff VanderMeer"
+          }
+        }
+      ]
+    },
+    {
+      "id": 202782,
+      "slug": null,
+      "title": "Recursion",
+      "description": "Reality is broken.\n \nAt first, it looks like a disease. An epidemic that spreads through no known means, driving its victims mad with memories of a life they never lived. But the force that’s sweeping the world is no pathogen. It’s just the first shock wave, unleashed by a stunning discovery—and what’s in jeopardy is not our minds but the very fabric of time itself.\n \nIn New York City, Detective Barry Sutton is closing in on the truth—and in a remote laboratory, neuroscientist Helena Smith is unaware that she alone holds the key to this mystery . . . and the tools for fighting back.\n \nTogether, Barry and Helena will have to confront their enemy—before they, and the world, are trapped in a loop of ever-growing chaos.",
+      "pages": 329,
+      "release_year": 2018,
+      "rating": 4.208147676639084,
+      "ratings_count": 1571,
+      "users_read_count": 4713,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/external_data/31968027/91983cb00d2a53d0c88cf8b9eacf2d7714428465.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Science Fiction",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Blake Crouch"
+          }
+        }
+      ]
+    },
+    {
+      "id": 208339,
+      "slug": null,
+      "title": "The Three-Body Problem",
+      "description": "An alien civilization on the brink of destruction captures the signal and plans to invade Earth. \n\nMeanwhile, on Earth, different camps start forming, planning to either welcome the superior beings and help them take over a world seen as corrupt, or to fight against the invasion. \n\nThe result is a science fiction masterpiece of enormous scope and vision.",
+      "pages": 400,
+      "release_year": 2006,
+      "rating": 3.9933785529715764,
+      "ratings_count": 3096,
+      "users_read_count": 9288,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/edition/30400656/a042ea0a-127c-4e98-8202-f20519445ec3.jpg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Science Fiction",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Cixin Liu"
+          }
+        }
+      ]
+    },
+    {
+      "id": 243129,
+      "slug": null,
+      "title": "The Overstory",
+      "description": "WINNER OF THE PULITZER PRIZE NEW YORK TIMES BESTSELLER An Air Force loadmaster in the Vietnam War is shot out of the sky, then saved by falling into a banyan. An artist inherits a hundred years of photographic portraits, all of the same doomed American chestnut. A hard-partying undergraduate in the late 1980s electrocutes herself, dies, and is sent back into life by creatures of air and light. A hearing- and speech-impaired scientist discovers that trees are communicating with one another. These four, and five other strangers—each summoned in different ways by trees—are brought together in a last and violent stand to save the continent’s few remaining acres of virgin forest. In his twelfth novel, National Book Award winner Richard Powers delivers a sweeping, impassioned novel of activism and resistance that is also a stunning evocation of—and paean to—the natural world. From the roots to the crown and back to the seeds, The Overstory unfolds in concentric rings of interlocking fables that range from antebellum New York to the late twentieth-century Timber Wars of the Pacific Northwest and beyond, exploring the essential conflict on this planet: the one taking place between humans and nonhumans. There is a world alongside ours—vast, slow, interconnected, resourceful, magnificently inventive, and almost invisible to us. This is the story of a handful of people who learn how to see that world and who are drawn up into its unfolding catastrophe. The Overstory is a book for all readers who despair of humanity’s self-imposed separation from the rest of creation and who hope for the transformative, regenerating possibility of a homecoming. If the trees of this earth could speak, what would they tell us? \"Listen. There’s something you need to hear.\"",
+      "pages": 502,
+      "release_year": 2018,
+      "rating": 4.085492227979275,
+      "ratings_count": 386,
+      "users_read_count": 1158,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/edition/30401461/19567cead6be7afe3c46572b7219daa6620b892b.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Literary Fiction",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Richard Powers"
+          }
+        }
+      ]
+    },
+    {
+      "id": 266607,
+      "slug": null,
+      "title": "Klara and the Sun",
+      "description": "\"Klara and the Sun, the first novel by Kazuo Ishiguro since he was awarded the Nobel Prize in Literature, tells the story of Klara, an Artificial Friend with outstanding observational qualities, who, from her place in the store, watches carefully the behavior of those who come in to browse, and of those who pass on the street outside. She remains hopeful that a customer will soon choose her.\r\n\r\nKlara and the Sun is a thrilling book that offers a look at our changing world through the eyes of an unforgettable narrator, and one that explores the fundamental question: what does it mean to love?\r\n\r\nIn its award citation in 2017, the Nobel committee described Ishiguro's books as \"novels of great emotional force\" and said he has \"uncovered the abyss beneath our illusory sense of connection with the world.\"\"",
+      "pages": 320,
+      "release_year": 2019,
+      "rating": 3.783101045296167,
+      "ratings_count": 1148,
+      "users_read_count": 3444,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/external_data/59592031/11d4c25aa782acfbff944edbec1e89a6dbdbaace.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Science Fiction",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Kazuo Ishiguro"
+          }
+        }
+      ]
+    },
+    {
+      "id": 320166,
+      "slug": null,
+      "title": "Uprooted",
+      "description": "Agnieszka loves her valley home, her quiet village, the forests and the bright shining river. But the corrupted Wood stands on the border, full of malevolent power, and its shadow lies over her life.\n\nHer people rely on the cold, driven wizard known only as the Dragon to keep its powers at bay. But he demands a terrible price for his help: one young woman handed over to serve him for ten years, a fate almost as terrible as falling to the Wood.\n\nThe next choosing is fast approaching, and Agnieszka is afraid. She knows—everyone knows—that the Dragon will take Kasia: beautiful, graceful, brave Kasia, all the things Agnieszka isn’t, and her dearest friend in the world. And there is no way to save her.\n\nBut Agnieszka fears the wrong things. For when the Dragon comes, it is not Kasia he will choose.",
+      "pages": 438,
+      "release_year": 2015,
+      "rating": 4.001137656427759,
+      "ratings_count": 879,
+      "users_read_count": 2637,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/edition/30399522/17a809dbce6e6922d131fe75b357f75eef12392b.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Fantasy",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Naomi Novik"
+          }
+        }
+      ]
+    },
+    {
+      "id": 358461,
+      "slug": null,
+      "title": "The Kiss Quotient",
+      "description": "Stella Lane thinks math is the only thing that unites the universe. She comes up with algorithms to predict customer purchases—a job that has given her more money than she knows what to do with, and way less experience in the dating department than the average thirty-year-old.\n\nIt doesn't help that Stella has Asperger's and French kissing reminds her of a shark getting its teeth cleaned by pilot fish. Her conclusion: she needs lots of practice—with a professional. Which is why she hires escort Michael Phan. The Vietnamese and Swedish stunner can't afford to turn down Stella's offer, and agrees to help her check off all the boxes on her lesson plan—from foreplay to more-than-missionary position...\n\nBefore long, Stella not only learns to appreciate his kisses, but to crave all the other things he's making her feel. Soon, their no-nonsense partnership starts making a strange kind of sense. And the pattern that emerges will convince Stella that love is the best kind of logic...\n",
+      "pages": 336,
+      "release_year": 2018,
+      "rating": 3.8161397670549086,
+      "ratings_count": 601,
+      "users_read_count": 1803,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/editions/30400292/4805874024386123.jpg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Romance",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Helen Hoang"
+          }
+        }
+      ]
+    },
+    {
+      "id": 369692,
+      "slug": null,
+      "title": "Mistborn: The Final Empire",
+      "description": "For a thousand years the ash fell and no flowers bloomed. For a thousand years the Skaa slaved in misery and lived in fear. For a thousand years the Lord Ruler, the \"Sliver of Infinity,\" reigned with absolute power and ultimate terror, divinely invincible. Then, when hope was so long lost that not even its memory remained, a terribly scarred, heart-broken half-Skaa rediscovered it in the depths of the Lord Ruler's most hellish prison. Kelsier \"snapped\" and found in himself the powers of a Mistborn. A brilliant thief and natural leader, he turned his talents to the ultimate caper, with the Lord Ruler himself as the mark.\n\nKelsier recruited the underworld's elite, the smartest and most trustworthy allomancers, each of whom shares one of his many powers, and all of whom relish a high-stakes challenge. Then Kelsier reveals his ultimate dream, not just the greatest heist in history, but the downfall of the divine despot.\n\nBut even with the best criminal crew ever assembled, Kel's plan looks more like the ultimate long shot, until luck brings a ragged girl named Vin into his life. Like him, she's a half-Skaa orphan, but she's lived a much harsher life. Vin has learned to expect betrayal from everyone she meets. She will have to learn trust if Kel is to help her master powers of which she never dreamed.\n\nBrandon Sanderson, fantasy's newest master tale-spinner and author of the acclaimed debut Elantris, dares to turn a genre on its head by asking a simple question: What if the prophesied hero failed to defeat the Dark Lord? The answer will be found in the Misborn Trilogy, a saga of surprises that begins with the book in your hands. Fantasy will never be the same again.",
+      "pages": 541,
+      "release_year": 2006,
+      "rating": 4.4641940751108,
+      "ratings_count": 4287,
+      "users_read_count": 12861,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/external_data/31614753/800579f7d675e7d2cd01043ddc57eb6ff724a6a5.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Fantasy",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Brandon Sanderson"
+          }
+        }
+      ]
+    },
+    {
+      "id": 377712,
+      "slug": null,
+      "title": "Know My Name",
+      "description": "She was known to the world as Emily Doe when she stunned millions with a letter. Brock Turner had been sentenced to just six months in county jail after he was found sexually assaulting her on Stanford’s campus. Her victim impact statement was posted on Buzzfeed, where it instantly went viral – viewed by eleven million people within four days, it was translated globally and read on the floor of Congress; it inspired changes in California law and the recall of the judge in the case. Thousands wrote to say that she had given them the courage to share their own experiences of assault for the first time.\r\n\r\nNow she reclaims her identity to tell her story of trauma, transcendence, and the power of words. It was the perfect case, in many ways - there were eyewitnesses, Turner ran away, physical evidence was immediately secured. But her struggles with isolation and shame during the aftermath and the trial reveal the oppression victims face in even the best-case scenarios. Her story illuminates a culture biased to protect perpetrators, indicts a criminal justice system designed to fail the most vulnerable, and, ultimately, shines with the courage required to move through suffering and live a full and beautiful life.\r\n\r\nKNOW MY NAME will forever transform the way we think about sexual assault, challenging our beliefs about what is acceptable and speaking truth to the tumultuous reality of healing. It also introduces readers to an extraordinary writer, one whose words have already changed our world. Entwining pain, resilience, and humor, this memoir will stand as a modern classic.\r\n([source][1])\r\n\r\n\r\n  [1]: http://chanel-miller.com/books",
+      "pages": 370,
+      "release_year": 2019,
+      "rating": 4.685672514619883,
+      "ratings_count": 342,
+      "users_read_count": 1026,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/external_data/24066372/44352fcc9399ff348865134dbdd6c8922c96cec7.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Nonfiction",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Chanel Miller"
+          }
+        }
+      ]
+    },
+    {
+      "id": 378044,
+      "slug": null,
+      "title": "Golden Son",
+      "description": "As a Red, Darrow grew up working the mines deep beneath the surface of Mars, enduring backbreaking labor while dreaming of the better future he was building for his descendants. But the Society he faithfully served was built on lies. Darrow’s kind have been betrayed and denied by their elitist masters, the Golds—and their only path to liberation is revolution. And so Darrow sacrifices himself in the name of the greater good for which Eo, his true love and inspiration, laid down her own life. He becomes a Gold, infiltrating their privileged realm so that he can destroy it from within.\n\nA lamb among wolves in a cruel world, Darrow finds friendship, respect, and even love—but also the wrath of powerful rivals. To wage and win the war that will change humankind’s destiny, Darrow must confront the treachery arrayed against him, overcome his all-too-human desire for retribution—and strive not for violent revolt but a hopeful rebirth. Though the road ahead is fraught with danger and deceit, Darrow must choose to follow Eo’s principles of love and justice to free his people.\n\nHe must live for more.",
+      "pages": 466,
+      "release_year": 2015,
+      "rating": 4.450335892514396,
+      "ratings_count": 2084,
+      "users_read_count": 6252,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/editions/30404982/b5150007-bf09-4937-8d32-ecf89f136342.jpg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Science Fiction",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Pierce Brown"
+          }
+        }
+      ]
+    },
+    {
+      "id": 379737,
+      "slug": null,
+      "title": "It Ends With Us",
+      "description": "Lily hasn't always had it easy, but that's never stopped her from working hard for the life she wants. She's come a long way from the small town in Maine where she grew up--she graduated from college, moved to Boston, and started her own business. So when she feels a spark with a gorgeous neurosurgeon named Ryle Kincaid, everything in Lily's life suddenly seems almost too good to be true. \n\nRyle is assertive, stubborn, maybe even a little arrogant. He's also sensitive, brilliant, and has a total soft spot for Lily. And the way he looks in scrubs certainly doesn't hurt. Lily can't get him out of her head. But Ryle's complete aversion to relationships is disturbing. Even as Lily finds herself becoming the exception to his \"no dating\" rule, she can't help but wonder what made him that way in the first place. \n\nAs questions about her new relationship overwhelm her, so do thoughts of Atlas Corrigan--her first love and a link to the past she left behind. He was her kindred spirit, her protector. When Atlas suddenly reappears, everything Lily has built with Ryle is threatened. \n\nWith this bold and deeply personal novel, Colleen Hoover delivers a heart-wrenching story that breaks exciting new ground for her as a writer. Combining a captivating romance with a cast of all-too-human characters, It Ends With Us is an unforgettable tale of love that comes at the ultimate price\"--",
+      "pages": 352,
+      "release_year": 2016,
+      "rating": 3.5792828685258966,
+      "ratings_count": 1255,
+      "users_read_count": 3765,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/edition/18408277/a9e8d2b6-3538-42b1-b872-2f5609fc06f7.jpg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Romance",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Colleen Hoover"
+          }
+        }
+      ]
+    },
+    {
+      "id": 380764,
+      "slug": null,
+      "title": "The Lies of Locke Lamora",
+      "description": "An orphan’s life is harsh—and often short—in the mysterious island city of Camorr. But young Locke Lamora dodges relentless danger, becoming a thief under the tutelage of a gifted con artist. As leader of the band of light-fingered brothers known as the Gentlemen Bastards, Locke is soon infamous, fooling even the underworld’s most feared ruler. But in the shadows lurks someone still more ambitious and deadly. Faced with a bloody coup that threatens to destroy everyone and everything that holds meaning in his mercenary life, Locke vows to beat the enemy at his own brutal game—or die trying.",
+      "pages": 722,
+      "release_year": 2006,
+      "rating": 4.340694006309148,
+      "ratings_count": 1902,
+      "users_read_count": 5706,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/edition/14655125/9aab1cd2-201a-4312-813b-d5118c1e8bc2.jpg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Fantasy",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Scott Lynch"
+          }
+        }
+      ]
+    },
+    {
+      "id": 381772,
+      "slug": null,
+      "title": "Red, White & Royal Blue",
+      "description": "When his mother became President, Alex Claremont-Diaz was promptly cast as the American equivalent of a young royal. Handsome, charismatic, genius—his image is pure millennial-marketing gold for the White House. There's only one problem: Alex has a beef with the actual prince, Henry, across the pond. And when the tabloids get hold of a photo involving an Alex-Henry altercation, U.S./British relations take a turn for the worse.\n\nHeads of family, state, and other handlers devise a plan for damage control: staging a truce between the two rivals. What at first begins as a fake, Instragramable friendship grows deeper, and more dangerous, than either Alex or Henry could have imagined. Soon Alex finds himself hurtling into a secret romance with a surprisingly unstuffy Henry that could derail the campaign and upend two nations and begs the question: Can love save the world after all? Where do we find the courage, and the power, to be the people we are meant to be? And how can we learn to let our true colors shine through? Casey McQuiston's Red, White & Royal Blue proves: true love isn't always diplomatic.",
+      "pages": 448,
+      "release_year": 2017,
+      "rating": 4.053688823959094,
+      "ratings_count": 1369,
+      "users_read_count": 4107,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/external_data/1648299/5869034759fdbfe0ccc5e1c834483213738d09fc.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Romance",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Casey McQuiston"
+          }
+        }
+      ]
+    },
+    {
+      "id": 382278,
+      "slug": null,
+      "title": "Little Fires Everywhere",
+      "description": "In Shaker Heights, a placid, progressive suburb of Cleveland, everything is planned – from the layout of the winding roads, to the colors of the houses, to the successful lives its residents will go on to lead. And no one embodies this spirit more than Elena Richardson, whose guiding principle is playing by the rules.\r\n\r\nEnter Mia Warren – an enigmatic artist and single mother – who arrives in this idyllic bubble with her teenaged daughter Pearl, and rents a house from the Richardsons. Soon Mia and Pearl become more than tenants: all four Richardson children are drawn to the mother-daughter pair. But Mia carries with her a mysterious past and a disregard for the status quo that threatens to upend this carefully ordered community.\r\n\r\nWhen old family friends of the Richardsons attempt to adopt a Chinese-American baby, a custody battle erupts that dramatically divides the town--and puts Mia and Elena on opposing sides.  Suspicious of Mia and her motives, Elena is determined to uncover the secrets in Mia's past. But her obsession will come at unexpected and devastating costs. \r\n\r\nLittle Fires Everywhere explores the weight of secrets, the nature of art and identity, and the ferocious pull of motherhood – and the danger of believing that following the rules can avert disaster.\r\n\r\n“Witnessing these two families as they commingle and clash is an utterly engrossing, often heartbreaking, deeply empathetic experience… It’s this vast and complex network of moral affiliations—and the nuanced omniscient voice that Ng employs to navigate it—that make this novel even more ambitious and accomplished than her debut… The magic of this novel lies in its power to implicate all of its characters—and likely many of its readers—in that innocent delusion [of a post-racial America]. Who set the littles fires everywhere? We keep reading to find out, even as we suspect that it could be us with ash on our hands.”\r\n\r\n— NEW YORK TIMES BOOK REVIEW\r\n🔥\r\n\r\n“Ng has one-upped herself with her tremendous follow-up novel… a finely wrought meditation on the nature of motherhood, the dangers of privilege and a cautionary tale about how even the tiniest of secrets can rip families apart… Ng is a master at pushing us to look at our personal and societal flaws in the face and see them with new eyes… If Little Fires Everywhere doesn’t give you pause and help you think differently about humanity and this country’s current state of affairs, start over from the beginning and read the book again.”\r\n\r\n—SAN FRANCISCO CHRONICLE\r\n🔥\r\n\r\n“Stellar… The plot is tightly structured, full of echoes and convergence, the characters bound together by a growing number of thick, overlapping threads… Ng is a confident, talented writer, and it’s a pleasure to inhabit the lives of her characters and experience the rhythms of Shaker Heights through her clean, observant prose… She toggles between multiple points of view, creating a narrative both broad in scope and fine in detail, all while keeping the story moving at a thriller’s pace.”\r\n\r\n—LOS ANGELES TIMES\r\n🔥\r\n\r\n“Delectable and engrossing… A complex and compulsively readable suburban saga that is deeply invested in mothers and daughters…What Ng has written, in this thoroughly entertaining novel, is a pointed and persuasive social critique, teasing out the myriad forms of privilege and predation that stand between so many people and their achievement of the American dream. But there is a heartening optimism, too. This is a book that believes in the transformative powers of art and genuine kindness — and in the promise of new growth, even after devastation, even after everything has turned to ash.”\r\n\r\n—BOSTON GLOBE \r\n🔥\r\n\r\n“[Ng] widens her aperture to include a deeper, more diverse cast of characters. Though the book’s language is clean and straightforward, almost conversational, Ng has an acute sense of how real people (especially teenagers, the slang-slinging kryptonite of many an aspiring novelist) think and feel and communicate. Shaker Heights may be a place where ‘things were peaceful, and riots and bombs and earthquakes were quiet thumps, muffled by distance.’ But the real world is never as far away as it seems, of course. And if the scrim can’t be broken, sometimes you have to burn it down. Grade: A-”\r\n\r\n—ENTERTAINMENT WEEKLY",
+      "pages": 370,
+      "release_year": 2017,
+      "rating": 4.004643962848297,
+      "ratings_count": 969,
+      "users_read_count": 2907,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/editions/30399704/4364405759474168-34273236.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Literary Fiction",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Celeste Ng"
+          }
+        }
+      ]
+    },
+    {
+      "id": 386446,
+      "slug": null,
+      "title": "The Way of Kings",
+      "description": "From #1 New York Times bestselling author Brandon Sanderson, The Way of Kings, book one of The Stormlight Archive begins an incredible new saga of epic proportion.\n\nRoshar is a world of stone and storms. Uncanny tempests of incredible power sweep across the rocky terrain so frequently that they have shaped ecology and civilization alike. Animals hide in shells, trees pull in branches, and grass retracts into the soilless ground. Cities are built only where the topography offers shelter.\n\nIt has been centuries since the fall of the ten consecrated orders known as the Knights Radiant, but their Shardblades and Shardplate remain: mystical swords and suits of armor that transform ordinary men into near-invincible warriors. Men trade kingdoms for Shardblades. Wars were fought for them, and won by them.\n\nOne such war rages on a ruined landscape called the Shattered Plains. There, Kaladin, who traded his medical apprenticeship for a spear to protect his little brother, has been reduced to slavery. In a war that makes no sense, where ten armies fight separately against a single foe, he struggles to save his men and to fathom the leaders who consider them expendable.\n\nBrightlord Dalinar Kholin commands one of those other armies. Like his brother, the late king, he is fascinated by an ancient text called The Way of Kings. Troubled by over-powering visions of ancient times and the Knights Radiant, he has begun to doubt his own sanity.\n\nAcross the ocean, an untried young woman named Shallan seeks to train under an eminent scholar and notorious heretic, Dalinar's niece, Jasnah. Though she genuinely loves learning, Shallan's motives are less than pure. As she plans a daring theft, her research for Jasnah hints at secrets of the Knights Radiant and the true cause of the war.\n\nThe result of over ten years of planning, writing, and world-building, The Way of Kings is but the opening movement of the Stormlight Archive, a bold masterpiece in the making.\n\nSpeak again the ancient oaths:\n\nLife before death.\nStrength before weakness.\nJourney before Destination.\n\nand return to men the Shards they once bore.\n\nThe Knights Radiant must stand again.",
+      "pages": 1007,
+      "release_year": 2010,
+      "rating": 4.633789670192906,
+      "ratings_count": 3214,
+      "users_read_count": 9642,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/edition/3134360/a18d937805a28e3214a556442c8d33f41c02f2cb.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Fantasy",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Brandon Sanderson"
+          }
+        }
+      ]
+    },
+    {
+      "id": 427456,
+      "slug": null,
+      "title": "Morning Star",
+      "description": "\"Red Rising thrilled readers and announced the presence of a talented new author. Golden Son changed the game and took the story of Darrow to the next level. Now comes the exhilarating conclusion to the Red Rising Trilogy: Morning Star. Darrow would have lived in peace, but his enemies brought him war. The Gold overlords demanded his obedience, hanged his wife, and enslaved his people. But Darrow is determined to fight back. Risking everything to transform himself and breach Gold society, Darrow has battled to survive the cutthroat rivalries that breed Society's mightiest warriors, climbed the ranks, and waited patiently to unleash the revolution that will tear the hierarchy apart from within. Finally, the time has come. But devotion to honor and hunger for vengeance run deep on both sides. Darrow and his comrades-in-arms face powerful enemies without scruple or mercy. Among them are some Darrow once considered friends. To win, Darrow will need to inspire those shackled in darkness to break their chains, unmake the world their cruel masters have built, and claim a destiny too long denied--and too glorious to surrender. Advance praise for Morning Star \"Multilayered and seething with characters who exist in a shadow world between history and myth, much as in Frank Herbert's Dune. an ambitious and satisfying conclusion to a monumental saga.\"--Kirkus Reviews Praise for Pierce Brown and the Red Rising Trilogy Red Rising \"[A] spectacular adventure. one heart-pounding ride. Pierce Brown's dizzyingly good debut novel evokes The Hunger Games, Lord of the Flies, and Ender's Game. [Red Rising] has everything it needs to become meteoric.\"--Entertainment Weekly \"[A] top-notch debut novel. Red Rising ascends above a crowded dystopian field.\"--USA Today \"Pierce Brown has done an astounding job at delivering a powerful piece of literature that will definitely make a mark in the minds of readers.\"--The Huffington Post Golden Son \"Brown writes layered, flawed characters. but plot is his most breathtaking strength. Every action seems to flow into the next.\"--NPR \"In a word, Golden Son is stunning. Among science fiction fans, it should be a shoo-in for book of the year.\"--Tor.com \"The jaw-dropper of an ending will leave readers hungry for the conclusion to Brown's wholly original, completely thrilling saga.\"--Booklist (starred review)\"--\n\n\"The conclusion of the Red Rising trilogy. Born a lowly Red in the mines of Mars, Darrow lost his beloved wife to the treacherous Gold overlords. Vowing to fight for the future that his wife believed in, Darrow joins a secret revolutionary group and is remade into a Gold so that he can infiltrate the ruling class and bring them down from the inside. Now, after years of hiding amongst the Golds, Darrow is finally ready to declare open revolution and throw off the chains of oppression. Nothing in Darrow's world has been easily won, and this final fight will be the most harrowing of all\"--",
+      "pages": 524,
+      "release_year": 2016,
+      "rating": 4.441060349689791,
+      "ratings_count": 1773,
+      "users_read_count": 5319,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/book_mappings/7332844/702879986b75f035349c34acad3d94f88bb737ed.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Science Fiction",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Pierce Brown"
+          }
+        }
+      ]
+    },
+    {
+      "id": 427473,
+      "slug": null,
+      "title": "Red Rising",
+      "description": "“I live for you,” I say sadly.\nEo kisses my cheek. “Then you must live for more.”\n\nDarrow is a Red, a member of the lowest caste in the color-coded society of the future. Like his fellow Reds, he works all day, believing that he and his people are making the surface of Mars livable for future generations. Yet he toils willingly, trusting that his blood and sweat will one day result in a better world for his children.\n\nBut Darrow and his kind have been betrayed. Soon he discovers that humanity reached the surface generations ago. Vast cities and lush wilds spread across the planet. Darrow—and Reds like him—are nothing more than slaves to a decadent ruling class.\n\nInspired by a longing for justice, and driven by the memory of lost love, Darrow sacrifices everything to infiltrate the legendary Institute, a proving ground for the dominant Gold caste, where the next generation of humanity’s overlords struggle for power.  He will be forced to compete for his life and the very future of civilization against the best and most brutal of Society’s ruling class. There, he will stop at nothing to bring down his enemies . . . even if it means he has to become one of them to do so.",
+      "pages": 382,
+      "release_year": 2014,
+      "rating": 4.182104913678619,
+      "ratings_count": 3012,
+      "users_read_count": 9036,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/editions/26096001/3897005112280259.jpg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Science Fiction",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Pierce Brown"
+          }
+        }
+      ]
+    },
+    {
+      "id": 427553,
+      "slug": null,
+      "title": "Children of Time",
+      "description": "Adrian Tchaikovsky's Arthur C. Clarke Award-winning novel Children of Time is the epic story of humanity's battle for survival on a terraformed planet.\n\nThe last remnants of the human race left a dying Earth, desperate to find a new home among the stars. Following in the footsteps of their ancestors, they discover the greatest treasure of the past age -- a world terraformed and prepared for human life.\n\nBut all is not right in this new Eden. In the long years since the planet was abandoned, the work of its architects has borne disastrous fruit. The planet is not waiting for them, pristine and unoccupied. New masters have turned it from a refuge into mankind's worst nightmare.\n\nNow two civilizations are on a collision course, both testing the boundaries of what they will do to survive. As the fate of humanity hangs in the balance, who are the true heirs of this new Earth? ",
+      "pages": 600,
+      "release_year": 2013,
+      "rating": 4.301607717041801,
+      "ratings_count": 1555,
+      "users_read_count": 4665,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/editions/30400632/1512151722488735-25563522.jpg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Science Fiction",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Adrian Tchaikovsky"
+          }
+        }
+      ]
+    },
+    {
+      "id": 427578,
+      "slug": null,
+      "title": "Project Hail Mary",
+      "description": "Except that right now, he doesn’t know that. He can’t even remember his own name, let alone the nature of his assignment or how to complete it.\n\nAll he knows is that he’s been asleep for a very, very long time. And he’s just been awakened to find himself millions of miles from home, with nothing but two corpses for company.\n\nHis crewmates dead, his memories fuzzily returning, Ryland realizes that an impossible task now confronts him. Hurtling through space on this tiny ship, it’s up to him to puzzle out an impossible scientific mystery—and conquer an extinction-level threat to our species.\n\nAnd with the clock ticking down and the nearest human being light-years away, he’s got to do it all alone.\n\nOr does he?",
+      "pages": 496,
+      "release_year": 2021,
+      "rating": 4.494883408824022,
+      "ratings_count": 5961,
+      "users_read_count": 17883,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/editions/3274049/8741341047797682-91mYu67RfUL._SL1500_.jpg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Science Fiction",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Andy Weir"
+          }
+        }
+      ]
+    },
+    {
+      "id": 427666,
+      "slug": null,
+      "title": "Jade City",
+      "description": "\"Jade is the lifeblood of the island of Kekon. It has been mined, traded, stolen, and killed for—and for centuries, honorable Green Bone warriors like the Kaul family have used it to enhance their magical abilities and defend the island from foreign invasion.\n\nNow, the war is over and a new generation of Kauls vies for control of Kekon's bustling capital city. They care about nothing but protecting their own, cornering the jade market, and defending the districts under their protection. Ancient tradition has little place in this rapidly changing nation.\n\nWhen a powerful new drug emerges that lets anyone—even foreigners—wield jade, the simmering tension between the Kauls and the rival Ayt family erupts into open violence. The outcome of this clan war will determine the fate of all Green Bones—and of Kekon itself.\"-- Provided by Amazon",
+      "pages": 540,
+      "release_year": 2016,
+      "rating": 4.052414605418139,
+      "ratings_count": 849,
+      "users_read_count": 2547,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/edition/19597711/1c216658-2a3e-4d79-876c-83218ace27f4.jpg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Fantasy",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Fonda Lee"
+          }
+        }
+      ]
+    },
+    {
+      "id": 427673,
+      "slug": null,
+      "title": "The Rage of Dragons",
+      "description": "Game of Thrones meets Gladiator in this debut epic fantasy about a world caught in an eternal war, and the young man who will become his people's only hope for survival. The Omehi people have been fighting an unwinnable war for almost two hundred years. The lucky ones are born gifted. One in every two thousand women has the power to call down dragons. One in every hundred men is able to magically transform himself into a bigger, stronger, faster killing machine. Everyone else is fodder, destined to fight and die in the endless war. Young, gift-less Tau knows all this, but he has a plan of escape. He's going to get himself injured, get out early, and settle down to marriage, children, and land. Only, he doesn't get the chance. Those closest to him are brutally murdered, and his grief swiftly turns to anger. Fixated on revenge, Tau dedicates himself to an unthinkable path. He'll become the greatest swordsman to ever live, a man willing to die a hundred thousand times for the chance to kill the three who betrayed him. The Rage of Dragons launches a stunning and powerful debut epic fantasy series that readers are already calling \"the best fantasy book in years.\" The BurningThe Rage of Dragons",
+      "pages": 528,
+      "release_year": 2017,
+      "rating": 4.252442996742671,
+      "ratings_count": 307,
+      "users_read_count": 921,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/external_data/61053625/c97600c0614cdf8806ae48b508552384b600d297.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Fantasy",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Evan Winter"
+          }
+        }
+      ]
+    },
+    {
+      "id": 427678,
+      "slug": null,
+      "title": "Iron Gold",
+      "description": "A decade ago Darrow was the hero of the revolution he believed would break the chains of the Society. But the Rising has shattered everything: Instead of peace and freedom, it has brought endless war. Now he must risk all he has fought for on one last desperate mission. Darrow still believes he can save everyone, but can he save himself?\n                 \nAnd throughout the worlds, other destinies entwine with Darrow’s to change his fate forever: \n                 \nA young Red girl flees tragedy in her refugee camp, and achieves for herself a new life she could never have imagined.\n                 \nAn ex-soldier broken by grief is forced to steal the most valuable thing in the galaxy—or pay with his life.\n                 \nAnd Lysander au Lune, the heir in exile to the Sovereign, wanders the stars with his mentor, Cassius, haunted by the loss of the world that Darrow transformed, and dreaming of what will rise from its ashes.\n                 \nRed Rising was the story of the end of one universe. Iron Gold is the story of the creation of a new one. Witness the beginning of a stunning new saga of tragedy and triumph from masterly New York Times bestselling author Pierce Brown.",
+      "pages": 624,
+      "release_year": 2018,
+      "rating": 4.075739644970414,
+      "ratings_count": 845,
+      "users_read_count": 2535,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/edition/17101586/fc907b5ac7e2ad5cbed835a3ba21ec56b342407e.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Science Fiction",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Pierce Brown"
+          }
+        }
+      ]
+    },
+    {
+      "id": 427690,
+      "slug": null,
+      "title": "Trick Mirror: Reflections on Self-Delusion",
+      "description": "Jia Tolentino is a peerless voice of her generation, tackling the conflicts, contradictions, and sea changes that define us and our time. Now, in this dazzling collection of nine entirely original essays, written with a rare combination of give and sharpness, wit and fearlessness, she delves into the forces that warp our vision, demonstrating an unparalleled stylistic potency and critical dexterity.\n\nTrick Mirror is an enlightening, unforgettable trip through the river of self-delusion that surges just beneath the surface of our lives. This is a book about the incentives that shape us, and about how hard it is to see ourselves clearly through a culture that revolves around the self. In each essay, Tolentino writes about a cultural prism: the rise of the nightmare social internet; the advent of scamming as the definitive millennial ethos; the literary heroine’s journey from brave to blank to bitter; the punitive dream of optimization, which insists that everything, including our bodies, should become more efficient and beautiful until we die. Gleaming with Tolentino’s sense of humor and capacity to elucidate the impossibly complex in an instant, and marked by her desire to treat the reader with profound honesty, Trick Mirror is an instant classic of the worst decade yet.",
+      "pages": 272,
+      "release_year": 2019,
+      "rating": 4.0,
+      "ratings_count": 198,
+      "users_read_count": 594,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/edition/30404867/935d20ea26b9ef0e6db2c6340eb45267a343a688.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Nonfiction",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Jia Tolentino"
+          }
+        }
+      ]
+    },
+    {
+      "id": 427876,
+      "slug": null,
+      "title": "Dark Age",
+      "description": "The #1 New York Times bestselling author of Morning Star returns to the Red Rising universe with the thrilling sequel to Iron Gold.\n\nFor a decade Darrow led a revolution against the corrupt color-coded Society. Now, outlawed by the very Republic he founded, he wages a rogue war on Mercury in hopes that he can still salvage the dream of Eo. But as he leaves death and destruction in his wake, is he still the hero who broke the chains? Or will another legend rise to take his place?\n\nLysander au Lune, the heir in exile, has returned to the Core. Determined to bring peace back to mankind at the edge of his sword, he must overcome or unite the treacherous Gold families of the Core and face down Darrow over the skies of war-torn Mercury.\n\nBut theirs are not the only fates hanging in the balance.\n\nOn Luna, Mustang, Sovereign of the Republic, campaigns to unite the Republic behind her husband. Beset by political and criminal enemies, can she outwit her opponents in time to save him?\n\nOnce a Red refugee, young Lyria now stands accused of treason, and her only hope is a desperate escape with unlikely new allies.\n\nAbducted by a new threat to the Republic, Pax and Electra, the children of Darrow and Sevro, must trust in Ephraim, a thief, for their salvation—and Ephraim must look to them for his chance at redemption.\n\nAs alliances shift, break, and re-form—and power is seized, lost, and reclaimed—every player is at risk in a game of conquest that could turn the Rising into a new Dark Age.",
+      "pages": 800,
+      "release_year": 2019,
+      "rating": 4.404290429042904,
+      "ratings_count": 606,
+      "users_read_count": 1818,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/editions/30399300/3644584410675518.jpg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Science Fiction",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Pierce Brown"
+          }
+        }
+      ]
+    },
+    {
+      "id": 427971,
+      "slug": null,
+      "title": "All Systems Red",
+      "description": "In a corporate-dominated spacefaring future, planetary missions must be approved and supplied by the Company. Exploratory teams are accompanied by Company-supplied security androids, for their own safety.\n\nBut in a society where contracts are awarded to the lowest bidder, safety isn't a primary concern.\n\nOn a distant planet, a team of scientists are conducting surface tests, shadowed by their Company-supplied 'droid -- a self-aware SecUnit that has hacked its own governor module, and refers to itself (though never out loud) as \"Murderbot.\" Scornful of humans, all it really wants is to be left alone long enough to figure out who it is.\n\nBut when a neighboring mission goes dark, it's up to the scientists and their Murderbot to get to the truth.",
+      "pages": 149,
+      "release_year": 2017,
+      "rating": 4.06571261682243,
+      "ratings_count": 3424,
+      "users_read_count": 10272,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/edition/31608045/3c51e2999ec8dc7e94fdd569d083d45f2d46dd3b.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Science Fiction",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Martha Wells"
+          }
+        }
+      ]
+    },
+    {
+      "id": 428024,
+      "slug": null,
+      "title": "The Priory of the Orange Tree",
+      "description": "The House of Berethnet has ruled Inys for a thousand years. Still unwed, Queen Sabran the Ninth must conceive a daughter to protect her realm from destruction – but assassins are getting closer to her door.\n\nEad Duryan is an outsider at court. Though she has risen to the position of lady-in-waiting, she is loyal to a hidden society of mages. Ead keeps a watchful eye on Sabran, secretly protecting her with forbidden magic.\n\nAcross the dark sea, Tané has trained to be a dragonrider since she was a child, but is forced to make a choice that could see her life unravel.\n\nMeanwhile, the divided East and West refuse to parley, and forces of chaos are rising from their sleep.",
+      "pages": 830,
+      "release_year": 2018,
+      "rating": 4.084407971864009,
+      "ratings_count": 853,
+      "users_read_count": 2559,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/book_mappings/7332434/47b63e09c5316bc1e0e7e2f320ebd5fc9b9c15e1.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Fantasy",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Samantha Shannon"
+          }
+        }
+      ]
+    },
+    {
+      "id": 428277,
+      "slug": null,
+      "title": "The Power",
+      "description": "\"But then a vital new force takes root and flourishes, causing their lives to converge with devastating effect. Teenage girls now have immense physical power: they can cause agonizing pain and even death. And, with this small twist of nature, the world drastically resets. \n\nFrom award-winning author Naomi Alderman, The Power is speculative fiction at its most ambitious and provocative, at once taking us on a thrilling journey to an alternate reality, and exposing our own world in bold and surprising ways.\"-- Provided by Amazon",
+      "pages": 341,
+      "release_year": 2016,
+      "rating": 3.7848324514991183,
+      "ratings_count": 567,
+      "users_read_count": 1701,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/book_mappings/7332541/38b918d7f1fac96da74b3bfda014524f8fe17e4b.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Science Fiction",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Naomi Alderman"
+          }
+        }
+      ]
+    },
+    {
+      "id": 428290,
+      "slug": null,
+      "title": "A Court of Thorns and Roses",
+      "description": "When nineteen-year-old huntress Feyre kills a wolf in the woods, a beast-like creature arrives to demand retribution. Dragged to a treacherous magical land she only knows about from legends, Feyre discovers that her captor is not truly a beast, but one of the lethal, immortal faeries who once ruled their world.\n\nAs she dwells on his estate, her feelings for the faerie, Tamlin, transform from icy hostility into a fiery passion that burns through every lie and warning she’s been told about the beautiful, dangerous world of the Fae. But an ancient, wicked shadow over the faerie lands is growing, and Feyre must find a way to stop it . . . or doom Tamlin—and his world—forever.",
+      "pages": 419,
+      "release_year": 2014,
+      "rating": 3.671271637816245,
+      "ratings_count": 3004,
+      "users_read_count": 9012,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/external_data/50291833/4af7f88042d87ecc991f2fcb53e945d8daaabcfd.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Fantasy",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Sarah J. Maas"
+          }
+        }
+      ]
+    },
+    {
+      "id": 428755,
+      "slug": null,
+      "title": "Act Your Age, Eve Brown",
+      "description": "Eve Brown is a certified hot mess. No matter how hard she strives to do right, her life always goes horribly wrong. So she’s given up trying. \n\nBut when her personal brand of chaos ruins an expensive wedding (someone had to liberate those poor doves), her parents draw the line. It's time for Eve to grow up and prove herself—even though she's not entirely sure how… \n\nJacob Wayne is in control. Always. The bed and breakfast owner’s on a mission to dominate the hospitality industry and he expects nothing less than perfection. So when a purple-haired tornado of a woman turns up out of the blue to interview for his open chef position, he tells her the brutal truth: not a chance in hell. \n\nThen she hits him with her car—supposedly by accident. \n\nYeah, right. \n\nNow his arm is broken, his B&B is understaffed, and the dangerously unpredictable Eve is fluttering around, trying to help. Before long, she’s infiltrated his work, his kitchen—and his spare bedroom. Jacob hates everything about it. Or rather, he should. \n\nSunny, chaotic Eve is his natural-born nemesis, but the longer these two enemies spend in close quarters, the more their animosity turns into something else. Like Eve, the heat between them is impossible to ignore... and it’s melting Jacob’s frosty exterior.",
+      "pages": 393,
+      "release_year": 2021,
+      "rating": 4.0394736842105265,
+      "ratings_count": 228,
+      "users_read_count": 684,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/edition/14626102/10696533-L.jpg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Romance",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Talia Hibbert"
+          }
+        }
+      ]
+    },
+    {
+      "id": 428768,
+      "slug": null,
+      "title": "Get a Life, Chloe Brown",
+      "description": "Chloe Brown is a chronically ill computer geek with a goal, a plan, and a list. After almost—but not quite—dying, she’s come up with seven directives to help her “Get a Life”, and she’s already completed the first: finally moving out of her glamorous family’s mansion. The next items?\r\n\r\n• Enjoy a drunken night out.\r\n• Ride a motorcycle.\r\n• Go camping.\r\n• Have meaningless but thoroughly enjoyable sex.\r\n• Travel the world with nothing but hand luggage.\r\n• And... do something bad.\r\n\r\nBut it’s not easy being bad, even when you’ve written step-by-step guidelines on how to do it correctly. What Chloe needs is a teacher, and she knows just the man for the job.\r\n\r\nRedford ‘Red’ Morgan is a handyman with tattoos, a motorcycle, and more sex appeal than ten-thousand Hollywood heartthrobs. He’s also an artist who paints at night and hides his work in the light of day, which Chloe knows because she spies on him occasionally. Just the teeniest, tiniest bit.\r\n\r\nBut when she enlists Red in her mission to rebel, she learns things about him that no spy session could teach her. Like why he clearly resents Chloe’s wealthy background. And why he never shows his art to anyone. And what really lies beneath his rough exterior…",
+      "pages": 384,
+      "release_year": 2019,
+      "rating": 3.8438967136150235,
+      "ratings_count": 426,
+      "users_read_count": 1278,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/edition/29625334/9899106072e584f9c9714c09e86920644eaaedeb.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Romance",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Talia Hibbert"
+          }
+        }
+      ]
+    },
+    {
+      "id": 429002,
+      "slug": null,
+      "title": "Beach Read",
+      "description": "Augustus Everett is an acclaimed author of literary fiction. January Andrews writes bestselling romance. When she pens a happily ever after, he kills off his entire cast.\n\nThey’re polar opposites.\n\nIn fact, the only thing they have in common is that for the next three months, they’re living in neighboring beach houses, broke, and bogged down with writer’s block.\n\nUntil, one hazy evening, one thing leads to another and they strike a deal designed to force them out of their creative ruts: Augustus will spend the summer writing something happy, and January will pen the next Great American Novel. She’ll take him on field trips worthy of any rom-com montage, and he’ll take her to interview surviving members of a backwoods death cult (obviously). Everyone will finish a book and no-one will fall in love. Really.",
+      "pages": 400,
+      "release_year": 2020,
+      "rating": 3.9117405582922826,
+      "ratings_count": 1218,
+      "users_read_count": 3654,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/external_data/48576554/6b6d4fef932cec05d39965ea089c8dcaaf74128d.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Romance",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Emily Henry"
+          }
+        }
+      ]
+    },
+    {
+      "id": 429039,
+      "slug": null,
+      "title": "The Grace of Kings",
+      "description": "Becoming the best of friends after a series of adventures fighting against vast conscripted armies, a bandit and a duke's son become the rival leaders of separate factions with very different ideas about justice and politics.",
+      "pages": 640,
+      "release_year": 2015,
+      "rating": 3.707171314741036,
+      "ratings_count": 251,
+      "users_read_count": 753,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/book_mappings/7333194/89d2883837d6d20cc78fd9907cefadbc572a254e.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Fantasy",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Ken Liu"
+          }
+        }
+      ]
+    },
+    {
+      "id": 429051,
+      "slug": null,
+      "title": "One Last Stop",
+      "description": "From the New York Times bestselling author of Red, White & Royal Blue comes a new romantic comedy that will stop readers in their tracks...\r\n\r\nFor cynical twenty-three-year-old August, moving to New York City is supposed to prove her right: that things like magic and cinematic love stories don’t exist, and the only smart way to go through life is alone. She can’t imagine how waiting tables at a 24-hour pancake diner and moving in with too many weird roommates could possibly change that. And there’s certainly no chance of her subway commute being anything more than a daily trudge through boredom and electrical failures.\r\n\r\nBut then, there’s this gorgeous girl on the train.\r\n\r\nJane. Dazzling, charming, mysterious, impossible Jane. Jane with her rough edges and swoopy hair and soft smile, showing up in a leather jacket to save August’s day when she needed it most. August’s subway crush becomes the best part of her day, but pretty soon, she discovers there’s one big problem: Jane doesn’t just look like an old school punk rocker. She’s literally displaced in time from the 1970s, and August is going to have to use everything she tried to leave in her own past to help her. Maybe it’s time to start believing in some things, after all.\r\n\r\nCasey McQuiston’s One Last Stop is a magical, sexy, big-hearted romance where the impossible becomes possible as August does everything in her power to save the girl lost in time.",
+      "pages": null,
+      "release_year": 2021,
+      "rating": 3.9960552268244576,
+      "ratings_count": 507,
+      "users_read_count": 1521,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/external_data/61388161/37387a4c918b64c64fe2dd6223ffb598f703d5bc.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Romance",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Casey McQuiston"
+          }
+        }
+      ]
+    },
+    {
+      "id": 430515,
+      "slug": null,
+      "title": "The Nickel Boys",
+      "description": "When Elwood Curtis, a black boy growing up in 1960s Tallahassee, is unfairly sentenced to a juvenile reformatory called the Nickel Academy, he finds himself trapped in a grotesque chamber of horrors. Elwood's only salvation is his friendship with fellow \"delinquent\" Turner, which deepens despite Turner's conviction that Elwood is hopelessly naive, that the world is crooked, and that the only way to survive is to scheme and avoid trouble. As life at the Academy becomes ever more perilous, the tension between Elwood's ideals and Turner's skepticism leads to a decision whose repercussions will echo down the decades.\n\nBased on the real story of a reform school that operated for 111 years and warped the lives of thousands of children, The Nickel Boys is a devastating, driven narrative that showcases a great American novelist writing at the height of his powers.",
+      "pages": 224,
+      "release_year": 2019,
+      "rating": 4.2894736842105265,
+      "ratings_count": 456,
+      "users_read_count": 1368,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/external_data/22653371/7521d17c0457188b18004dfe55f88689baf5491d.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Literary Fiction",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Colson Whitehead"
+          }
+        }
+      ]
+    },
+    {
+      "id": 431463,
+      "slug": null,
+      "title": "Conversations with Friends",
+      "description": "Frances is twenty-one years old, cool-headed, and darkly observant. A college student and aspiring writer, she devotes herself to a life of the mind--and to the beautiful and endlessly self-possessed Bobbi, her best friend and comrade-in-arms. Lovers at school, the two young women now perform spoken-word poetry together in Dublin, where a journalist named Melissa spots their potential. Drawn into Melissa's orbit, Frances is reluctantly impressed by the older woman's sophisticated home and tall, handsome husband. Private property, Frances believes, is a cultural evil--and Nick, a bored actor who never quite lived up to his potential, looks like patriarchy made flesh. But however amusing their flirtation seems at first, it gives way to a strange intimacy neither of them expect. As Frances tries to keep her life in check, her relationships increasingly resist her control: with Nick, with her difficult and unhappy father, and finally even with Bobbi. Desperate to reconcile herself to the desires and vulnerabilities of her body, Frances's intellectual certainties begin to yield to something new: a painful and disorienting way of living from moment to moment.\n\nWritten with gem-like precision and probing intelligence, Conversations With Friends is wonderfully alive to the pleasures and dangers of youth.\"",
+      "pages": 321,
+      "release_year": 2017,
+      "rating": 3.5924657534246576,
+      "ratings_count": 584,
+      "users_read_count": 1752,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/external_data/26693500/9b243a19e5896591d5416ddb3ae0d3f55725630a.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Literary Fiction",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Sally Rooney"
+          }
+        }
+      ]
+    },
+    {
+      "id": 432621,
+      "slug": null,
+      "title": "Beautiful World, Where Are You",
+      "description": "Alice meets Felix and asks him if he'd like to travel to Rome with her. In Dublin, her best friend, Eileen, is getting over a break-up, and slips back into flirting with Simon, a man she has known since childhood. Alice, Felix, Eileen, and Simon are still young - but life is catching up with them. They desire each other, they delude each other, they get together, they break apart. They have sex, they worry about sex, they worry about their friendships and the world they live in. Are they standing in the last lighted room before the darkness, bearing witness to something? Will they find a way to believe in a beautiful world?",
+      "pages": 352,
+      "release_year": 2021,
+      "rating": 3.546934865900383,
+      "ratings_count": 522,
+      "users_read_count": 1566,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/edition/16054307/391f1f94eb939ee13b163099f5e95657093fa2b9.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Literary Fiction",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Sally Rooney"
+          }
+        }
+      ]
+    },
+    {
+      "id": 434771,
+      "slug": null,
+      "title": "The Unhoneymooners",
+      "description": "Olive is always unlucky: in her career, in love, in…well, everything. Her identical twin sister Amelia, on the other hand, is probably the luckiest person in the world. Her meet-cute with her fiancé is something out of a romantic comedy (gag) and she’s managed to finance her entire wedding by winning a series of Internet contests (double gag). Worst of all, she’s forcing Olive to spend the day with her sworn enemy, Ethan, who just happens to be the best man.\n\nOlive braces herself to get through 24 hours of wedding hell before she can return to her comfortable, unlucky life. But when the entire wedding party gets food poisoning from eating bad shellfish, the only people who aren’t affected are Olive and Ethan. And now there’s an all-expenses-paid honeymoon in Hawaii up for grabs.\n\nPutting their mutual hatred aside for the sake of a free vacation, Olive and Ethan head for paradise, determined to avoid each other at all costs. But when Olive runs into her future boss, the little white lie she tells him is suddenly at risk to become a whole lot bigger. She and Ethan now have to pretend to be loving newlyweds, and her luck seems worse than ever. But the weird thing is that she doesn’t mind playing pretend. In fact, she feels kind of…lucky.With Christina Lauren’s “uniquely hilarious and touching voice” (Entertainment Weekly), The Unhoneymooners is a fun and charming romance that is perfect for anyone who has ever felt unlucky in love.",
+      "pages": 432,
+      "release_year": 2018,
+      "rating": 3.7968036529680367,
+      "ratings_count": 657,
+      "users_read_count": 1971,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/external_data/42423760/e6d3cc3589e1444cc8c3b30077da131331de7db0.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Romance",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Christina Lauren"
+          }
+        }
+      ]
+    },
+    {
+      "id": 437520,
+      "slug": null,
+      "title": "The Flatshare",
+      "description": "Tiffy and Leon share a flat Tiffy and Leon share a bed Tiffy and Leon have never met... 'I finished The Flatshare in one sitting - it is, as promised, incredibly uplifting and joyous. I spent the last few hours with a massive smile on my face. I have fallen head over heels in love with Tiffy and Leon, and indeed with this book.' Louise O Neill Tiffy Moore needs a cheap flat, and fast. Leon Twomey works nights and needs cash. Their friends think they're crazy, but it's the perfect solution: Leon occupies the one-bed flat while Tiffy's at work in the day, and she has the run of the place the rest of the time. But with obsessive ex-boyfriends, demanding clients at work, wrongly-imprisoned brothers and, of course, the fact that they still haven't met yet, they're about to discover that if you want the perfect home you need to throw the rulebook out the window...",
+      "pages": 400,
+      "release_year": 2019,
+      "rating": 3.9267241379310347,
+      "ratings_count": 464,
+      "users_read_count": 1392,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/external_data/237828/a8754273e82184f6ae71ea3449358f8ff8496929.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Romance",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Beth O'Leary"
+          }
+        }
+      ]
+    },
+    {
+      "id": 439667,
+      "slug": null,
+      "title": "Empire of Pain: The Secret History of the Sackler Dynasty",
+      "description": "The highly anticipated portrait of three generations of the Sackler family, by the prize-winning, bestselling author of Say Nothing.\n\nThe Sackler name adorns the walls of many storied institutions: Harvard, the Metropolitan Museum of Art, Oxford, the Louvre. They are one of the richest families in the world, known for their lavish donations to the arts and sciences. The source of the family fortune was vague, however, until it emerged that the Sacklers were responsible for making and marketing OxyContin, a blockbuster painkiller that was a catalyst for the opioid crisis.\n\nEmpire of Pain is a masterpiece of narrative reporting and writing, exhaustively documented and ferociously compelling.",
+      "pages": 560,
+      "release_year": 2021,
+      "rating": 4.5701754385964914,
+      "ratings_count": 285,
+      "users_read_count": 855,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/editions/29996040/4661106338636873.jpg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Nonfiction",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Patrick Radden Keefe"
+          }
+        }
+      ]
+    },
+    {
+      "id": 445011,
+      "slug": null,
+      "title": "A Psalm for the Wild-Built",
+      "description": "It’s been centuries since the robots of Panga gained self-awareness and laid down their tools; centuries since they wandered, en masse, into the wilderness, never to be seen again; centuries since they faded into myth and urban legend.\n\nOne day, the life of a tea monk is upended by the arrival of a robot, there to honor the old promise of checking in. The robot cannot go back until the question of “what do people need?” is answered.\n\nBut the answer to that question depends on who you ask, and how. They’re going to need to ask it a lot.",
+      "pages": 147,
+      "release_year": 2021,
+      "rating": 4.239612188365651,
+      "ratings_count": 722,
+      "users_read_count": 2166,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/editions/28452919/1694923853483346.jpg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Science Fiction",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Becky Chambers"
+          }
+        }
+      ]
+    },
+    {
+      "id": 454009,
+      "slug": null,
+      "title": "Book Lovers",
+      "description": "Nora Stephens’ life is books—she’s read them all—and she is not that type of heroine. Not the plucky one, not the laidback dream girl, and especially not the sweetheart. In fact, the only people Nora is a heroine for are her clients, for whom she lands enormous deals as a cutthroat literary agent, and her beloved little sister Libby.\n\nWhich is why she agrees to go to Sunshine Falls, North Carolina for the month of August when Libby begs her for a sisters’ trip away—with visions of a small town transformation for Nora, who she’s convinced needs to become the heroine in her own story. But instead of picnics in meadows, or run-ins with a handsome country doctor or bulging-forearmed bartender, Nora keeps bumping into Charlie Lastra, a bookish brooding editor from back in the city. It would be a meet-cute if not for the fact that they’ve met many times and it’s never been cute.\n\nIf Nora knows she’s not an ideal heroine, Charlie knows he’s nobody’s hero, but as they are thrown together again and again—in a series of coincidences no editor worth their salt would allow—what they discover might just unravel the carefully crafted stories they’ve written about themselves.\n\n",
+      "pages": 338,
+      "release_year": 2022,
+      "rating": 4.094552529182879,
+      "ratings_count": 1285,
+      "users_read_count": 3855,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/edition/30435685/daf4db5f-b542-48fb-895e-82cb35bd4ada.jpg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Romance",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Emily Henry"
+          }
+        }
+      ]
+    },
+    {
+      "id": 455027,
+      "slug": null,
+      "title": "Trust",
+      "description": "A NEW YORK TIMES BESTSELLER\nONE OF BARACK OBAMA'S FAVORITE BOOKS OF 2022\nLONGLISTED FOR THE 2022 BOOKER PRIZE\n\n“Buzzy and enthralling . . . A glorious novel about empires and erasures, husbands and wives, staggering fortunes and unspeakable misery . . . Fun as hell to read.” —Oprah Daily\n\n\"A genre-bending, time-skipping story about New York City’s elite in the roaring ’20s and Great Depression.\" —Vanity Fair\n\n“A riveting story of class, capitalism, and greed.” —Esquire\n\n\"Exhilarating.” —New York Times\n\nEven through the roar and effervescence of the 1920s, everyone in New York has heard of Benjamin and Helen Rask. He is a legendary Wall Street tycoon; she is the daughter of eccentric aristocrats. Together, they have risen to the very top of a world of seemingly endless wealth—all as a decade of excess and speculation draws to an end. But at what cost have they acquired their immense fortune? This is the mystery at the center of Bonds, a successful 1937 novel that all of New York seems to have read. Yet there are other versions of this tale of privilege and deceit.\n    Hernan Diaz’s TRUST elegantly puts these competing narratives into conversation with one another—and in tension with the perspective of one woman bent on disentangling fact from fiction. The result is a novel that spans over a century and becomes more exhilarating with each new revelation.\n    At once an immersive story and a brilliant literary puzzle, TRUST engages the reader in a quest for the truth while confronting the deceptions that often live at the heart of personal relationships, the reality-warping force of capital, and the ease with which power can manipulate facts.",
+      "pages": 416,
+      "release_year": 2019,
+      "rating": 3.885159010600707,
+      "ratings_count": 283,
+      "users_read_count": 849,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/external_data/59720346/5555edd9d7ff58fa719fff90d9be954db9160659.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Literary Fiction",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Hernán Díaz"
+          }
+        }
+      ]
+    },
+    {
+      "id": 459452,
+      "slug": null,
+      "title": "Oathbringer",
+      "description": "In Oathbringer, the third volume of the New York Times bestselling Stormlight Archive, humanity faces a new Desolation with the return of the Voidbringers, a foe with numbers as great as their thirst for vengeance.\n\nDalinar Kholin's Alethi armies won a fleeting victory at a terrible cost: The enemy Parshendi summoned the violent Everstorm, which now sweeps the world with destruction, and in its passing awakens the once peaceful and subservient parshmen to the horror of their millennia-long enslavement by humans. While on a desperate flight to warn his family of the threat, Kaladin Stormblessed must come to grips with the fact that the newly kindled anger of the parshmen may be wholly justified.\n\nNestled in the mountains high above the storms, in the tower city of Urithiru, Shallan Davar investigates the wonders of the ancient stronghold of the Knights Radiant and unearths dark secrets lurking in its depths. And Dalinar realizes that his holy mission to unite his homeland of Alethkar was too narrow in scope. Unless all the nations of Roshar can put aside Dalinar's blood-soaked past and stand together--and unless Dalinar himself can confront that past--even the restoration of the Knights Radiant will not prevent the end of civilization.",
+      "pages": 1243,
+      "release_year": 2017,
+      "rating": 4.575691411935954,
+      "ratings_count": 2061,
+      "users_read_count": 6183,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/external_data/42422093/ea15fb4de9d1cf70cd3606c1710e83fc8075826a.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Fantasy",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Brandon Sanderson"
+          }
+        }
+      ]
+    },
+    {
+      "id": 460092,
+      "slug": null,
+      "title": "A Prayer for the Crown-Shy",
+      "description": "After touring the rural areas of Panga, Sibling Dex (a Tea Monk of some renown) and Mosscap (a robot sent on a quest to determine what humanity really needs) turn their attention to the villages and cities of the little moon they call home.\n\nThey hope to find the answers they seek, while making new friends, learning new concepts, and experiencing the entropic nature of the universe.\n\nBecky Chambers's new series continues to ask: in a world where people have what they want, does having more even matter?",
+      "pages": 160,
+      "release_year": 2022,
+      "rating": 4.321178120617111,
+      "ratings_count": 713,
+      "users_read_count": 2139,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/editions/30501405/6462135535022699.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Science Fiction",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Becky Chambers"
+          }
+        }
+      ]
+    },
+    {
+      "id": 465319,
+      "slug": null,
+      "title": "You Deserve Each Other",
+      "description": "Naomi Westfield has the perfect fiancé: Nicholas Rose holds doors open for her, remembers her restaurant orders, and comes from the kind of upstanding society family any bride would love to be a part of. They never fight. They're preparing for their lavish wedding that's three months away. And she is miserably and utterly sick of him.\n\nNaomi wants out, but there's a catch: whoever ends the engagement will have to foot the nonrefundable wedding bill. When Naomi discovers that Nicholas, too, has been feigning contentment, the two of them go head-to-head in a battle of pranks, sabotage, and all-out emotional warfare.\n\nBut with the countdown looming to the wedding that may or may not come to pass, Naomi finds her resolve slipping. Because now that they have nothing to lose, they're finally being themselves--and having fun with the last person they expect: each other.",
+      "pages": 354,
+      "release_year": 2020,
+      "rating": 3.685185185185185,
+      "ratings_count": 162,
+      "users_read_count": 486,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/editions/30693124/23c835d6-a722-4a3c-b926-b5156d1556b8.jpg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Romance",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Sarah Hogle"
+          }
+        }
+      ]
+    },
+    {
+      "id": 470689,
+      "slug": null,
+      "title": "The Bone Ship's Wake",
+      "description": "Discover a brilliantly imagined epic fantasy of honor, glory, and warfare in this action-packed conclusion to the David Gemmell Award-nominated trilogy. Joron Twiner's dreams of freedom lay shattered. His Shipwife is gone and all he has left is revenge. Leading the black fleet from the deck of Tide Child, he takes every opportunity to hurt the Hundred Isles he is given. But his time is limited. His fleet is shrinking, the Keyshan's Rot is running through his body, and he hiding from a prophecy that says he and the avian sorcerer, the Windseer will end the entire world. But the Sea Dragons have returned, a miracle in itself, and who is to say that if you can have one miracle, there cannot be another? The Tide Child Trilogy The Bone Ships Call of the Bone Ships The Bone Ship's Wake For more from RJ Barker, check out: The Wounded Kingdom Age of Assassins Blood of Assassins King of Assassins",
+      "pages": 592,
+      "release_year": 2021,
+      "rating": 4.32,
+      "ratings_count": 50,
+      "users_read_count": 150,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/edition/30391536/9afa50c0a6aad7a5d2e8320bba7dfe0d4723208e.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Fantasy",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "RJ Barker"
+          }
+        }
+      ]
+    },
+    {
+      "id": 479910,
+      "slug": null,
+      "title": "Tomorrow, and Tomorrow, and Tomorrow",
+      "description": "\"He calls her name. For a moment, she pretends she hasn’t heard him, but then, she turns, and a game begins: a legendary collaboration that will launch them to stardom.\n\nThese friends, intimates since childhood, borrow money, beg favors, and, before even graduating college, they have created their first blockbuster, Ichigo. Overnight, the world is theirs. \n\nNot even twenty-five years old, Sam and Sadie are brilliant, successful, and rich, but these qualities won’t protect them from their own creative ambitions or the betrayals of their hearts.\n\nSpanning thirty years, from Cambridge, Massachusetts, to Venice Beach, California, and lands in between and far beyond, Gabrielle Zevin’s Tomorrow, and Tomorrow, and Tomorrow examines the multifarious nature of identity, disability, failure, the redemptive possibilities in play, and above all, our need to connect: to be loved and to love.\"-- Provided by Amazon",
+      "pages": 496,
+      "release_year": 2022,
+      "rating": 4.089016829052259,
+      "ratings_count": 2258,
+      "users_read_count": 6774,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/edition/30535150/2efdfd508a803c89913fd6e987f69048a17c89c6.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Literary Fiction",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Gabrielle Zevin"
+          }
+        }
+      ]
+    },
+    {
+      "id": 479918,
+      "slug": null,
+      "title": "Our Missing Hearts",
+      "description": "An instant national bestseller • A Reese's Book Club Pick • An instant New York Times bestseller • A New York Times Notable Book of 2022 • A TIME Magazine Best Book of 2022 From the #1 bestselling author of Little Fires Everywhere, comes one of the most highly anticipated books of the year – the inspiring new novel about a mother’s unbreakable love in a world consumed by fear. “It’s impossible not to be moved.” —Stephen King, The New York Times Book Review “Riveting, tender, and timely.” —People, Book of the Week “Thought-provoking, heart-wrenching…I was so invested in the future of this mother and son, and I can’t wait to hear what you think of this deeply suspenseful story!” —Reese Witherspoon (Reese’s Book Club October ’22 Pick) Twelve-year-old Bird Gardner lives a quiet existence with his loving but broken father, a former linguist who now shelves books in a university library. Bird knows to not ask too many questions, stand out too much, or stray too far. For a decade, their lives have been governed by laws written to preserve “American culture” in the wake of years of economic instability and violence. To keep the peace and restore prosperity, the authorities are now allowed to relocate children of dissidents, especially those of Asian origin, and libraries have been forced to remove books seen as unpatriotic—including the work of Bird’s mother, Margaret, a Chinese American poet who left the family when he was nine years old. Bird has grown up disavowing his mother and her poems; he doesn’t know her work or what happened to her, and he knows he shouldn’t wonder. But when he receives a mysterious letter containing only a cryptic drawing, he is pulled into a quest to find her. His journey will take him back to the many folktales she poured into his head as a child, through the ranks of an underground network of librarians, into the lives of the children who have been taken, and finally to New York City, where a new act of defiance may be the beginning of much-needed change. Our Missing Hearts is an old story made new, of the ways supposedly civilized communities can ignore the most searing injustice. It’s a story about the power—and limitations—of art to create change, the lessons and legacies we pass on to our children, and how any of us can survive a broken world with our hearts intact.",
+      "pages": 285,
+      "release_year": 2022,
+      "rating": 3.793838862559242,
+      "ratings_count": 211,
+      "users_read_count": 633,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/external_data/59720462/f152529fd7e3648c93550cef31978360eb27f2d8.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Literary Fiction",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Celeste Ng"
+          }
+        }
+      ]
+    },
+    {
+      "id": 482529,
+      "slug": null,
+      "title": "The Broken Earth Trilogy: The Fifth Season / The Obelisk Gate / The Stone Sky",
+      "description": "This special boxed set includes the New York Times bestselling author N. K. Jemisin's complete, two-time Hugo award-winning Broken Earth Trilogy. This is the way the world ends. For the last time. A season of endings has begun. It starts with the great red rift across the heart of the world's sole continent, spewing ash that blots out the sun. It starts with death, with a murdered son and a missing daughter. It starts with betrayal, and long dormant wounds rising up to fester. This is the Stillness, a land long familiar with catastrophe, where the power of the earth is wielded as a weapon. And where there is no mercy. The Broken Earth trilogyThe Fifth SeasonThe Obelisk GateThe Stone Sky",
+      "pages": 1424,
+      "release_year": 2018,
+      "rating": 4.5588235294117645,
+      "ratings_count": 17,
+      "users_read_count": 51,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/external_data/29671531/46d623762cca0e85f262585df348bc23e360991d.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Fantasy",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "N. K. Jemisin"
+          }
+        }
+      ]
+    },
+    {
+      "id": 493878,
+      "slug": null,
+      "title": "Normal People by Sally Rooney",
+      "description": "Unlock the more straightforward side of Normal People with this concise and insightful summary and analysis! This engaging summary presents an analysis of Normal People by Sally Rooney, which traces the on-off relationship between Connell and Marianne as they go through high school and then university together. Their relationship is threatened first by Connell’s reluctance to be seen with Marianne, who is an outcast at their school, and then by the class divide between them, but their connection never truly fades and they repeatedly find themselves drawn back together. As the follow-up to Sally Rooney’s acclaimed debut novel Conversations with Friends, Normal People was one of the most anticipated books of 2018. It was longlisted for the Man Booker Prize in 2018 and won ‘Best Novel’ at the Costa Book Awards in the same year. Find out everything you need to know about Normal People in a fraction of the time! This in-depth and informative reading guide brings you: •A complete plot summary •Character studies •Key themes and symbols •Questions for further reflection Why choose BrightSummaries.com? Available in print and digital format, our publications are designed to accompany you on your reading journey. The clear and concise style makes for easy understanding, providing the perfect opportunity to improve your literary knowledge in no time. See the very best of literature in a whole new light with BrightSummaries.com!",
+      "pages": 52,
+      "release_year": 2019,
+      "rating": 5.0,
+      "ratings_count": 1,
+      "users_read_count": 3,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/edition/30441740/content.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Literary Fiction",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Bright Summaries"
+          }
+        }
+      ]
+    },
+    {
+      "id": 527367,
+      "slug": null,
+      "title": "The Mountain in the Sea",
+      "description": "The transnational tech corporation DIANIMA has sealed off the remote Con Dao Archipelago, where a species of octopus has been discovered that may have developed its own language and culture. The marine biologist Dr. Ha Nguyen, who has spent her life researching cephalopod intelligence, will do anything for the chance to study them. She travels to the islands to join DIANIMA’s team: a battle-scarred securityagent and the world’s first (and possibly last) android.\n\nThe octopuses hold the key to unprecedented breakthroughs in extrahuman intelligence. As Dr. Nguyen struggles to communicate with the newly discovered species, forces larger than DIANIMA close in to seize the octopuses for themselves.\n\nBut no one has yet asked the octopuses what they think. Or what they might do about it.\n\nA near-future thriller, a meditation on the nature of consciousness, and an eco-logical call to arms, Ray Nayler’s dazzling literary debut The Mountain in the Sea is a mind-blowing dive into the treasure and wreckage of humankind’s legacy.",
+      "pages": 420,
+      "release_year": 2022,
+      "rating": 4.070532915360501,
+      "ratings_count": 319,
+      "users_read_count": 957,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/book/527367/639130df-b559-48e1-9f09-aebfeaaed664.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Science Fiction",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Ray Nayler"
+          }
+        }
+      ]
+    },
+    {
+      "id": 620124,
+      "slug": null,
+      "title": "Light Bringer",
+      "description": "The Reaper is a legend, more myth than man: the savior of worlds, the leader of the Rising, the breaker of chains.\n\nBut the Reaper is also Darrow, born of the red soil of Mars: a husband, a father, a friend.\n\nMarooned far from home after a devastating defeat on the battlefields of Mercury, Darrow longs to return to his wife and sovereign, Virginia, to defend Mars from its bloodthirsty would-be conqueror Lysander.\n\nLysander longs to destroy the Rising and restore the supremacy of Gold, and will raze the worlds to realize his ambitions.\n\nThe worlds once needed the Reaper. But now they need Darrow, and Darrow needs the people he loves—Virginia, Cassius, Sevro—in order to defend the Republic.\n\nSo begins Darrow’s long voyage home, an interplanetary adventure where old friends will reunite, new alliances will be forged, and rivals will clash on the battlefield.\n\nBecause Eo’s dream is still alive—and after the dark age will come a new age: of light, of victory, of hope.",
+      "pages": 704,
+      "release_year": 2023,
+      "rating": 4.705043859649122,
+      "ratings_count": 456,
+      "users_read_count": 1368,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/edition/30411196/22b4dc2f6745ce1341d52bbd3dbc0555a4d8ffe3.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Science Fiction",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Pierce Brown"
+          }
+        }
+      ]
+    },
+    {
+      "id": 648546,
+      "slug": null,
+      "title": "Homegoing: A Novel",
+      "description": "The unforgettable New York Times best seller begins with the story of two half-sisters, separated by forces beyond their control: one sold into slavery, the other married to a British slaver. Written with tremendous sweep and power, Homegoing traces the generations of family who follow, as their destinies lead them through two continents and three hundred years of history, each life indeliably drawn, as the legacy of slavery is fully revealed in light of the present day.\n           \nEffia and Esi are born into different villages in eighteenth-century Ghana. Effia is married off to an Englishman and lives in comfort in the palatial rooms of Cape Coast Castle. Unbeknownst to Effia, her sister, Esi, is imprisoned beneath her in the castle’s dungeons, sold with thousands of others into the Gold Coast’s booming slave trade, and shipped off to America, where her children and grandchildren will be raised in slavery. One thread of Homegoing follows Effia’s descendants through centuries of warfare in Ghana, as the Fante and Asante nations wrestle with the slave trade and British colonization. The other thread follows Esi and her children into America. From the plantations of the South to the Civil War and the Great Migration, from the coal mines of Pratt City, Alabama, to the jazz clubs and dope houses of twentieth-century Harlem, right up through the present day, Homegoing makes history visceral, and captures, with singular and stunning immediacy, how the memory of captivity came to be inscribed in the soul of a nation.",
+      "pages": 52,
+      "release_year": 2019,
+      "rating": null,
+      "ratings_count": 0,
+      "users_read_count": 0,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/external_data/59697803/02aaabbcf72de0a81d8a3c8a8c37d4c4835847ea.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Literary Fiction",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Bright Summaries"
+          }
+        }
+      ]
+    },
+    {
+      "id": 780503,
+      "slug": null,
+      "title": "Matthew Desmond's Evicted",
+      "description": "This is a Summary of Matthew Desmond's New York Times Bestseller: EVICTED Poverty and Profit in the American CityFrom Harvard sociologist and MacArthur \"Genius\" Matthew Desmond, a landmark work of scholarship and reportage that will forever change the way we look at poverty in America In this brilliant, heartbreaking book, Matthew Desmond takes us into the poorest neighborhoods of Milwaukee to tell the story of eight families on the edge. Arleen is a single mother trying to raise her two sons on the $20 a month she has left after paying for their rundown apartment. Scott is a gentle nurse consumed by a heroin addiction. Lamar, a man with no legs and a neighborhood full of boys to look after, tries to work his way out of debt. Vanetta participates in a botched stickup after her hours are cut. All are spending almost everything they have on rent, and all have fallen behind.The fates of these families are in the hands of two landlords: Sherrena Tarver, a former schoolteacher turned inner-city entrepreneur, and Tobin Charney, who runs one of the worst trailer parks in Milwaukee. They loathe some of their tenants and are fond of others, but as Sherrena puts it, \"Love don't pay the bills.\" She moves to evict Arleen and her boys a few days before Christmas.Even in the most desolate areas of American cities, evictions used to be rare. But today, most poor renting families are spending more than half of their income on housing, and eviction has become ordinary, especially for single mothers. In vivid, intimate prose, Desmond provides a ground-level view of one of the most urgent issues facing America today. As we see families forced into shelters, squalid apartments, or more dangerous neighborhoods, we bear witness to the human cost of America's vast inequality-and to people's determination and intelligence in the face of hardship.Based on years of embedded fieldwork and painstakingly gathered data, this masterful book transforms our understanding of extreme poverty and economic exploitation while providing fresh ideas for solving a devastating, uniquely American problem. Its unforgettable scenes of hope and loss remind us of the centrality of home, without which nothing else is possible.Available in a variety of formats, this summary is aimed for those who want to capture the gist of the book but don't have the current time to devour all 432 pages. You get the main summary along with all of the benefits and lessons the actual book has to offer. This summary is not intended to be used without reference to the original book.",
+      "pages": 0,
+      "release_year": 2016,
+      "rating": null,
+      "ratings_count": 0,
+      "users_read_count": 0,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/external_data/59919493/e937052beea5c7a4415217c3b4fd77b9581ff68f.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Nonfiction",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Ant Hive Media"
+          }
+        }
+      ]
+    },
+    {
+      "id": 825221,
+      "slug": null,
+      "title": "Funny Story",
+      "description": "Daphne always loved the way her fiancé Peter told their story. How they met (on a blustery day), fell in love (over an errant hat), and moved back to his lakeside hometown to begin their life together. He really was good at telling it…right up until the moment he realized he was actually in love with his childhood best friend Petra. \n\nWhich is how Daphne begins her new story: Stranded in beautiful Waning Bay, Michigan, without friends or family but with a dream job as a children’s librarian (that barely pays the bills), and proposing to be roommates with the only person who could possibly understand her predicament: Petra’s ex, Miles Nowak. \n\nScruffy and chaotic—with a penchant for taking solace in the sounds of heart break love ballads —Miles is exactly the opposite of practical, buttoned up Daphne, whose coworkers know so little about her they have a running bet that she’s either FBI or in witness protection. The roommates mainly avoid one another, until one day, while drowning their sorrows, they form a tenuous friendship and a plan. If said plan also involves posting deliberately misleading photos of their summer adventures together, well, who could blame them? \n\nBut it’s all just for show, of course, because there’s no way Daphne would actually start her new chapter by falling in love with her ex-fiancé’s new fiancée’s ex…right?",
+      "pages": 416,
+      "release_year": 2023,
+      "rating": 4.174150485436893,
+      "ratings_count": 824,
+      "users_read_count": 2472,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/edition/31793459/55edc3794a561dd79aebbee7daabd1f98b317ace.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Romance",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Emily Henry"
+          }
+        }
+      ]
+    },
+    {
+      "id": 880950,
+      "slug": null,
+      "title": "North Woods",
+      "description": "A sweeping novel about a single house in the woods of New England, told through the lives of those who inhabit it across the centuries—“a time-spanning, genre-blurring work of storytelling magic” (The Washington Post) from the Pulitzer Prize finalist and author of The Piano Tuner and The Winter Soldier.\n\n“With the expansiveness and immersive feeling of two-time Booker Prize nominee David Mitchell’s fiction (Cloud Atlas), the wicked creepiness of Edgar Allan Poe, and Mason’s bone-deep knowledge of and appreciation for the natural world that’s on par with that of Thoreau, North Woods fires on all cylinders.”—San Francisco Chronicle\n\nNew York Times Book Review Editors’ Choice • A BEST BOOK OF THE YEAR: Time, The Boston Globe, NPR, Chicago Public Library, The Star Tribune, The Economist, The Christian Science Monitor, Real Simple, Kirkus Reviews, Publishers Weekly, Library Journal, Bookreporter\n\nWhen two young lovers abscond from a Puritan colony, little do they know that their humble cabin in the woods will become the home of an extraordinary succession of human and nonhuman characters alike. An English soldier, destined for glory, abandons the battlefields of the New World to devote himself to growing apples. A pair of spinster twins navigate war and famine, envy and desire. A crime reporter unearths an ancient mass grave—only to discover that the earth refuse to give up their secrets. A lovelorn painter, a sinister con man, a stalking panther, a lusty beetle: As the inhabitants confront the wonder and mystery around them, they begin to realize that the dark, raucous, beautiful past is very much alive.\n\nThis magisterial and highly inventive novel from Pulitzer Prize finalist Daniel Mason brims with love and madness, humor and hope. Following the cycles of history, nature, and even language, North Woods shows the myriad, magical ways in which we’re connected to our environment, to history, and to one another. It is not just an unforgettable novel about secrets and destinies, but a way of looking at the world that asks the timeless question: How do we live on, even after we’re gone?",
+      "pages": 385,
+      "release_year": 2023,
+      "rating": 4.193452380952381,
+      "ratings_count": 168,
+      "users_read_count": 504,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/external_data/61129979/66ceb9c025ed0ead465f39fff9802977ada01d74.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Literary Fiction",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Daniel       Mason"
+          }
+        }
+      ]
+    },
+    {
+      "id": 1062769,
+      "slug": null,
+      "title": "Happy Place by Emily Henry",
+      "description": "Summary of Happy Place by Emily Henry Nestled on the rocky shoreline, a quaint cottage beckons with its knotty pine floorboards and perpetually open windows. The invigorating aroma of evergreens and brine wafts in on the breeze, as white linen drapes sway lazily. Here, amidst this idyllic setting, I find solace with my cherished friends, Sabrina and Cleo. Since our fateful encounter at Mattingly College, they have become my dearest confidantes. It still astounds me that fate, embodied by an obscure housing committee in Vermont, united us. Sabrina, a refined Manhattan heiress, and Cleo, an artistic soul hailing from New Orleans, are improbable counterparts to a small-town Indiana girl like myself. On our first night together, Sabrina had us gathered on her bed, enjoying Clueless on her laptop while munching on a mix of popcorn and gummy worms. Soon after, she surprised us with personalized shirts, inspired by our very first inside joke. Our room in the white building held a special charm, and we delighted in exploring the campus and indulging in open- window study sessions with spicy chai and the fragrance of autumn leaves. Cleo’s exquisite nude painting of Sabrina and me adorned our door, accompanied by treasured Polaroids capturing our shared moments. I tried to prevent the shouting because the subsequent silence filled me with dread. Yet, my best friends showed me a serene quietness born from profound understanding and a joyful noise that celebrated life. It was only when Sabrina took us to her family’s summer home in Maine that I met Wyn, and everything changed Here is a Preview of What You Will Get: ⁃ A Detailed Introduction ⁃ A Comprehensive Chapter by Chapter Summary ⁃ Etc Get a copy of this summary and learn about the book.",
+      "pages": 79,
+      "release_year": 2023,
+      "rating": null,
+      "ratings_count": 0,
+      "users_read_count": 0,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/external_data/60236034/466ca261471cf7682e8f527730b1454ebdba26c8.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Romance",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Francis Thomas"
+          }
+        }
+      ]
+    },
+    {
+      "id": 1217746,
+      "slug": null,
+      "title": "Rainbow Rowell - Box Set: Fangirl & Carry On",
+      "description": null,
+      "pages": null,
+      "release_year": 2014,
+      "rating": 4.2727272727272725,
+      "ratings_count": 11,
+      "users_read_count": 33,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/edition/31242816/4d7ecc68ad430969f6638f9e7b393bf2a1f6c086.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Romance",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Rainbow Rowell"
+          }
+        }
+      ]
+    },
+    {
+      "id": 1968735,
+      "slug": null,
+      "title": "Ted Chiang - Exhalation Stories",
+      "description": null,
+      "pages": null,
+      "release_year": 1920,
+      "rating": null,
+      "ratings_count": 0,
+      "users_read_count": 0,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/external_data/788191/4bdadc704c61a2f922fc5bc580fbb06d41e41bb7.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Science Fiction",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "F. Scott Fitzgerald"
+          }
+        }
+      ]
+    },
+    {
+      "id": 2196293,
+      "slug": null,
+      "title": "Exit West by Mohsin Hamid",
+      "description": "Unlock the more straightforward side of Exit West with this concise and insightful summary and analysis! This engaging summary presents an analysis of Exit West by Mohsin Hamid, which imagines a world where doors can instantly transport people across the globe. The novel focuses on Saeed and Nadia, who are fleeing civil war in their native country and use the doors to travel to new countries, where the inhabitants’ responses range from violent nativist riots to official clampdowns to acceptance and integration. Mohsin Hamid is a Pakistani writer and brand consultant. He is known in particular for his novels The Reluctant Fundamentalist, which was shortlisted for the 2007 Man Booker Prize, and Exit West, which was shortlisted for the 2017 Man Booker Prize and was named one of the New York Times’ 10 Best Books of 2017. Find out everything you need to know about Exit West in a fraction of the time! This in-depth and informative reading guide brings you: •A complete plot summary •Character studies •Key themes and symbols •Questions for further reflection Why choose BrightSummaries.com? Available in print and digital format, our publications are designed to accompany you on your reading journey. The clear and concise style makes for easy understanding, providing the perfect opportunity to improve your literary knowledge in no time. See the very best of literature in a whole new light with BrightSummaries.com!",
+      "pages": 19,
+      "release_year": 2019,
+      "rating": null,
+      "ratings_count": 0,
+      "users_read_count": 0,
+      "cached_image": {
+        "url": "https://assets.hardcover.app/external_data/1745668/a12eebfa938440edf4d98a0839dffbc0525a1621.jpeg"
+      },
+      "cached_tags": {
+        "Genre": [
+          {
+            "tag": "Literary Fiction",
+            "count": 10
+          }
+        ]
+      },
+      "cached_contributors": [
+        {
+          "author": {
+            "name": "Bright Summaries"
+          }
+        }
+      ]
+    }
+  ]
+}

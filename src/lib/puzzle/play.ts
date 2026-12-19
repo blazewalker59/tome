@@ -1,37 +1,43 @@
 /**
- * Daily rating puzzle — guess evaluation, game status and the share string.
- * Pure; runs on the server (authoritative check) and is safe on the client
- * (status + share text only ever see results the server already returned).
+ * Daily puzzle play rules: rating-mode guess evaluation, game status, and a
+ * spoiler-free share string for every mode. Pure.
+ *
+ * Feedback per rating mode:
+ *   highest / lowest / middle / closest (find a set) → the trio's average and
+ *       how many of the three picks are in the answer ("2 of 3"); closest
+ *       also shows the average's distance from its target.
+ *   exact (hit a target average) → the trio's average, how far it is from
+ *       the target, and which way.
+ * The optional hint toggle (off by default) additionally marks WHICH picks
+ * are in the answer.
  */
 
-import type { Puzzle } from "@/lib/puzzle/generate";
+import type { PuzzleMode, TrioMode, TrioPuzzle } from "@/lib/puzzle/types";
+import type { WordState } from "@/lib/puzzle/word";
+import { MODE_LABEL } from "@/lib/puzzle/schedule";
 import {
   MAX_GUESSES,
-  TRIO_SIZE,
   averageCents,
   formatCents,
   toCents,
-} from "@/lib/puzzle/generate";
+} from "@/lib/puzzle/trio";
+import { MAX_MISSES } from "@/lib/puzzle/word";
 
 export type Direction = "high" | "low" | "exact";
 export type Band = "exact" | "close" | "near" | "far";
 
-export interface GuessResult {
-  ids: [string, string, string];
-  /** The trio's displayed average, in cents. */
+export interface TrioResult {
+  ids: [number, number, number];
   avgCents: number;
-  /** guess − target, in cents. */
-  deltaCents: number;
-  direction: Direction;
   solved: boolean;
-  /**
-   * Hint variant only: for each picked id (same order as `ids`), whether it
-   * is in the answer. Absent when the player plays without hints.
-   */
+  /** Set modes (all but exact): how many picks are in the answer. */
+  correct: number | null;
+  /** Modes with a target (exact, closest): trio average − target, cents. */
+  deltaCents: number | null;
+  direction: Direction | null;
+  /** Hint variant only: per pick, whether it's in the answer. */
   inAnswer?: [boolean, boolean, boolean];
 }
-
-export type GameStatus = "playing" | "won" | "lost";
 
 export class InvalidGuessError extends Error {
   constructor(message: string) {
@@ -40,66 +46,89 @@ export class InvalidGuessError extends Error {
   }
 }
 
-export function evaluateGuess(
-  puzzle: Pick<Puzzle, "books" | "answerIds" | "targetCents">,
-  ids: ReadonlyArray<string>,
-  options: { hints: boolean },
-): GuessResult {
-  if (ids.length !== TRIO_SIZE || new Set(ids).size !== TRIO_SIZE) {
-    throw new InvalidGuessError(`A guess is ${TRIO_SIZE} different books`);
+/** Modes with a visible target rating. */
+export function hasTarget(mode: TrioMode): boolean {
+  return mode === "exact" || mode === "closest";
+}
+
+/** Modes scored by "how many picks are right". */
+export function isSetMode(mode: TrioMode): boolean {
+  return mode !== "exact";
+}
+
+export function parseTrio(raw: unknown): [number, number, number] {
+  if (
+    !Array.isArray(raw) ||
+    raw.length !== 3 ||
+    !raw.every((x) => Number.isInteger(x)) ||
+    new Set(raw).size !== 3
+  ) {
+    throw new InvalidGuessError("A guess is 3 different book ids");
   }
+  return raw as [number, number, number];
+}
+
+export function evaluateTrio(
+  puzzle: Pick<TrioPuzzle, "mode" | "books" | "answerIds" | "targetCents">,
+  ids: ReadonlyArray<number>,
+  options: { hints: boolean },
+): TrioResult {
+  const trio = parseTrio(ids);
   const byId = new Map(puzzle.books.map((b) => [b.id, b]));
-  const picked = ids.map((id) => {
-    const book = byId.get(id);
-    if (!book) throw new InvalidGuessError(`${id} is not on today's board`);
-    return book;
+  const picked = trio.map((id) => {
+    const b = byId.get(id);
+    if (!b) throw new InvalidGuessError(`${id} is not on today's board`);
+    return b;
   });
   const avgCents = averageCents(picked.map((b) => toCents(b.rating)));
-  const deltaCents = avgCents - puzzle.targetCents;
   const answer = new Set(puzzle.answerIds);
-  // Uniqueness is a generator invariant, so "same average" and "same
-  // trio" agree; checking the set keeps this correct even if it didn't.
-  const solved = ids.every((id) => answer.has(id));
-  const result: GuessResult = {
-    ids: [ids[0]!, ids[1]!, ids[2]!],
+  const flags = trio.map((id) => answer.has(id)) as [boolean, boolean, boolean];
+  const hits = flags.filter(Boolean).length;
+  const target = hasTarget(puzzle.mode) ? puzzle.targetCents : null;
+  const deltaCents = target === null ? null : avgCents - target;
+  const result: TrioResult = {
+    ids: trio,
     avgCents,
+    solved: hits === 3,
+    correct: isSetMode(puzzle.mode) ? hits : null,
     deltaCents,
-    direction: deltaCents === 0 ? "exact" : deltaCents > 0 ? "high" : "low",
-    solved,
+    direction:
+      deltaCents === null
+        ? null
+        : deltaCents === 0
+          ? "exact"
+          : deltaCents > 0
+            ? "high"
+            : "low",
   };
-  if (options.hints) {
-    result.inAnswer = [
-      answer.has(ids[0]!),
-      answer.has(ids[1]!),
-      answer.has(ids[2]!),
-    ];
-  }
+  if (options.hints) result.inAnswer = flags;
   return result;
 }
 
-export function gameStatus(guesses: ReadonlyArray<GuessResult>): GameStatus {
-  if (guesses.some((g) => g.solved)) return "won";
-  return guesses.length >= MAX_GUESSES ? "lost" : "playing";
+export type GameStatus = "playing" | "won" | "lost";
+
+export function trioStatus(results: ReadonlyArray<TrioResult>): GameStatus {
+  if (results.some((r) => r.solved)) return "won";
+  return results.length >= MAX_GUESSES ? "lost" : "playing";
 }
 
-/**
- * Replay a client's guesses against the real puzzle. The reveal endpoint
- * uses this so ratings are only released once the game is genuinely over
- * (solved, or out of guesses) — the client's own word isn't enough.
- */
-export function replayStatus(
-  puzzle: Pick<Puzzle, "books" | "answerIds" | "targetCents">,
-  guesses: ReadonlyArray<ReadonlyArray<string>>,
-): GameStatus {
+/** Replay a client's guesses against the real puzzle (server-side gate). */
+export function replayTrio(
+  puzzle: Pick<TrioPuzzle, "mode" | "books" | "answerIds" | "targetCents">,
+  guesses: ReadonlyArray<unknown>,
+  options: { hints: boolean },
+): Array<TrioResult> {
   if (guesses.length > MAX_GUESSES) {
     throw new InvalidGuessError(`At most ${MAX_GUESSES} guesses`);
   }
-  return gameStatus(
-    guesses.map((ids) => evaluateGuess(puzzle, ids, { hints: false })),
-  );
+  const results: Array<TrioResult> = [];
+  for (const g of guesses) {
+    if (trioStatus(results) !== "playing") break;
+    results.push(evaluateTrio(puzzle, parseTrio(g), options));
+  }
+  return results;
 }
 
-/** How close a guess landed, for colour and the share string. */
 export function bandFor(deltaCents: number): Band {
   const d = Math.abs(deltaCents);
   if (d === 0) return "exact";
@@ -115,36 +144,75 @@ const BAND_EMOJI: Record<Band, string> = {
   far: "🟥",
 };
 
+const MODE_EMOJI: Record<PuzzleMode, string> = {
+  highest: "⬆️",
+  lowest: "⬇️",
+  middle: "↔️",
+  exact: "🎯",
+  closest: "📍",
+  author: "✍️",
+  title: "📖",
+};
+
+export function shareHeader(
+  number: number,
+  mode: PuzzleMode,
+  targetCents: number | null,
+): string {
+  const target = targetCents === null ? "" : ` ★${formatCents(targetCents)}`;
+  return `Tome Daily #${number} · ${MODE_LABEL[mode]}${target} ${MODE_EMOJI[mode]}`;
+}
+
 /**
- * Spoiler-free share text. Each line is the closeness colour plus which way
- * the guess missed (⬇️ = was too high, go lower). It never includes the
- * guessed averages or titles, so posting it can't give the answer away.
- * With hints on, each line also counts how many picks were in the answer.
+ * Rating modes. Target modes show closeness + which way it missed; set modes
+ * show how many picks were right (sorted, so not which). Never titles or
+ * averages, so posting it can't spoil the answer.
  */
-export function shareText(args: {
+export function trioShareText(args: {
   number: number;
-  targetCents: number;
-  guesses: ReadonlyArray<GuessResult>;
+  mode: TrioMode;
+  targetCents: number | null;
+  results: ReadonlyArray<TrioResult>;
   hints: boolean;
 }): string {
-  const status = gameStatus(args.guesses);
-  const lines = args.guesses.map((g) => {
-    const arrow =
-      g.direction === "exact" ? "🎯" : g.direction === "high" ? "⬇️" : "⬆️";
-    let line = `${BAND_EMOJI[bandFor(g.deltaCents)]}${arrow}`;
-    if (args.hints && g.inAnswer) {
-      const hits = g.inAnswer.filter(Boolean).length;
-      line += ` ${"🟢".repeat(hits)}${"⚫".repeat(TRIO_SIZE - hits)}`;
+  const lines = args.results.map((r) => {
+    if (r.solved) return r.correct === null ? "🟩🎯" : "🟩🟩🟩";
+    if (r.correct === null && r.deltaCents !== null) {
+      const arrow = r.direction === "high" ? "⬇️" : "⬆️";
+      return `${BAND_EMOJI[bandFor(r.deltaCents)]}${arrow}`;
     }
-    return line;
+    const c = r.correct ?? 0;
+    return `${"🟩".repeat(c)}${"⬛".repeat(3 - c)}`;
   });
+  const status = trioStatus(args.results);
   const score =
     status === "won"
-      ? `${args.guesses.length}/${MAX_GUESSES}`
+      ? `${args.results.length}/${MAX_GUESSES}`
       : `X/${MAX_GUESSES}`;
   return [
-    `Tome Daily #${args.number} · ★ ${formatCents(args.targetCents)}`,
+    shareHeader(args.number, args.mode, args.targetCents),
     ...lines,
     `${score}${args.hints ? " · hints" : ""}`,
   ].join("\n");
 }
+
+/** Word modes: one square per move (🟩 hit, 🟥 miss, 🎯 solved). */
+export function wordShareText(args: {
+  number: number;
+  mode: "author" | "title";
+  state: Pick<WordState, "results" | "misses" | "status">;
+}): string {
+  const squares = args.state.results
+    .filter((r) => !r.repeat)
+    .map((r) =>
+      "solve" in r.move ? (r.hit ? "🎯" : "🟥") : r.hit ? "🟩" : "🟥",
+    )
+    .join("");
+  const score =
+    args.state.status === "won"
+      ? `${args.state.misses}/${MAX_MISSES} misses`
+      : `X · ${MAX_MISSES}/${MAX_MISSES} misses`;
+  return [shareHeader(args.number, args.mode, null), squares, score].join("\n");
+}
+
+export { formatCents };
