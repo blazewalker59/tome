@@ -63,10 +63,15 @@ export async function signOut(): Promise<void> {
  * `callbackURL` is where Better Auth bounces the browser after a successful
  * sign-in. The default is `/`, which is what we want post-sign-in anyway.
  */
-export async function signInWithGoogle(): Promise<void> {
+export async function signInWithGoogle(callbackURL = "/"): Promise<void> {
+  // Same-origin paths only: never bounce a user to another site.
+  const safe =
+    callbackURL.startsWith("/") && !callbackURL.startsWith("//")
+      ? callbackURL
+      : "/";
   const { error } = await authClient.signIn.social({
     provider: "google",
-    callbackURL: "/",
+    callbackURL: safe,
   });
   if (error) {
     throw new Error(error.message ?? "Google sign-in failed");

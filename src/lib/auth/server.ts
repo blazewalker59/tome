@@ -21,8 +21,6 @@ import { resolveAuthBaseURL } from "./base-url";
 import { deriveUsername } from "./username";
 import { getDb } from "@/db/client";
 import { getEnv } from "@/lib/env";
-import { getEconomy } from "@/lib/economy/config";
-import { grantShards } from "@/lib/economy/ledger";
 
 async function requireEnv(name: string): Promise<string> {
   const v = await getEnv(name);
@@ -118,36 +116,6 @@ export async function getAuth() {
                 avatarUrl: user.image ?? null,
               },
             };
-          },
-          // Runs after the user row has been committed. Idempotent by
-          // design — grantShards writes to the uncapped `welcome_grant`
-          // reason which has no uniqueness guard, so in the exotic case
-          // where Better Auth retried the hook we'd double-grant. Guard
-          // with a read of existing welcome_grant rows? Not yet; the
-          // `create.after` hook is documented as firing exactly once per
-          // successful create and there's no retry path inside Better
-          // Auth that would fire it twice.
-          after: async (user) => {
-            const cfg = await getEconomy();
-            if (cfg.welcomeGrant <= 0) return;
-            // Failure here MUST NOT roll back the user — log and continue.
-            // A missing welcome grant is recoverable (admin can top them up);
-            // a failed user create because of a grant error is not.
-            //
-            // This used to wrap the grant in `db.transaction()`. On D1 that
-            // wrapper buys nothing (see src/db/client.ts), and it bought
-            // little here even on Postgres — Better Auth doesn't hand us the
-            // user-create transaction, so the grant was always a separate
-            // unit of work from the insert it accompanies. `grantShards`
-            // batches its own ledger-insert + balance-upsert atomically.
-            try {
-              await grantShards(db, user.id, "welcome_grant", cfg.welcomeGrant);
-            } catch (err) {
-              console.error("[tome/auth] welcome grant failed", {
-                userId: user.id,
-                cause: (err as Error)?.cause ?? err,
-              });
-            }
           },
         },
       },

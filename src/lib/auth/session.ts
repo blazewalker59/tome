@@ -18,7 +18,7 @@
  * Start v1.167 — fewer moving parts to keep in sync.
  */
 
-import { getRequest } from "@tanstack/react-start/server";
+import { getRequest, setResponseStatus } from "@tanstack/react-start/server";
 import { getAuth } from "./server";
 import { getEnv } from "@/lib/env";
 
@@ -48,9 +48,33 @@ export async function getSessionUser() {
 export async function requireSessionUser() {
   const user = await getSessionUser();
   if (!user) {
-    throw new Error("Not authenticated");
+    throw httpError(401, "Not authenticated");
   }
   return user;
+}
+
+/** An error that carries an HTTP status for the server-function response. */
+export class HttpError extends Error {
+  constructor(
+    readonly status: 401 | 403 | 404,
+    message: string,
+  ) {
+    super(message);
+    this.name = "HttpError";
+  }
+}
+
+/**
+ * Build an HttpError and set the response status on the current request, so
+ * a denied call is a real 401/403 on the wire, not a generic 500.
+ */
+export function httpError(status: 401 | 403 | 404, message: string): HttpError {
+  try {
+    setResponseStatus(status);
+  } catch {
+    // Outside a request (unit tests, scripts): the error still carries it.
+  }
+  return new HttpError(status, message);
 }
 
 /**
@@ -78,8 +102,8 @@ export async function getAdminEmails(): Promise<Set<string>> {
 
 /**
  * Gate a server function to users whose email appears in the
- * `ADMIN_EMAILS` env var (comma-separated). Used by the Hardcover
- * ingestion endpoints and any other catalog-editing surface.
+ * `ADMIN_EMAILS` env var (comma-separated). Used by the catalog
+ * reseed and the admin demo tools, and nothing else.
  *
  * Fails closed: if `ADMIN_EMAILS` is unset, NO user is admin. That's
  * deliberate — leaving the var blank in production should make admin
@@ -95,7 +119,7 @@ export async function requireAdmin() {
   const allowed = await getAdminEmails();
   const email = user.email?.toLowerCase();
   if (!email || !allowed.has(email)) {
-    throw new Error("Not authorized");
+    throw httpError(403, "Not authorized");
   }
   return user;
 }
