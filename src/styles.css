@@ -1524,3 +1524,31 @@ body {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* Word modes: Wordle marks. Green/amber differ in hue AND lightness; the
+   high-contrast set (orange/blue) is the colour-blind-safe option. */
+:root {
+  --mark-correct: #3de0a5;
+  --mark-present: #ffc93d;
+  --mark-absent: #2b2b3c;
+  --mark-ink: #0b0b12;
+}
+[data-contrast="high"] {
+  --mark-correct: #f5793a;
+  --mark-present: #85c0f9;
+}
+.mark-correct {
+  background: var(--mark-correct);
+  border-color: var(--mark-correct);
+  color: var(--mark-ink);
+}
+.mark-present {
+  background: var(--mark-present);
+  border-color: var(--mark-present);
+  color: var(--mark-ink);
+}
+.mark-absent {
+  background: var(--mark-absent);
+  border-color: var(--mark-absent);
+  color: var(--text-faint);
+}

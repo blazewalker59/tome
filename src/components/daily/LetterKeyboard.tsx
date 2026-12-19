@@ -1,5 +1,12 @@
 import { useEffect } from "react";
 import { CornerDownLeft, Delete } from "lucide-react";
+import type { Mark } from "@/lib/puzzle/word";
+
+const MARK_WORD: Record<Mark, string> = {
+  correct: "in place",
+  present: "in the answer",
+  absent: "not in the answer",
+};
 
 /**
  * On-screen keyboard for the word modes, docked to the bottom edge (the tab
@@ -19,12 +26,15 @@ export function LetterKeyboard({
   onEnter,
   canEnter,
   disabled,
+  states = {},
 }: {
   onLetter: (l: string) => void;
   onBackspace: () => void;
   onEnter: () => void;
   canEnter: boolean;
   disabled: boolean;
+  /** Best known state per letter: green / yellow / grey keys. */
+  states?: Record<string, Mark>;
 }) {
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -71,7 +81,12 @@ export function LetterKeyboard({
                 type="button"
                 onClick={() => onLetter(l)}
                 disabled={disabled}
-                className={`${key} border border-[var(--line-strong)] bg-[var(--panel)] text-[var(--text)]`}
+                aria-label={states[l] ? `${l}, ${MARK_WORD[states[l]]}` : l}
+                className={`${key} border ${
+                  states[l]
+                    ? `mark-${states[l]}`
+                    : "border-[var(--line-strong)] bg-[var(--panel)] text-[var(--text)]"
+                }`}
               >
                 {l}
               </button>

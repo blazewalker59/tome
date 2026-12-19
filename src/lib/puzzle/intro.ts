@@ -86,13 +86,13 @@ export function introFor(
       return {
         rule: "Name the author from a stack of clue cards. Type the whole name; spaces don't count.",
         example: `${"_".repeat(Math.min(opts.letters, 12))}  ${opts.letters} letters`,
-        turns: `${opts.maxMisses} guesses. Each miss deals a new clue and keeps letters you got in place.`,
+        turns: `${opts.maxMisses} guesses. Letters turn green in place, yellow if they're elsewhere in the answer. Each miss deals a new clue.`,
       };
     case "title":
       return {
         rule: "Name the book from a stack of clue cards. Type the whole title; spaces don't count.",
         example: `${"_".repeat(Math.min(opts.letters, 12))}  ${opts.letters} letters`,
-        turns: `${opts.maxMisses} guesses. Each miss deals a new clue and keeps letters you got in place.`,
+        turns: `${opts.maxMisses} guesses. Letters turn green in place, yellow if they're elsewhere in the answer. Each miss deals a new clue.`,
       };
   }
 }

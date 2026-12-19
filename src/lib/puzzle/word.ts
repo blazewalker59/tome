@@ -342,10 +342,58 @@ export function generateWordPuzzle(
 // blanks, solved by typing "newmoon". No word gaps, so the length tells you
 // nothing about how many words there are. Each turn is a full guess of
 // exactly that many letters (case, spaces and punctuation ignored). A wrong
-// guess is a miss and unlocks the next clue card; letters it got in the
-// right position stay revealed. Six misses and the shelf wins.
+// guess is a miss and unlocks the next clue card. Each letter is marked the
+// Wordle way: green (right letter, right place; it stays revealed in the
+// blanks), yellow (in the answer, elsewhere), grey (not in the answer, or
+// already accounted for). Six misses and the shelf wins.
 
 export type WordMove = { solve: string };
+
+/** Per-letter verdict on a guess. */
+export type Mark = "correct" | "present" | "absent";
+
+const MARK_RANK: Record<Mark, number> = { absent: 0, present: 1, correct: 2 };
+
+/**
+ * Wordle scoring with duplicate letters handled properly: greens first, then
+ * yellows only while the answer still has unclaimed copies of that letter.
+ * `guess` and `target` are folded letters of the same length.
+ *
+ *   target NEWMOON, guess NNNNNNN → N at 1 and 7 green, the rest grey
+ *   target NEWMOON, guess MOONNEW → all yellow
+ */
+export function scoreGuess(guess: string, target: string): Array<Mark> {
+  const marks = new Array<Mark>(target.length).fill("absent");
+  const left = new Map<string, number>();
+  for (let i = 0; i < target.length; i++) {
+    if (guess[i] === target[i]) marks[i] = "correct";
+    else left.set(target[i]!, (left.get(target[i]!) ?? 0) + 1);
+  }
+  for (let i = 0; i < target.length; i++) {
+    if (marks[i] === "correct") continue;
+    const n = left.get(guess[i]!) ?? 0;
+    if (n > 0) {
+      marks[i] = "present";
+      left.set(guess[i]!, n - 1);
+    }
+  }
+  return marks;
+}
+
+/** Best thing known about each letter so far (for the keyboard). */
+export function letterStates(
+  results: ReadonlyArray<Pick<WordMoveResult, "letters" | "marks">>,
+): Record<string, Mark> {
+  const out: Record<string, Mark> = {};
+  for (const r of results) {
+    if (!r.marks) continue;
+    [...r.letters].forEach((ch, i) => {
+      const m = r.marks![i]!;
+      if (!out[ch] || MARK_RANK[m] > MARK_RANK[out[ch]]) out[ch] = m;
+    });
+  }
+  return out;
+}
 
 export interface WordMoveResult {
   move: WordMove;
@@ -354,6 +402,8 @@ export interface WordMoveResult {
   hit: boolean;
   /** Per answer position: did this guess have the right letter there? */
   matches: Array<boolean>;
+  /** Per letter of the guess: green / yellow / grey (Wordle rules). */
+  marks: Array<Mark>;
   /** True for a repeated guess: ignored, costs nothing. */
   repeat: boolean;
 }
@@ -414,8 +464,9 @@ export function replayWord(
     // Wrong-length guesses are refused outright (the UI won't send them).
     if (letters.length !== target.length) continue;
     const matches = [...target].map((ch, i) => letters[i] === ch);
+    const marks = scoreGuess(letters, target);
     if (tried.has(letters)) {
-      results.push({ move, letters, hit: false, matches, repeat: true });
+      results.push({ move, letters, hit: false, matches, marks, repeat: true });
       continue;
     }
     tried.add(letters);
@@ -423,7 +474,7 @@ export function replayWord(
     if (hit) solved = true;
     else misses++;
     matches.forEach((m, i) => m && (found[i] = true));
-    results.push({ move, letters, hit, matches, repeat: false });
+    results.push({ move, letters, hit, matches, marks, repeat: false });
   }
 
   const status = solved ? "won" : misses >= MAX_MISSES ? "lost" : "playing";

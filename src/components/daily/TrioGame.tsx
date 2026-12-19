@@ -144,7 +144,9 @@ export function TrioGame({
   });
 
   return (
-    <div className="space-y-5 pb-[calc(9rem+env(safe-area-inset-bottom))]">
+    <div
+      className={`space-y-5 ${over ? "pb-6" : "pb-[calc(9rem+env(safe-area-inset-bottom))]"}`}
+    >
       <Masthead
         view={view}
         onBack={game.status === "playing" ? onBack : undefined}

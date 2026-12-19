@@ -196,23 +196,28 @@ export function trioShareText(args: {
   ].join("\n");
 }
 
-/** Word modes: one square per guess (🟥 miss, 🎯 solved). */
+/**
+ * Word modes: one row per guess, Wordle-style (🟩 right place, 🟨 elsewhere
+ * in the answer, ⬛ not in it). Rows show only colours, never letters, so
+ * the share stays spoiler-free. High contrast swaps to 🟧 / 🟦.
+ */
 export function wordShareText(args: {
   number: number;
   mode: "author" | "title";
   state: Pick<WordState, "results" | "misses" | "status">;
+  highContrast?: boolean;
 }): string {
-  const squares = args.state.results
+  const sq = args.highContrast
+    ? { correct: "🟧", present: "🟦", absent: "⬛" }
+    : { correct: "🟩", present: "🟨", absent: "⬛" };
+  const rows = args.state.results
     .filter((r) => !r.repeat)
-    .map((r) =>
-      "solve" in r.move ? (r.hit ? "🎯" : "🟥") : r.hit ? "🟩" : "🟥",
-    )
-    .join("");
+    .map((r) => (r.marks ?? []).map((m) => sq[m]).join(""));
   const score =
     args.state.status === "won"
       ? `${args.state.misses}/${MAX_MISSES} misses`
       : `X · ${MAX_MISSES}/${MAX_MISSES} misses`;
-  return [shareHeader(args.number, args.mode, null), squares, score].join("\n");
+  return [shareHeader(args.number, args.mode, null), ...rows, score].join("\n");
 }
 
 export { formatCents };
