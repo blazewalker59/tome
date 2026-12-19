@@ -189,9 +189,9 @@ describe("every text-entry element in the app is matched by the rule", () => {
   it("finds the elements at all (guards the parser itself)", () => {
     const els = findElements();
     // A parser that silently matched nothing would make every assertion
-    // below vacuously true. (The Ex Libris app has few forms: the word-game
-    // solve box, the Hardcover username, the hint switch, the demo panel.)
-    expect(els.length).toBeGreaterThanOrEqual(5);
+    // below vacuously true. (The Ex Libris app has few forms: the
+    // Hardcover username, the hint switch, the demo panel.)
+    expect(els.length).toBeGreaterThanOrEqual(4);
     expect(els.some((e) => e.tag === "select")).toBe(true);
     expect(els.some((e) => e.tag === "textarea" || e.tag === "input")).toBe(
       true,
