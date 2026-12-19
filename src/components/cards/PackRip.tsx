@@ -28,14 +28,10 @@ export interface PackRipProps {
   packCoverImageUrl?: string | null;
   /** A few covers from the pack's pool for the booster art (never the pull). */
   packCovers?: ReadonlyArray<string | null>;
-  /** Per-card duplicate flags, aligned with `cards`. */
-  duplicates?: ReadonlyArray<boolean>;
-  /** Shards refunded per duplicate, for the badge on dupes. */
-  shardsPerDupe?: number;
   /** Called once every card has been revealed (commits the rip). */
   onComplete?: () => void;
-  /** Called when the user taps "Rip another" on the summary. */
-  onRipAnother?: () => void;
+  /** Optional primary action on the summary (e.g. "Open the next pack"). */
+  next?: { label: string; onClick: () => void };
   /** Optional node on the summary (shard net, save errors). */
   summary?: ReactNode;
 }
@@ -92,10 +88,8 @@ export function PackRip({
   packGenreTags,
   packCoverImageUrl,
   packCovers = [],
-  duplicates = [],
-  shardsPerDupe = 0,
   onComplete,
-  onRipAnother,
+  next,
   summary,
 }: PackRipProps) {
   const reduceMotion = useReducedMotionPref();
@@ -162,7 +156,7 @@ export function PackRip({
     setStep(0);
     setFaceUp(false);
     setPhase("idle");
-    onRipAnother?.();
+    next?.onClick();
   }
 
   // ── idle / tearing ───────────────────────────────────────────────────
@@ -268,11 +262,10 @@ export function PackRip({
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: reduceMotion ? 0 : pos * 0.06 }}
                 >
-                  {duplicates[i] && <DupeBadge shards={shardsPerDupe} />}
                   <Card
                     card={card}
                     className="w-full"
-                    detailHref={`/book/${card.id}`}
+                    detailHref={`/card/${card.id}`}
                   />
                 </motion.li>
               );
@@ -280,16 +273,18 @@ export function PackRip({
           </ul>
         </div>
         <div className="flex flex-col items-center justify-center gap-2 sm:flex-row">
-          <button
-            type="button"
-            onClick={reset}
-            className="btn-primary w-full max-w-[320px] rounded-2xl px-8 text-sm sm:w-auto"
-          >
-            Rip another
-          </button>
+          {next && (
+            <button
+              type="button"
+              onClick={reset}
+              className="btn-primary w-full max-w-[320px] rounded-2xl px-8 text-sm sm:w-auto"
+            >
+              {next.label}
+            </button>
+          )}
           <Link
-            to="/library/collection"
-            className="btn-secondary w-full max-w-[320px] rounded-2xl px-8 text-sm sm:w-auto"
+            to="/binder"
+            className={`${next ? "btn-secondary" : "btn-primary"} w-full max-w-[320px] rounded-2xl px-8 text-sm sm:w-auto`}
           >
             Open binder
           </Link>
@@ -387,9 +382,6 @@ export function PackRip({
               }}
               onClick={advance}
             >
-              {duplicates[currentIndex] && faceUp && (
-                <DupeBadge shards={shardsPerDupe} />
-              )}
               <div className="relative h-full w-full [perspective:1200px]">
                 <motion.div
                   className="relative h-full w-full [transform-style:preserve-3d]"
@@ -477,14 +469,6 @@ function calloutClass(c: Exclude<PullCallout, null>): string {
     return "bg-[image:var(--ember)] bg-clip-text text-transparent";
   if (c === "holo") return "text-holo";
   return "text-[var(--rarity-rare)]";
-}
-
-function DupeBadge({ shards }: { shards: number }) {
-  return (
-    <span className="absolute top-0 left-1/2 z-30 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-[var(--accent)] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[var(--on-accent)] shadow-md">
-      Dupe{shards > 0 ? ` +${shards} ◆` : ""}
-    </span>
-  );
 }
 
 /** Rarity "tell": a colored halo behind a face-down rare-or-better card. */

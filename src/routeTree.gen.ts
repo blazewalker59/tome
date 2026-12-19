@@ -10,39 +10,24 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as CollectionRouteImport } from './routes/collection'
+import { Route as BinderRouteImport } from './routes/binder'
 import { Route as DailyRouteImport } from './routes/daily'
-import { Route as FeedRouteImport } from './routes/feed'
-import { Route as LibraryRouteImport } from './routes/library'
-import { Route as ReadingRouteImport } from './routes/reading'
-import { Route as RipRouteImport } from './routes/rip'
 import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
-import { Route as AdminBooksRouteImport } from './routes/admin.books'
-import { Route as AdminIngestRouteImport } from './routes/admin.ingest'
-import { Route as BookIdRouteImport } from './routes/book.$id'
-import { Route as LibraryIndexRouteImport } from './routes/library.index'
-import { Route as LibraryCollectionRouteImport } from './routes/library.collection'
-import { Route as LibraryReadingRouteImport } from './routes/library.reading'
+import { Route as AdminDemoRouteImport } from './routes/admin.demo'
+import { Route as CardIdRouteImport } from './routes/card.$id'
 import { Route as PacksIndexRouteImport } from './routes/packs.index'
-import { Route as PacksNewRouteImport } from './routes/packs.new'
-import { Route as RipIndexRouteImport } from './routes/rip.index'
-import { Route as RipSlugRouteImport } from './routes/rip.$slug'
-import { Route as AdminPacksIndexRouteImport } from './routes/admin.packs.index'
-import { Route as AdminPacksSlugRouteImport } from './routes/admin.packs.$slug'
-import { Route as PacksIdEditRouteImport } from './routes/packs.$id.edit'
-import { Route as UUsernameIndexRouteImport } from './routes/u.$username.index'
-import { Route as UUsernameSlugRouteImport } from './routes/u.$username.$slug'
-import { Route as RipUUsernameSlugRouteImport } from './routes/rip.u.$username.$slug'
+import { Route as PacksIdRouteImport } from './routes/packs.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const CollectionRoute = CollectionRouteImport.update({
-  id: '/collection',
-  path: '/collection',
+const BinderRoute = BinderRouteImport.update({
+  id: '/binder',
+  path: '/binder',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DailyRoute = DailyRouteImport.update({
@@ -50,29 +35,14 @@ const DailyRoute = DailyRouteImport.update({
   path: '/daily',
   getParentRoute: () => rootRouteImport,
 } as any)
-const FeedRoute = FeedRouteImport.update({
-  id: '/feed',
-  path: '/feed',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LibraryRoute = LibraryRouteImport.update({
-  id: '/library',
-  path: '/library',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ReadingRoute = ReadingRouteImport.update({
-  id: '/reading',
-  path: '/reading',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const RipRoute = RipRouteImport.update({
-  id: '/rip',
-  path: '/rip',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const SignInRoute = SignInRouteImport.update({
   id: '/sign-in',
   path: '/sign-in',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WelcomeRoute = WelcomeRouteImport.update({
+  id: '/welcome',
+  path: '/welcome',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
@@ -80,269 +50,114 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   path: '/admin/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AdminBooksRoute = AdminBooksRouteImport.update({
-  id: '/admin/books',
-  path: '/admin/books',
+const AdminDemoRoute = AdminDemoRouteImport.update({
+  id: '/admin/demo',
+  path: '/admin/demo',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AdminIngestRoute = AdminIngestRouteImport.update({
-  id: '/admin/ingest',
-  path: '/admin/ingest',
+const CardIdRoute = CardIdRouteImport.update({
+  id: '/card/$id',
+  path: '/card/$id',
   getParentRoute: () => rootRouteImport,
-} as any)
-const BookIdRoute = BookIdRouteImport.update({
-  id: '/book/$id',
-  path: '/book/$id',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LibraryIndexRoute = LibraryIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => LibraryRoute,
-} as any)
-const LibraryCollectionRoute = LibraryCollectionRouteImport.update({
-  id: '/collection',
-  path: '/collection',
-  getParentRoute: () => LibraryRoute,
-} as any)
-const LibraryReadingRoute = LibraryReadingRouteImport.update({
-  id: '/reading',
-  path: '/reading',
-  getParentRoute: () => LibraryRoute,
 } as any)
 const PacksIndexRoute = PacksIndexRouteImport.update({
   id: '/packs/',
   path: '/packs/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PacksNewRoute = PacksNewRouteImport.update({
-  id: '/packs/new',
-  path: '/packs/new',
+const PacksIdRoute = PacksIdRouteImport.update({
+  id: '/packs/$id',
+  path: '/packs/$id',
   getParentRoute: () => rootRouteImport,
-} as any)
-const RipIndexRoute = RipIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => RipRoute,
-} as any)
-const RipSlugRoute = RipSlugRouteImport.update({
-  id: '/$slug',
-  path: '/$slug',
-  getParentRoute: () => RipRoute,
-} as any)
-const AdminPacksIndexRoute = AdminPacksIndexRouteImport.update({
-  id: '/admin/packs/',
-  path: '/admin/packs/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminPacksSlugRoute = AdminPacksSlugRouteImport.update({
-  id: '/admin/packs/$slug',
-  path: '/admin/packs/$slug',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PacksIdEditRoute = PacksIdEditRouteImport.update({
-  id: '/packs/$id/edit',
-  path: '/packs/$id/edit',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const UUsernameIndexRoute = UUsernameIndexRouteImport.update({
-  id: '/u/$username/',
-  path: '/u/$username/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const UUsernameSlugRoute = UUsernameSlugRouteImport.update({
-  id: '/u/$username/$slug',
-  path: '/u/$username/$slug',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const RipUUsernameSlugRoute = RipUUsernameSlugRouteImport.update({
-  id: '/u/$username/$slug',
-  path: '/u/$username/$slug',
-  getParentRoute: () => RipRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/collection': typeof CollectionRoute
+  '/binder': typeof BinderRoute
   '/daily': typeof DailyRoute
-  '/feed': typeof FeedRoute
-  '/library': typeof LibraryRouteWithChildren
-  '/reading': typeof ReadingRoute
-  '/rip': typeof RipRouteWithChildren
   '/sign-in': typeof SignInRoute
-  '/admin/books': typeof AdminBooksRoute
-  '/admin/ingest': typeof AdminIngestRoute
-  '/book/$id': typeof BookIdRoute
-  '/library/collection': typeof LibraryCollectionRoute
-  '/library/reading': typeof LibraryReadingRoute
-  '/packs/new': typeof PacksNewRoute
-  '/rip/$slug': typeof RipSlugRoute
+  '/welcome': typeof WelcomeRoute
+  '/admin/demo': typeof AdminDemoRoute
+  '/card/$id': typeof CardIdRoute
+  '/packs/$id': typeof PacksIdRoute
   '/admin/': typeof AdminIndexRoute
-  '/library/': typeof LibraryIndexRoute
   '/packs/': typeof PacksIndexRoute
-  '/rip/': typeof RipIndexRoute
-  '/admin/packs/$slug': typeof AdminPacksSlugRoute
-  '/packs/$id/edit': typeof PacksIdEditRoute
-  '/u/$username/$slug': typeof UUsernameSlugRoute
-  '/admin/packs/': typeof AdminPacksIndexRoute
-  '/u/$username/': typeof UUsernameIndexRoute
-  '/rip/u/$username/$slug': typeof RipUUsernameSlugRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/collection': typeof CollectionRoute
+  '/binder': typeof BinderRoute
   '/daily': typeof DailyRoute
-  '/feed': typeof FeedRoute
-  '/reading': typeof ReadingRoute
   '/sign-in': typeof SignInRoute
-  '/admin/books': typeof AdminBooksRoute
-  '/admin/ingest': typeof AdminIngestRoute
-  '/book/$id': typeof BookIdRoute
-  '/library/collection': typeof LibraryCollectionRoute
-  '/library/reading': typeof LibraryReadingRoute
-  '/packs/new': typeof PacksNewRoute
-  '/rip/$slug': typeof RipSlugRoute
+  '/welcome': typeof WelcomeRoute
+  '/admin/demo': typeof AdminDemoRoute
+  '/card/$id': typeof CardIdRoute
+  '/packs/$id': typeof PacksIdRoute
   '/admin': typeof AdminIndexRoute
-  '/library': typeof LibraryIndexRoute
   '/packs': typeof PacksIndexRoute
-  '/rip': typeof RipIndexRoute
-  '/admin/packs/$slug': typeof AdminPacksSlugRoute
-  '/packs/$id/edit': typeof PacksIdEditRoute
-  '/u/$username/$slug': typeof UUsernameSlugRoute
-  '/admin/packs': typeof AdminPacksIndexRoute
-  '/u/$username': typeof UUsernameIndexRoute
-  '/rip/u/$username/$slug': typeof RipUUsernameSlugRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/collection': typeof CollectionRoute
+  '/binder': typeof BinderRoute
   '/daily': typeof DailyRoute
-  '/feed': typeof FeedRoute
-  '/library': typeof LibraryRouteWithChildren
-  '/reading': typeof ReadingRoute
-  '/rip': typeof RipRouteWithChildren
   '/sign-in': typeof SignInRoute
-  '/admin/books': typeof AdminBooksRoute
-  '/admin/ingest': typeof AdminIngestRoute
-  '/book/$id': typeof BookIdRoute
-  '/library/collection': typeof LibraryCollectionRoute
-  '/library/reading': typeof LibraryReadingRoute
-  '/packs/new': typeof PacksNewRoute
-  '/rip/$slug': typeof RipSlugRoute
+  '/welcome': typeof WelcomeRoute
+  '/admin/demo': typeof AdminDemoRoute
+  '/card/$id': typeof CardIdRoute
+  '/packs/$id': typeof PacksIdRoute
   '/admin/': typeof AdminIndexRoute
-  '/library/': typeof LibraryIndexRoute
   '/packs/': typeof PacksIndexRoute
-  '/rip/': typeof RipIndexRoute
-  '/admin/packs/$slug': typeof AdminPacksSlugRoute
-  '/packs/$id/edit': typeof PacksIdEditRoute
-  '/u/$username/$slug': typeof UUsernameSlugRoute
-  '/admin/packs/': typeof AdminPacksIndexRoute
-  '/u/$username/': typeof UUsernameIndexRoute
-  '/rip/u/$username/$slug': typeof RipUUsernameSlugRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/collection'
+    | '/binder'
     | '/daily'
-    | '/feed'
-    | '/library'
-    | '/reading'
-    | '/rip'
     | '/sign-in'
-    | '/admin/books'
-    | '/admin/ingest'
-    | '/book/$id'
-    | '/library/collection'
-    | '/library/reading'
-    | '/packs/new'
-    | '/rip/$slug'
+    | '/welcome'
+    | '/admin/demo'
+    | '/card/$id'
+    | '/packs/$id'
     | '/admin/'
-    | '/library/'
     | '/packs/'
-    | '/rip/'
-    | '/admin/packs/$slug'
-    | '/packs/$id/edit'
-    | '/u/$username/$slug'
-    | '/admin/packs/'
-    | '/u/$username/'
-    | '/rip/u/$username/$slug'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/collection'
+    | '/binder'
     | '/daily'
-    | '/feed'
-    | '/reading'
     | '/sign-in'
-    | '/admin/books'
-    | '/admin/ingest'
-    | '/book/$id'
-    | '/library/collection'
-    | '/library/reading'
-    | '/packs/new'
-    | '/rip/$slug'
+    | '/welcome'
+    | '/admin/demo'
+    | '/card/$id'
+    | '/packs/$id'
     | '/admin'
-    | '/library'
     | '/packs'
-    | '/rip'
-    | '/admin/packs/$slug'
-    | '/packs/$id/edit'
-    | '/u/$username/$slug'
-    | '/admin/packs'
-    | '/u/$username'
-    | '/rip/u/$username/$slug'
   id:
     | '__root__'
     | '/'
-    | '/collection'
+    | '/binder'
     | '/daily'
-    | '/feed'
-    | '/library'
-    | '/reading'
-    | '/rip'
     | '/sign-in'
-    | '/admin/books'
-    | '/admin/ingest'
-    | '/book/$id'
-    | '/library/collection'
-    | '/library/reading'
-    | '/packs/new'
-    | '/rip/$slug'
+    | '/welcome'
+    | '/admin/demo'
+    | '/card/$id'
+    | '/packs/$id'
     | '/admin/'
-    | '/library/'
     | '/packs/'
-    | '/rip/'
-    | '/admin/packs/$slug'
-    | '/packs/$id/edit'
-    | '/u/$username/$slug'
-    | '/admin/packs/'
-    | '/u/$username/'
-    | '/rip/u/$username/$slug'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  CollectionRoute: typeof CollectionRoute
+  BinderRoute: typeof BinderRoute
   DailyRoute: typeof DailyRoute
-  FeedRoute: typeof FeedRoute
-  LibraryRoute: typeof LibraryRouteWithChildren
-  ReadingRoute: typeof ReadingRoute
-  RipRoute: typeof RipRouteWithChildren
   SignInRoute: typeof SignInRoute
-  AdminBooksRoute: typeof AdminBooksRoute
-  AdminIngestRoute: typeof AdminIngestRoute
-  BookIdRoute: typeof BookIdRoute
-  PacksNewRoute: typeof PacksNewRoute
+  WelcomeRoute: typeof WelcomeRoute
+  AdminDemoRoute: typeof AdminDemoRoute
+  CardIdRoute: typeof CardIdRoute
+  PacksIdRoute: typeof PacksIdRoute
   AdminIndexRoute: typeof AdminIndexRoute
   PacksIndexRoute: typeof PacksIndexRoute
-  AdminPacksSlugRoute: typeof AdminPacksSlugRoute
-  PacksIdEditRoute: typeof PacksIdEditRoute
-  UUsernameSlugRoute: typeof UUsernameSlugRoute
-  AdminPacksIndexRoute: typeof AdminPacksIndexRoute
-  UUsernameIndexRoute: typeof UUsernameIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -354,11 +169,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/collection': {
-      id: '/collection'
-      path: '/collection'
-      fullPath: '/collection'
-      preLoaderRoute: typeof CollectionRouteImport
+    '/binder': {
+      id: '/binder'
+      path: '/binder'
+      fullPath: '/binder'
+      preLoaderRoute: typeof BinderRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/daily': {
@@ -368,39 +183,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DailyRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/feed': {
-      id: '/feed'
-      path: '/feed'
-      fullPath: '/feed'
-      preLoaderRoute: typeof FeedRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/library': {
-      id: '/library'
-      path: '/library'
-      fullPath: '/library'
-      preLoaderRoute: typeof LibraryRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/reading': {
-      id: '/reading'
-      path: '/reading'
-      fullPath: '/reading'
-      preLoaderRoute: typeof ReadingRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/rip': {
-      id: '/rip'
-      path: '/rip'
-      fullPath: '/rip'
-      preLoaderRoute: typeof RipRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/sign-in': {
       id: '/sign-in'
       path: '/sign-in'
       fullPath: '/sign-in'
       preLoaderRoute: typeof SignInRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/welcome': {
+      id: '/welcome'
+      path: '/welcome'
+      fullPath: '/welcome'
+      preLoaderRoute: typeof WelcomeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/': {
@@ -410,47 +204,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/admin/books': {
-      id: '/admin/books'
-      path: '/admin/books'
-      fullPath: '/admin/books'
-      preLoaderRoute: typeof AdminBooksRouteImport
+    '/admin/demo': {
+      id: '/admin/demo'
+      path: '/admin/demo'
+      fullPath: '/admin/demo'
+      preLoaderRoute: typeof AdminDemoRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/admin/ingest': {
-      id: '/admin/ingest'
-      path: '/admin/ingest'
-      fullPath: '/admin/ingest'
-      preLoaderRoute: typeof AdminIngestRouteImport
+    '/card/$id': {
+      id: '/card/$id'
+      path: '/card/$id'
+      fullPath: '/card/$id'
+      preLoaderRoute: typeof CardIdRouteImport
       parentRoute: typeof rootRouteImport
-    }
-    '/book/$id': {
-      id: '/book/$id'
-      path: '/book/$id'
-      fullPath: '/book/$id'
-      preLoaderRoute: typeof BookIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/library/': {
-      id: '/library/'
-      path: '/'
-      fullPath: '/library/'
-      preLoaderRoute: typeof LibraryIndexRouteImport
-      parentRoute: typeof LibraryRoute
-    }
-    '/library/collection': {
-      id: '/library/collection'
-      path: '/collection'
-      fullPath: '/library/collection'
-      preLoaderRoute: typeof LibraryCollectionRouteImport
-      parentRoute: typeof LibraryRoute
-    }
-    '/library/reading': {
-      id: '/library/reading'
-      path: '/reading'
-      fullPath: '/library/reading'
-      preLoaderRoute: typeof LibraryReadingRouteImport
-      parentRoute: typeof LibraryRoute
     }
     '/packs/': {
       id: '/packs/'
@@ -459,121 +225,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PacksIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/packs/new': {
-      id: '/packs/new'
-      path: '/packs/new'
-      fullPath: '/packs/new'
-      preLoaderRoute: typeof PacksNewRouteImport
+    '/packs/$id': {
+      id: '/packs/$id'
+      path: '/packs/$id'
+      fullPath: '/packs/$id'
+      preLoaderRoute: typeof PacksIdRouteImport
       parentRoute: typeof rootRouteImport
-    }
-    '/rip/': {
-      id: '/rip/'
-      path: '/'
-      fullPath: '/rip/'
-      preLoaderRoute: typeof RipIndexRouteImport
-      parentRoute: typeof RipRoute
-    }
-    '/rip/$slug': {
-      id: '/rip/$slug'
-      path: '/$slug'
-      fullPath: '/rip/$slug'
-      preLoaderRoute: typeof RipSlugRouteImport
-      parentRoute: typeof RipRoute
-    }
-    '/admin/packs/': {
-      id: '/admin/packs/'
-      path: '/admin/packs'
-      fullPath: '/admin/packs/'
-      preLoaderRoute: typeof AdminPacksIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin/packs/$slug': {
-      id: '/admin/packs/$slug'
-      path: '/admin/packs/$slug'
-      fullPath: '/admin/packs/$slug'
-      preLoaderRoute: typeof AdminPacksSlugRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/packs/$id/edit': {
-      id: '/packs/$id/edit'
-      path: '/packs/$id/edit'
-      fullPath: '/packs/$id/edit'
-      preLoaderRoute: typeof PacksIdEditRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/u/$username/': {
-      id: '/u/$username/'
-      path: '/u/$username'
-      fullPath: '/u/$username/'
-      preLoaderRoute: typeof UUsernameIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/u/$username/$slug': {
-      id: '/u/$username/$slug'
-      path: '/u/$username/$slug'
-      fullPath: '/u/$username/$slug'
-      preLoaderRoute: typeof UUsernameSlugRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/rip/u/$username/$slug': {
-      id: '/rip/u/$username/$slug'
-      path: '/u/$username/$slug'
-      fullPath: '/rip/u/$username/$slug'
-      preLoaderRoute: typeof RipUUsernameSlugRouteImport
-      parentRoute: typeof RipRoute
     }
   }
 }
 
-interface LibraryRouteChildren {
-  LibraryCollectionRoute: typeof LibraryCollectionRoute
-  LibraryReadingRoute: typeof LibraryReadingRoute
-  LibraryIndexRoute: typeof LibraryIndexRoute
-}
-
-const LibraryRouteChildren: LibraryRouteChildren = {
-  LibraryCollectionRoute: LibraryCollectionRoute,
-  LibraryReadingRoute: LibraryReadingRoute,
-  LibraryIndexRoute: LibraryIndexRoute,
-}
-
-const LibraryRouteWithChildren =
-  LibraryRoute._addFileChildren(LibraryRouteChildren)
-
-interface RipRouteChildren {
-  RipSlugRoute: typeof RipSlugRoute
-  RipIndexRoute: typeof RipIndexRoute
-  RipUUsernameSlugRoute: typeof RipUUsernameSlugRoute
-}
-
-const RipRouteChildren: RipRouteChildren = {
-  RipSlugRoute: RipSlugRoute,
-  RipIndexRoute: RipIndexRoute,
-  RipUUsernameSlugRoute: RipUUsernameSlugRoute,
-}
-
-const RipRouteWithChildren = RipRoute._addFileChildren(RipRouteChildren)
-
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  CollectionRoute: CollectionRoute,
+  BinderRoute: BinderRoute,
   DailyRoute: DailyRoute,
-  FeedRoute: FeedRoute,
-  LibraryRoute: LibraryRouteWithChildren,
-  ReadingRoute: ReadingRoute,
-  RipRoute: RipRouteWithChildren,
   SignInRoute: SignInRoute,
-  AdminBooksRoute: AdminBooksRoute,
-  AdminIngestRoute: AdminIngestRoute,
-  BookIdRoute: BookIdRoute,
-  PacksNewRoute: PacksNewRoute,
+  WelcomeRoute: WelcomeRoute,
+  AdminDemoRoute: AdminDemoRoute,
+  CardIdRoute: CardIdRoute,
+  PacksIdRoute: PacksIdRoute,
   AdminIndexRoute: AdminIndexRoute,
   PacksIndexRoute: PacksIndexRoute,
-  AdminPacksSlugRoute: AdminPacksSlugRoute,
-  PacksIdEditRoute: PacksIdEditRoute,
-  UUsernameSlugRoute: UUsernameSlugRoute,
-  AdminPacksIndexRoute: AdminPacksIndexRoute,
-  UUsernameIndexRoute: UUsernameIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

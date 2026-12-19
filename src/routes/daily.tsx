@@ -1,139 +1,96 @@
-import { useEffect } from "react";
-import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import type { Difficulty } from "@/lib/puzzle/generate";
-import { DailyPuzzle } from "@/components/daily/DailyPuzzle";
-import { isValidDate } from "@/lib/puzzle/generate";
-import { getDailyBoardFn } from "@/server/daily";
+import { Link, createFileRoute } from "@tanstack/react-router";
+import type { DemoParams } from "@/server/daily";
+import type { PuzzleMode } from "@/lib/puzzle/types";
+import { TrioGame } from "@/components/daily/TrioGame";
+import { WordGame } from "@/components/daily/WordGame";
+import { PUZZLE_MODES } from "@/db/schema";
+import { isValidDate } from "@/lib/puzzle/schedule";
+import { getDailyFn } from "@/server/daily";
 
 /**
- * /daily — the daily rating puzzle. Public; no account needed.
+ * /daily — today's puzzle. Public; no account needed.
  *
- * `?date=YYYY-MM-DD` picks the day. Without it, the page resolves the
- * player's *local* date on the client and replaces the URL, so midnight
- * rolls over where the player is rather than in UTC. `?difficulty=` lets
- * the prototype force a tier regardless of weekday.
+ * There is no date in the URL for players: the server decides which Tome day
+ * it is (midnight America/New_York) and future days are unreachable. The
+ * only parameters are the admin demo's (`?demo=1&date=&mode=&salt=`), and
+ * the server rejects those with 401/403 unless the caller is an admin.
  */
 
 interface DailySearch {
+  demo?: 1;
   date?: string;
-  difficulty?: Difficulty;
+  mode?: PuzzleMode;
+  salt?: string;
 }
 
-const DIFFICULTIES = ["easy", "medium", "hard"] as const;
-
-function parseSearch(search: Record<string, unknown>): DailySearch {
-  const out: DailySearch = {};
-  if (typeof search.date === "string" && isValidDate(search.date)) {
-    out.date = search.date;
-  }
-  if (DIFFICULTIES.includes(search.difficulty as Difficulty)) {
-    out.difficulty = search.difficulty as Difficulty;
-  }
+function parseSearch(s: Record<string, unknown>): DailySearch {
+  if (String(s.demo) !== "1") return {};
+  const out: DailySearch = { demo: 1 };
+  if (typeof s.date === "string" && isValidDate(s.date)) out.date = s.date;
+  if (PUZZLE_MODES.includes(s.mode as PuzzleMode))
+    out.mode = s.mode as PuzzleMode;
+  if (typeof s.salt === "string" && s.salt.length <= 40) out.salt = s.salt;
   return out;
 }
 
-function localToday(): string {
-  // en-CA formats as YYYY-MM-DD in the device's time zone.
-  return new Date().toLocaleDateString("en-CA");
-}
-
-function shiftDate(date: string, days: number): string {
-  const d = new Date(`${date}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + days);
-  return d.toISOString().slice(0, 10);
+function demoParams(s: DailySearch): DemoParams | undefined {
+  if (!s.demo || !s.date || !s.mode) return undefined;
+  return { date: s.date, mode: s.mode, salt: s.salt ?? "" };
 }
 
 export const Route = createFileRoute("/daily")({
   validateSearch: parseSearch,
-  loaderDeps: ({ search }) => ({
-    date: search.date,
-    difficulty: search.difficulty,
-  }),
-  loader: async ({ deps }) => ({
-    board: deps.date
-      ? await getDailyBoardFn({
-          data: { date: deps.date, difficulty: deps.difficulty },
-        })
-      : null,
-  }),
-  head: () => ({ meta: [{ title: "Tome Daily · rating puzzle" }] }),
+  loaderDeps: ({ search }) => ({ demo: demoParams(search) }),
+  loader: async ({ deps }) => {
+    try {
+      return {
+        view: await getDailyFn({ data: { demo: deps.demo } }),
+        error: null,
+      };
+    } catch (err) {
+      return {
+        view: null,
+        error: err instanceof Error ? err.message : "Puzzle unavailable",
+      };
+    }
+  },
+  head: () => ({ meta: [{ title: "Tome Daily" }] }),
   component: DailyPage,
 });
 
 function DailyPage() {
-  const { board } = Route.useLoaderData();
+  const { view, error } = Route.useLoaderData();
   const search = Route.useSearch();
-  const navigate = useNavigate({ from: Route.fullPath });
+  const demo = demoParams(search);
 
-  useEffect(() => {
-    if (!search.date) {
-      void navigate({
-        search: (prev) => ({ ...prev, date: localToday() }),
-        replace: true,
-      });
-    }
-  }, [search.date, navigate]);
-
-  if (!board) {
+  if (!view) {
     return (
-      <main className="page-wrap px-4 pt-10 text-center text-sm text-[var(--text-dim)]">
-        Shuffling today's shelf…
+      <main className="page-wrap px-4 py-16 text-center">
+        <p className="eyebrow">Tome Daily</p>
+        <h1 className="display mt-3 text-2xl font-bold text-[var(--text)]">
+          {/authori[sz]ed|authenticated/i.test(error ?? "")
+            ? "Demo mode is admin-only"
+            : "Today's shelf isn't stocked yet"}
+        </h1>
+        <p className="mt-3 text-sm text-[var(--text-dim)]">{error}</p>
+        <Link
+          to="/"
+          className="btn-secondary mt-6 inline-flex rounded-2xl px-6 text-sm no-underline"
+        >
+          Home
+        </Link>
       </main>
     );
   }
 
+  const key = `${view.date}|${view.mode}|${demo?.salt ?? "live"}`;
   return (
     <main className="mx-auto w-full max-w-3xl px-4 pt-5 sm:pt-10">
-      <DailyPuzzle
-        key={`${board.date}|${search.difficulty ?? ""}`}
-        board={board}
-        difficultyOverride={search.difficulty}
-        footer={
-          <PrototypeControls date={board.date} difficulty={search.difficulty} />
-        }
-      />
+      {view.trio ? (
+        <TrioGame key={key} view={view} demo={demo} />
+      ) : (
+        <WordGame key={key} view={view} demo={demo} />
+      )}
     </main>
-  );
-}
-
-/** Prototype-only: hop between days and force a difficulty. */
-function PrototypeControls({
-  date,
-  difficulty,
-}: {
-  date: string;
-  difficulty?: Difficulty;
-}) {
-  return (
-    <nav
-      aria-label="Prototype controls"
-      className="mt-4 flex flex-wrap items-center justify-center gap-2 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--text-faint)]"
-    >
-      <Link
-        to="/daily"
-        search={{ date: shiftDate(date, -1), difficulty }}
-        className="chip rounded-full px-3 no-underline"
-      >
-        <ChevronLeft aria-hidden className="h-3 w-3" /> Prev day
-      </Link>
-      <Link
-        to="/daily"
-        search={{ date: shiftDate(date, 1), difficulty }}
-        className="chip rounded-full px-3 no-underline"
-      >
-        Next day <ChevronRight aria-hidden className="h-3 w-3" />
-      </Link>
-      {(["auto", ...DIFFICULTIES] as const).map((d) => (
-        <Link
-          key={d}
-          to="/daily"
-          search={{ date, difficulty: d === "auto" ? undefined : d }}
-          className={`chip rounded-full px-3 no-underline ${(difficulty ?? "auto") === d ? "is-active" : ""}`}
-        >
-          {d}
-        </Link>
-      ))}
-    </nav>
   );
 }

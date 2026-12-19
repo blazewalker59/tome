@@ -17,27 +17,27 @@ export default function Footer() {
             <Logo />
           </span>
           <p className="m-0 font-mono text-xs">
-            &copy; {year} · Read. Rip. Collect.
+            &copy; {year} · Play. Read. Collect. · Book data from Hardcover
           </p>
         </div>
         <nav aria-label="Footer" className="flex gap-5 text-sm">
           <Link
-            to="/rip"
+            to="/daily"
+            className="text-[var(--text-dim)] no-underline hover:text-[var(--text)]"
+          >
+            Daily
+          </Link>
+          <Link
+            to="/packs"
             className="text-[var(--text-dim)] no-underline hover:text-[var(--text)]"
           >
             Packs
           </Link>
           <Link
-            to="/feed"
+            to="/binder"
             className="text-[var(--text-dim)] no-underline hover:text-[var(--text)]"
           >
-            Feed
-          </Link>
-          <Link
-            to="/packs/new"
-            className="text-[var(--text-dim)] no-underline hover:text-[var(--text)]"
-          >
-            Build a pack
+            Binder
           </Link>
         </nav>
       </div>

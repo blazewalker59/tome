@@ -1,36 +1,37 @@
 import { HttpResponse, graphql, http } from "msw";
-import hardcoverBook from "./fixtures/hardcover-book.json" with { type: "json" };
-import hardcoverSearch from "./fixtures/hardcover-search.json" with { type: "json" };
+import catalog from "../../../../fixtures/hardcover-catalog.json" with { type: "json" };
+import library from "../../../../fixtures/hardcover-library.json" with { type: "json" };
 
 const HARDCOVER_GRAPHQL = "https://api.hardcover.app/v1/graphql";
 
+/**
+ * Default Hardcover handlers, shaped like Hasura's responses and backed by
+ * the same fixtures local dev uses. Tests override per case with
+ * `server.use(...)` (e.g. to make a query variant fail).
+ */
 export const handlers = [
-  // Hardcover GraphQL — returns a single book by id.
-  //
-  // Wraps our fixture in the `books_by_pk` Hasura envelope so the
-  // response shape matches production exactly. When the test passes an
-  // id other than the fixture's (12345), we return `null` to simulate
-  // the "book not found" case — tests can still override per-call via
-  // `server.use(...)` to return specific fixtures.
-  graphql.link(HARDCOVER_GRAPHQL).query("GetBook", ({ variables }) => {
-    const id = (variables as { id?: number } | undefined)?.id;
-    if (id !== undefined && id !== hardcoverBook.id) {
-      return HttpResponse.json({ data: { books_by_pk: null } });
-    }
-    return HttpResponse.json({ data: { books_by_pk: hardcoverBook } });
-  }),
-
-  // Hardcover GraphQL — book search. Returns the fixture's Typesense
-  // envelope wrapped in the `search.results` shape. Tests can override
-  // the hit list per-call via `server.use(...)`.
-  graphql.link(HARDCOVER_GRAPHQL).query("SearchBooks", () => {
+  graphql.link(HARDCOVER_GRAPHQL).query("CatalogPage", ({ variables }) => {
+    const { limit, offset } = variables as { limit: number; offset: number };
     return HttpResponse.json({
-      data: { search: { results: hardcoverSearch } },
+      data: { books: catalog.books.slice(offset, offset + limit) },
     });
   }),
 
-  // Generic catch-all for cover images so jsdom doesn't blow up on <img src>.
-  http.get("https://assets.hardcover.app/*", () => {
-    return new HttpResponse(null, { status: 200 });
+  graphql.link(HARDCOVER_GRAPHQL).query("UserLibrary", ({ variables }) => {
+    const { username, limit, offset } = variables as {
+      username: string;
+      limit: number;
+      offset: number;
+    };
+    const rows = username === library.username ? library.user_books : [];
+    return HttpResponse.json({
+      data: { user_books: rows.slice(offset, offset + limit) },
+    });
   }),
+
+  // Cover images, so jsdom doesn't trip on <img src>.
+  http.get(
+    "https://assets.hardcover.app/*",
+    () => new HttpResponse(null, { status: 200 }),
+  ),
 ];
