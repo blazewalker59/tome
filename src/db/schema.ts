@@ -224,6 +224,12 @@ export const books = sqliteTable(
     ratingsCount: integer("ratings_count").notNull().default(0),
     /** Hardcover users who marked it read. */
     readersCount: integer("readers_count").notNull().default(0),
+    /**
+     * The book's series and its place in it (Hardcover `book_series`, the
+     * tightest non-compilation series). Null for standalones / unsynced.
+     */
+    seriesName: text("series_name"),
+    seriesPosition: real("series_position"),
     inPool: integer("in_pool", { mode: "boolean" }).notNull().default(false),
     fetchedAt: integer("fetched_at", { mode: "timestamp" })
       .notNull()

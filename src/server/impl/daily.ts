@@ -17,13 +17,22 @@ import { inArray } from "drizzle-orm";
 import type { Database } from "@/db/client";
 import type { CardData } from "@/lib/cards/types";
 import type { TrioResult } from "@/lib/puzzle/play";
-import type { Move, Puzzle, PuzzleMode, WordClue } from "@/lib/puzzle/types";
+import type { SeriesInfo } from "@/lib/catalog/series";
+import type {
+  Move,
+  Puzzle,
+  PuzzleBook,
+  PuzzleMode,
+  WordClue,
+  WordPuzzle,
+} from "@/lib/puzzle/types";
 import type { WordState } from "@/lib/puzzle/word";
 import type { DemoParams, PlayInput } from "@/server/daily-input";
 import { books } from "@/db/schema";
 import { getSessionUser, httpError, requireAdmin } from "@/lib/auth/session";
 import { toCardData } from "@/lib/cards/book-to-card";
 import { addCards } from "@/lib/cards/store";
+import { aboutFrom, hookFrom } from "@/lib/catalog/blurb";
 import { grantPack } from "@/lib/packs/store";
 import { replayTrio, trioStatus } from "@/lib/puzzle/play";
 import {
@@ -47,6 +56,12 @@ import {
 
 export type { DemoParams };
 
+/**
+ * A board tile as the client sees it while playing. Context only: there is
+ * deliberately no rating, rating count, readers or anything derived from
+ * them, and the description is cut down to story sentences (see
+ * `src/lib/catalog/blurb.ts`), so nothing on the board leaks the answer.
+ */
 export interface BoardBook {
   id: number;
   title: string;
@@ -54,6 +69,56 @@ export interface BoardBook {
   coverUrl: string | null;
   genre: string;
   year: number | null;
+  pages: number | null;
+  moods: ReadonlyArray<string>;
+  series: SeriesInfo | null;
+  /** One line for the tile. */
+  hook: string | null;
+  /** A few story sentences for the info sheet. */
+  about: string | null;
+}
+
+/** Build board tiles, preferring the live catalog's context (descriptions
+ * and series are synced after a puzzle is stored). */
+export async function boardBooks(
+  db: Database,
+  board: ReadonlyArray<PuzzleBook>,
+): Promise<Array<BoardBook>> {
+  const ids = board.map((b) => b.id);
+  const rows = ids.length
+    ? await db
+        .select({
+          id: books.id,
+          description: books.description,
+          pages: books.pages,
+          moods: books.moods,
+          year: books.releaseYear,
+          seriesName: books.seriesName,
+          seriesPosition: books.seriesPosition,
+        })
+        .from(books)
+        .where(inArray(books.id, ids))
+    : [];
+  const live = new Map(rows.map((r) => [r.id, r]));
+  return board.map((b) => {
+    const r = live.get(b.id);
+    const description = r?.description ?? b.description;
+    return {
+      id: b.id,
+      title: b.title,
+      authors: b.authors,
+      coverUrl: b.coverUrl,
+      genre: b.genre,
+      year: r?.year ?? b.year,
+      pages: r?.pages ?? b.pages,
+      moods: (r?.moods ?? b.moods).slice(0, 3),
+      series: r?.seriesName
+        ? { name: r.seriesName, position: r.seriesPosition ?? null }
+        : null,
+      hook: hookFrom(description),
+      about: aboutFrom(description),
+    };
+  });
 }
 
 export interface DailyView {
@@ -164,32 +229,26 @@ export async function viewDaily(
     return {
       ...base,
       trio: {
-        books: puzzle.books.map((b) => ({
-          id: b.id,
-          title: b.title,
-          authors: b.authors,
-          coverUrl: b.coverUrl,
-          genre: b.genre,
-          year: b.year,
-        })),
+        books: await boardBooks(db, puzzle.books),
         targetCents: puzzle.targetCents,
         maxGuesses: MAX_GUESSES,
       },
       word: null,
     };
   }
+  return { ...base, trio: null, word: wordBoard(puzzle) };
+}
+
+/** What a word board shows before any guess: no answer, only open clues. */
+export function wordBoard(puzzle: WordPuzzle): NonNullable<DailyView["word"]> {
   const state = replayWord(puzzle, []);
   return {
-    ...base,
-    trio: null,
-    word: {
-      genre: puzzle.genre,
-      length: lettersOnly(puzzle.answer).length,
-      mask: state.mask,
-      clues: puzzle.clues.slice(0, state.cluesShown),
-      totalClues: puzzle.clues.length,
-      maxMisses: MAX_MISSES,
-    },
+    genre: puzzle.genre,
+    length: lettersOnly(puzzle.answer).length,
+    mask: state.mask,
+    clues: puzzle.clues.slice(0, state.cluesShown),
+    totalClues: puzzle.clues.length,
+    maxMisses: MAX_MISSES,
   };
 }
 

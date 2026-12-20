@@ -264,6 +264,79 @@ export async function fetchBooksByTitle(
   return byId.books ?? [];
 }
 
+/** A book's series memberships, as Hardcover lists them. */
+export interface HardcoverSeriesRow {
+  book_id: number;
+  position: number | null;
+  compilation: boolean | null;
+  series: { name: string | null; books_count: number | null } | null;
+}
+
+/**
+ * Series rows for some books, for the admin "Sync book details". Queried
+ * from the top-level `book_series` table so the nesting stays within
+ * Hardcover's depth limit (books → book_series → series → name is 4).
+ * Two filter spellings (by column, else through the relation); a schema
+ * mismatch surfaces as an error the admin page reports, and nothing else
+ * (import, reseed) shares this query.
+ */
+let seriesVariant: number | null = null;
+
+export async function fetchSeriesRows(
+  ids: ReadonlyArray<number>,
+): Promise<Array<HardcoverSeriesRow>> {
+  const filters = [
+    "{ book_id: { _in: $ids }, compilation: { _eq: false } }",
+    "{ book: { id: { _in: $ids } }, compilation: { _eq: false } }",
+  ];
+  return firstWorking(
+    seriesVariant,
+    filters.length,
+    async (i) => {
+      const data = await hardcoverRequest<{
+        book_series?: Array<HardcoverSeriesRow>;
+      }>(
+        "BookSeries",
+        /* GraphQL */ `
+          query BookSeries($ids: [Int!]!) {
+            book_series(where: ${filters[i]}) {
+              book_id
+              position
+              compilation
+              series { name books_count }
+            }
+          }
+        `,
+        { ids },
+      );
+      return data.book_series ?? [];
+    },
+    (i) => (seriesVariant = i),
+  );
+}
+
+/** Descriptions for books that have none stored yet. */
+export async function fetchDescriptions(
+  ids: ReadonlyArray<number>,
+): Promise<Array<{ id: number; description: string | null }>> {
+  if (ids.length === 0) return [];
+  const data = await hardcoverRequest<{
+    books?: Array<{ id: number; description: string | null }>;
+  }>(
+    "BookDescriptions",
+    /* GraphQL */ `
+      query BookDescriptions($ids: [Int!]!) {
+        books(where: { id: { _in: $ids } }) {
+          id
+          description
+        }
+      }
+    `,
+    { ids },
+  );
+  return data.books ?? [];
+}
+
 /**
  * FIFO queue of pending requests. Each enqueued function returns a
  * promise; we chain them so the next only runs `MIN_REQUEST_SPACING_MS`
