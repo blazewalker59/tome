@@ -1,15 +1,24 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Check, Lightbulb, X } from "lucide-react";
+import { Check, Info, Lightbulb, X } from "lucide-react";
 import type { BoardBook, DailyView, DemoParams } from "@/server/daily";
 import type { TrioResult } from "@/lib/puzzle/play";
 import type { TrioMode } from "@/lib/puzzle/types";
 import { CoverImage } from "@/components/CoverImage";
+import { Sheet } from "@/components/Sheet";
 import { DailyEnd } from "@/components/daily/DailyEnd";
 import { Masthead } from "@/components/daily/Masthead";
 import { useDailyGame } from "@/components/daily/useDailyGame";
 import { useImmersive } from "@/lib/ui/immersive";
 import { bandFor, formatCents, trioShareText } from "@/lib/puzzle/play";
+import { formatSeries } from "@/lib/catalog/series";
+import { formatGenre, joinMeta } from "@/lib/cards/style";
+import {
+  carryOver,
+  restoreSelection,
+  ruledOut,
+  trioKey,
+} from "@/lib/puzzle/selection";
 
 /**
  * Rating modes (highest · lowest · middle · closest · exact): 15 books,
@@ -75,10 +84,23 @@ export function TrioGame({
   const mode = view.mode as TrioMode;
   const game = useDailyGame(view, demo);
   useImmersive(game.hydrated && game.status === "playing");
-  const [selected, setSelected] = useState<Array<number>>([]);
   const [shake, setShake] = useState(0);
+  const [nudge, setNudge] = useState(false);
+  const [info, setInfo] = useState<number | null>(null);
   const reduceMotion = useReducedMotion();
   const results = useMemo(() => game.play?.trio ?? [], [game.play]);
+  // The selection lives in the saved game: it survives reloads, and after
+  // each guess it's whatever that guess carries over (see selection.ts).
+  const selected = useMemo(
+    () =>
+      restoreSelection(
+        game.draft,
+        results,
+        board.books.map((b) => b.id),
+      ),
+    [game.draft, results, board.books],
+  );
+  const setSelected = game.setDraft;
   const over = game.status !== "playing";
   const byId = useMemo(
     () => new Map(board.books.map((b) => [b.id, b])),
@@ -101,34 +123,40 @@ export function TrioGame({
 
   const knowledge = useMemo(() => {
     const known = new Map<number, boolean>();
-    if (!game.hints) return known;
-    for (const r of results)
-      r.ids.forEach((id, i) => r.inAnswer && known.set(id, r.inAnswer[i]!));
+    if (game.hints)
+      for (const r of results)
+        r.ids.forEach((id, i) => r.inAnswer && known.set(id, r.inAnswer[i]!));
+    // "0 of 3 right" rules all three out, hints or not.
+    for (const id of ruledOut(results)) known.set(id, false);
     return known;
   }, [results, game.hints]);
 
   const alreadyGuessed = useMemo(() => {
     if (selected.length !== 3) return false;
-    const k = [...selected].sort().join("|");
-    return results.some((r) => [...r.ids].sort().join("|") === k);
+    const k = trioKey(selected);
+    return results.some((r) => trioKey(r.ids) === k);
   }, [selected, results]);
 
-  function toggle(id: number) {
-    if (over || game.pending) return;
-    setSelected((prev) =>
-      prev.includes(id)
-        ? prev.filter((x) => x !== id)
-        : prev.length < 3
-          ? [...prev, id]
-          : prev,
-    );
-  }
+  const toggle = useCallback(
+    (id: number) => {
+      if (over || game.pending) return;
+      setNudge(false);
+      if (selected.includes(id)) setSelected(selected.filter((x) => x !== id));
+      else if (selected.length < 3) setSelected([...selected, id]);
+      else {
+        // Full: say how to swap instead of silently ignoring the tap.
+        setNudge(true);
+        setShake((n) => n + 1);
+      }
+    },
+    [over, game.pending, selected, setSelected],
+  );
 
   async function submit() {
     if (selected.length !== 3 || alreadyGuessed) return;
-    const res = await game.move(selected);
+    setNudge(false);
+    const res = await game.move(selected, (play) => carryOver(play.trio ?? []));
     if (!res) return;
-    setSelected([]);
     const last = res.trio?.at(-1);
     if (last && !last.solved) setShake((n) => n + 1);
   }
@@ -214,9 +242,9 @@ export function TrioGame({
       )}
 
       <section aria-label="Board">
-        <ul className="grid grid-cols-3 gap-x-2.5 gap-y-3.5 sm:grid-cols-5 sm:gap-4">
+        <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 lg:gap-3">
           {board.books.map((book, i) => (
-            <li key={book.id}>
+            <li key={book.id} className="flex">
               <Tile
                 book={book}
                 order={i}
@@ -229,6 +257,7 @@ export function TrioGame({
                 revealed={Boolean(game.reveal?.trio)}
                 disabled={over}
                 onToggle={() => toggle(book.id)}
+                onInfo={() => setInfo(book.id)}
               />
             </li>
           ))}
@@ -251,13 +280,30 @@ export function TrioGame({
           selected={selected.map((id) => byId.get(id)!)}
           pending={game.pending}
           alreadyGuessed={alreadyGuessed}
+          nudge={nudge}
           error={game.error}
           guessesLeft={board.maxGuesses - results.length}
           shake={shake}
           onRemove={toggle}
+          onClear={() => {
+            setNudge(false);
+            setSelected([]);
+          }}
           onSubmit={submit}
         />
       )}
+      <BookSheet
+        book={info === null ? undefined : byId.get(info)}
+        selectedIndex={info === null ? -1 : selected.indexOf(info)}
+        full={selected.length >= 3}
+        over={over}
+        known={info === null ? undefined : knowledge.get(info)}
+        onToggle={() => {
+          if (info !== null) toggle(info);
+          setInfo(null);
+        }}
+        onClose={() => setInfo(null)}
+      />
       {over && game.error && (
         <p className="text-center text-sm text-[var(--danger)]">{game.error}</p>
       )}
@@ -454,6 +500,49 @@ function GuessRow({
   );
 }
 
+/** Long-press (touch or mouse) without firing the tap that follows. */
+function useLongPress(onLongPress: () => void, ms = 450) {
+  const timer = useRef<number | null>(null);
+  const fired = useRef(false);
+  const start = useRef<{ x: number; y: number } | null>(null);
+  const cancel = () => {
+    if (timer.current !== null) window.clearTimeout(timer.current);
+    timer.current = null;
+  };
+  return {
+    /** True once if the last press was a long press (swallow its click). */
+    consume: () => {
+      const f = fired.current;
+      fired.current = false;
+      return f;
+    },
+    handlers: {
+      onPointerDown: (e: React.PointerEvent) => {
+        fired.current = false;
+        start.current = { x: e.clientX, y: e.clientY };
+        cancel();
+        timer.current = window.setTimeout(() => {
+          fired.current = true;
+          onLongPress();
+        }, ms);
+      },
+      onPointerMove: (e: React.PointerEvent) => {
+        const s = start.current;
+        if (s && Math.hypot(e.clientX - s.x, e.clientY - s.y) > 10) cancel();
+      },
+      onPointerUp: cancel,
+      onPointerCancel: cancel,
+      onPointerLeave: cancel,
+      onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
+    },
+  };
+}
+
+/** "Fantasy · Adventurous · Dark" */
+function typeLine(book: BoardBook): string {
+  return joinMeta(formatGenre(book.genre), ...book.moods.slice(0, 2));
+}
+
 function Tile({
   book,
   order,
@@ -464,6 +553,7 @@ function Tile({
   revealed,
   disabled,
   onToggle,
+  onInfo,
 }: {
   book: BoardBook;
   order: number;
@@ -474,72 +564,206 @@ function Tile({
   revealed: boolean;
   disabled: boolean;
   onToggle: () => void;
+  onInfo: () => void;
 }) {
   const reduceMotion = useReducedMotion();
   const selected = selectedIndex >= 0;
-  const ring = revealed
+  const press = useLongPress(onInfo);
+  const frame = revealed
     ? inAnswer
-      ? "ring-2 ring-[var(--accent)] shadow-[0_0_28px_-4px_rgba(198,255,61,0.55)]"
-      : "opacity-55"
+      ? "border-[var(--accent)] shadow-[0_0_28px_-6px_rgba(198,255,61,0.55)]"
+      : "border-[var(--line)] opacity-55"
     : selected
-      ? "ring-2 ring-[var(--accent)] -translate-y-1"
+      ? "border-[var(--accent)] shadow-[0_0_0_1px_var(--accent),0_10px_30px_-12px_rgba(198,255,61,0.55)]"
       : known === false
-        ? "opacity-40"
-        : "";
+        ? "border-[var(--line)] opacity-45"
+        : "border-[var(--line)]";
+  const meta = joinMeta(book.year, book.pages ? `${book.pages} pp` : null);
   return (
-    <button
-      type="button"
-      onClick={onToggle}
-      disabled={disabled}
-      aria-pressed={selected}
-      aria-label={`${book.title} by ${book.authors[0] ?? "unknown"}${rating !== undefined ? `, rated ${formatCents(rating)}` : ""}`}
-      className={`group block w-full rounded-xl text-left transition disabled:cursor-default ${ring}`}
+    <div
+      className={`relative flex w-full flex-col overflow-hidden rounded-2xl border bg-[var(--panel)] transition ${frame}`}
     >
-      <span className="relative block overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--panel-2)]">
-        <CoverImage
-          src={book.coverUrl ?? ""}
-          alt=""
-          loading="lazy"
-          className="aspect-[3/4] w-full object-cover object-top"
-          fallback={
-            <span className="grid aspect-[3/4] w-full place-items-center p-2 text-center text-xs font-bold text-[var(--text-dim)]">
-              {book.title}
+      <button
+        type="button"
+        onClick={() => !press.consume() && onToggle()}
+        {...(disabled ? {} : press.handlers)}
+        disabled={disabled}
+        aria-pressed={selected}
+        aria-label={`${book.title} by ${book.authors[0] ?? "unknown"}${rating !== undefined ? `, rated ${formatCents(rating)}` : ""}`}
+        className="flex w-full flex-1 select-none flex-col text-left [-webkit-touch-callout:none] disabled:cursor-default"
+      >
+        <span className="relative block w-full bg-[var(--panel-2)]">
+          <CoverImage
+            src={book.coverUrl ?? ""}
+            alt=""
+            loading="lazy"
+            draggable={false}
+            className="aspect-[4/5] w-full object-cover object-top"
+            fallback={
+              <span className="grid aspect-[4/5] w-full place-items-center p-3 text-center text-sm font-bold text-[var(--text-dim)]">
+                {book.title}
+              </span>
+            }
+          />
+          <span className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-[linear-gradient(to_top,rgba(8,8,14,0.85),transparent)]" />
+          {meta && (
+            <span className="absolute bottom-1.5 left-2 font-mono text-[10px] font-semibold tracking-[0.04em] text-white/90">
+              {meta}
             </span>
-          }
-        />
-        {selected && !revealed && (
-          <span className="absolute right-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-full bg-[var(--accent)] font-mono text-xs font-bold text-[var(--on-accent)]">
-            {selectedIndex + 1}
+          )}
+          {selected && !revealed && (
+            <span className="absolute left-1.5 top-1.5 grid h-7 w-7 place-items-center rounded-full bg-[var(--accent)] font-mono text-sm font-bold text-[var(--on-accent)] shadow">
+              {selectedIndex + 1}
+            </span>
+          )}
+          {known === true && !revealed && !selected && (
+            <span className="absolute left-1.5 top-1.5 inline-flex items-center gap-0.5 rounded-full bg-[var(--good)] px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase text-[var(--bg)]">
+              <Check aria-hidden className="h-2.5 w-2.5" /> In
+            </span>
+          )}
+          {rating !== undefined && (
+            <motion.span
+              initial={reduceMotion ? false : { opacity: 0, scale: 0.6, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              transition={{
+                delay: reduceMotion ? 0 : 0.06 * order,
+                type: "spring",
+                stiffness: 420,
+                damping: 22,
+              }}
+              className={`absolute bottom-1.5 right-1.5 rounded-lg px-1.5 py-0.5 font-mono text-sm font-bold ${inAnswer ? "bg-[var(--accent)] text-[var(--on-accent)]" : "bg-[rgba(10,10,18,0.85)] text-[var(--text)]"}`}
+            >
+              ★{formatCents(rating)}
+            </motion.span>
+          )}
+        </span>
+        <span className="flex flex-1 flex-col px-2.5 pb-2.5 pt-2">
+          <span className="line-clamp-2 text-[13px] font-semibold leading-tight text-[var(--text)]">
+            {book.title}
           </span>
-        )}
-        {known === true && !revealed && (
-          <span className="absolute left-1.5 top-1.5 inline-flex items-center gap-0.5 rounded-full bg-[var(--good)] px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase text-[var(--bg)]">
-            <Check aria-hidden className="h-2.5 w-2.5" /> In
+          <span className="mt-0.5 truncate text-[11px] text-[var(--text-dim)]">
+            {book.authors[0]}
           </span>
-        )}
-        {rating !== undefined && (
-          <motion.span
-            initial={reduceMotion ? false : { opacity: 0, scale: 0.6, y: 8 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{
-              delay: reduceMotion ? 0 : 0.06 * order,
-              type: "spring",
-              stiffness: 420,
-              damping: 22,
-            }}
-            className={`absolute inset-x-1.5 bottom-1.5 rounded-lg px-1.5 py-1 text-center font-mono text-sm font-bold backdrop-blur ${inAnswer ? "bg-[var(--accent)] text-[var(--on-accent)]" : "bg-[rgba(10,10,18,0.82)] text-[var(--text)]"}`}
+          {typeLine(book) && (
+            <span className="mt-1.5 truncate font-mono text-[9.5px] uppercase tracking-[0.08em] text-[var(--accent)]">
+              {typeLine(book)}
+            </span>
+          )}
+          {book.hook && (
+            <span className="mt-1 line-clamp-3 text-[11.5px] leading-snug text-[var(--text-dim)]">
+              {book.hook}
+            </span>
+          )}
+        </span>
+      </button>
+      <button
+        type="button"
+        onClick={onInfo}
+        aria-label={`About ${book.title}`}
+        className="absolute right-1 top-1 grid h-9 w-9 place-items-center rounded-full"
+      >
+        <span className="grid h-7 w-7 place-items-center rounded-full bg-[rgba(8,8,14,0.7)] text-white/90 ring-1 ring-white/15 backdrop-blur">
+          <Info aria-hidden className="h-4 w-4" />
+        </span>
+      </button>
+    </div>
+  );
+}
+
+/**
+ * Everything about a book except how it's rated: tap ⓘ (or long-press a
+ * tile). Select / remove from here too.
+ */
+function BookSheet({
+  book,
+  selectedIndex,
+  full,
+  over,
+  known,
+  onToggle,
+  onClose,
+}: {
+  book: BoardBook | undefined;
+  selectedIndex: number;
+  full: boolean;
+  over: boolean;
+  known: boolean | undefined;
+  onToggle: () => void;
+  onClose: () => void;
+}) {
+  // Keep the last book while the sheet animates out.
+  const last = useRef<BoardBook | undefined>(book);
+  if (book) last.current = book;
+  const b = book ?? last.current;
+  const selected = selectedIndex >= 0;
+  return (
+    <Sheet
+      open={Boolean(book)}
+      title="About this book"
+      onClose={onClose}
+      footer={
+        over ? undefined : (
+          <button
+            type="button"
+            onClick={onToggle}
+            disabled={!selected && full}
+            className={`${selected ? "btn-secondary" : "btn-primary"} w-full rounded-2xl px-5 text-sm disabled:opacity-40`}
           >
-            ★{formatCents(rating)}
-          </motion.span>
-        )}
-      </span>
-      <span className="mt-1.5 block line-clamp-2 text-[12px] font-semibold leading-tight text-[var(--text)]">
-        {book.title}
-      </span>
-      <span className="mt-0.5 block truncate text-[11px] text-[var(--text-dim)]">
-        {book.authors[0]}
-      </span>
-    </button>
+            {selected
+              ? `Remove from your trio (pick ${selectedIndex + 1})`
+              : full
+                ? "Trio full: remove a pick first"
+                : "Add to your trio"}
+          </button>
+        )
+      }
+    >
+      {b && (
+        <div className="space-y-4">
+          <div className="flex gap-4">
+            <CoverImage
+              src={b.coverUrl ?? ""}
+              alt=""
+              className="aspect-[2/3] w-24 shrink-0 rounded-xl border border-[var(--line)] object-cover"
+            />
+            <div className="min-w-0 space-y-1.5">
+              <h3 className="display text-xl font-bold leading-tight text-[var(--text)]">
+                {b.title}
+              </h3>
+              <p className="text-sm text-[var(--text-dim)]">
+                {b.authors.join(", ")}
+              </p>
+              <p className="font-mono text-[11px] uppercase tracking-[0.1em] text-[var(--text-faint)]">
+                {joinMeta(b.year, b.pages ? `${b.pages} pages` : null)}
+              </p>
+              {b.series && (
+                <p className="inline-flex rounded-full border border-[var(--line-strong)] px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--text)]">
+                  {formatSeries(b.series)}
+                </p>
+              )}
+            </div>
+          </div>
+          <ul className="flex flex-wrap gap-1.5" aria-label="Genre and moods">
+            {[formatGenre(b.genre), ...b.moods].filter(Boolean).map((t, i) => (
+              <li
+                key={t}
+                className={`rounded-full px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.08em] ${i === 0 ? "bg-[var(--accent)] text-[var(--on-accent)]" : "border border-[var(--line-strong)] text-[var(--text-dim)]"}`}
+              >
+                {t}
+              </li>
+            ))}
+          </ul>
+          {known === false && !over && (
+            <p className="text-xs text-[var(--text-faint)]">
+              Your guesses rule this one out.
+            </p>
+          )}
+          <p className="text-[14px] leading-relaxed text-[var(--text)]">
+            {b.about ?? "No description on Hardcover yet."}
+          </p>
+        </div>
+      )}
+    </Sheet>
   );
 }
 
@@ -547,23 +771,36 @@ function Tray({
   selected,
   pending,
   alreadyGuessed,
+  nudge,
   error,
   guessesLeft,
   shake,
   onRemove,
+  onClear,
   onSubmit,
 }: {
   selected: Array<BoardBook>;
   pending: boolean;
   alreadyGuessed: boolean;
+  nudge: boolean;
   error: string | null;
   guessesLeft: number;
   shake: number;
   onRemove: (id: number) => void;
+  onClear: () => void;
   onSubmit: () => void;
 }) {
   const reduceMotion = useReducedMotion();
   const ready = selected.length === 3 && !alreadyGuessed;
+  const message =
+    error ??
+    (nudge
+      ? "Trio full: tap a pick to swap it"
+      : alreadyGuessed
+        ? "Tried already: swap a book"
+        : selected.length === 3
+          ? "Lock it in?"
+          : `Pick ${3 - selected.length} more`);
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:bottom-4">
       <motion.div
@@ -583,9 +820,12 @@ function Tray({
                 type="button"
                 onClick={() => onRemove(book.id)}
                 aria-label={`Remove ${book.title}`}
-                className="block w-9"
+                className="relative block w-9"
               >
                 <MiniCover book={book} />
+                <span className="absolute -right-1 -top-1 grid h-4 w-4 place-items-center rounded-full bg-[var(--panel-2)] text-[var(--text-dim)] ring-1 ring-[var(--line-strong)]">
+                  <X aria-hidden className="h-2.5 w-2.5" />
+                </span>
               </button>
             ) : (
               <span
@@ -598,16 +838,23 @@ function Tray({
           })}
         </div>
         <div className="min-w-0 flex-1 px-1">
-          <p className="truncate text-xs text-[var(--text-dim)]">
-            {error ??
-              (alreadyGuessed
-                ? "You've tried this trio"
-                : selected.length === 3
-                  ? "Lock it in?"
-                  : `Pick ${3 - selected.length} more`)}
+          <p
+            className={`truncate text-xs ${error ? "text-[var(--danger)]" : nudge || alreadyGuessed ? "text-[var(--gold)]" : "text-[var(--text-dim)]"}`}
+            aria-live="polite"
+          >
+            {message}
           </p>
-          <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--text-faint)]">
+          <p className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--text-faint)]">
             {guessesLeft} left
+            {selected.length > 0 && (
+              <button
+                type="button"
+                onClick={onClear}
+                className="-my-2 px-1 py-2 uppercase text-[var(--text-dim)] underline decoration-dotted underline-offset-2"
+              >
+                Clear
+              </button>
+            )}
           </p>
         </div>
         <button

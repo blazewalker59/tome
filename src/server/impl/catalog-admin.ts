@@ -9,16 +9,23 @@
  *   finalize()         → pick the puzzle pool
  */
 
-import { eq, sql } from "drizzle-orm";
+import { asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type { Database } from "@/db/client";
 import type { BookRow } from "@/lib/catalog/hardcover-map";
-import { books, dailyPuzzles } from "@/db/schema";
+import { books, dailyPuzzles, setBooks } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth/session";
 import { toBookRow } from "@/lib/catalog/hardcover-map";
 import { finalizeCatalog, upsertBooks } from "@/lib/catalog/store";
 import { modeForDate, tomeToday } from "@/lib/puzzle/schedule";
 import { RESEED_PAGES, catalogPage, sourceKind } from "@/server/catalog-source";
-import { PAGE_SIZE, liveVariants } from "@/server/hardcover";
+import { pickSeries } from "@/lib/catalog/series";
+import {
+  PAGE_SIZE,
+  fetchDescriptions,
+  fetchSeriesRows,
+  hasHardcoverToken,
+  liveVariants,
+} from "@/server/hardcover";
 
 export async function stats(db: Database) {
   await requireAdmin();
@@ -94,10 +101,91 @@ export async function finalize(db: Database) {
   return finalizeCatalog(db);
 }
 
+/** Books per "Sync book details" call (the admin page loops). */
+export const DETAILS_PAGE = 200;
+const DETAILS_BATCH = 25;
+
+/**
+ * Fill in board context for every book a player can meet (the puzzle pool
+ * and the starter sets): series name/position, and a description where
+ * one is missing. Writes only those columns. Page-at-a-time by offset.
+ */
+export async function syncBookDetails(db: Database, offset: number) {
+  await requireAdmin();
+  const scope = or(
+    eq(books.inPool, true),
+    inArray(books.id, db.select({ id: setBooks.bookId }).from(setBooks)),
+  );
+  const [count] = await db
+    .select({ n: sql<number>`count(*)` })
+    .from(books)
+    .where(scope);
+  const total = count?.n ?? 0;
+  if (!(await hasHardcoverToken()))
+    return {
+      live: false,
+      total,
+      processed: 0,
+      withSeries: 0,
+      filled: 0,
+      done: true,
+    };
+  const page = await db
+    .select({ id: books.id, description: books.description })
+    .from(books)
+    .where(scope)
+    .orderBy(asc(books.id))
+    .limit(DETAILS_PAGE)
+    .offset(offset);
+  let withSeries = 0;
+  let filled = 0;
+  for (let i = 0; i < page.length; i += DETAILS_BATCH) {
+    const chunk = page.slice(i, i + DETAILS_BATCH);
+    const ids = chunk.map((b) => b.id);
+    const rows = await fetchSeriesRows(ids);
+    const missing = chunk
+      .filter((b) => !b.description?.trim())
+      .map((b) => b.id);
+    const descriptions = await fetchDescriptions(missing);
+    const updates = ids.map((id) => {
+      const series = pickSeries(rows.filter((r) => r.book_id === id));
+      if (series) withSeries++;
+      return db
+        .update(books)
+        .set({
+          seriesName: series?.name ?? null,
+          seriesPosition: series?.position ?? null,
+        })
+        .where(eq(books.id, id));
+    });
+    for (const d of descriptions) {
+      if (!d.description?.trim()) continue;
+      filled++;
+      updates.push(
+        db
+          .update(books)
+          .set({ description: d.description.trim() })
+          .where(sql`${books.id} = ${d.id} AND ${isNull(books.description)}`),
+      );
+    }
+    await db.batch(updates as [(typeof updates)[0], ...typeof updates]);
+  }
+  const processed = offset + page.length;
+  return {
+    live: true,
+    total,
+    processed,
+    withSeries,
+    filled,
+    done: page.length < DETAILS_PAGE || processed >= total,
+  };
+}
+
 /** Raw handlers, exported so the access test can call every one. */
 export const catalogAdminHandlers = {
   stats: (db: Database) => stats(db),
   probe: () => probe(),
   reseedPage: (db: Database) => reseedPage(db, 0),
   finalize: (db: Database) => finalize(db),
+  syncBookDetails: (db: Database) => syncBookDetails(db, 0),
 };

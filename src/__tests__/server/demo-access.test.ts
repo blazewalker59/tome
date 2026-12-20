@@ -39,6 +39,7 @@ const ENDPOINTS: Record<string, () => Promise<unknown>> = {
   "catalog.probe": () => catalogAdminHandlers.probe(),
   "catalog.reseedPage": () => catalogAdminHandlers.reseedPage(noDb),
   "catalog.finalize": () => catalogAdminHandlers.finalize(noDb),
+  "catalog.syncBookDetails": () => catalogAdminHandlers.syncBookDetails(noDb),
   "daily.view(demo)": () => viewDaily(noDb, demo),
   "daily.play(demo)": () => playDaily(noDb, { moves: [], hints: false, demo }),
   "daily.finish(demo)": () =>

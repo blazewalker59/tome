@@ -7,6 +7,7 @@ import {
   probe,
   reseedPage,
   stats,
+  syncBookDetails,
 } from "@/server/impl/catalog-admin";
 import { withErrorLogging } from "@/server/_shared";
 
@@ -35,3 +36,17 @@ export const reseedPageFn = createServerFn({ method: "POST" })
 export const finalizeCatalogFn = createServerFn({ method: "POST" }).handler(
   withErrorLogging("finalizeCatalogFn", async () => finalize(await getDb())),
 );
+
+export const syncBookDetailsFn = createServerFn({ method: "POST" })
+  .validator((raw: unknown) => {
+    const offset = Number((raw as { offset?: unknown } | undefined)?.offset);
+    if (!Number.isInteger(offset) || offset < 0 || offset > 100_000) {
+      throw new Error("offset must be a non-negative integer");
+    }
+    return { offset };
+  })
+  .handler(
+    withErrorLogging("syncBookDetailsFn", async ({ data }) =>
+      syncBookDetails(await getDb(), data.offset),
+    ),
+  );

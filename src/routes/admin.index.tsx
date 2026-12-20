@@ -14,6 +14,7 @@ import {
   finalizeCatalogFn,
   probeHardcoverFn,
   reseedPageFn,
+  syncBookDetailsFn,
 } from "@/server/catalog-admin";
 
 /**
@@ -65,6 +66,37 @@ function AdminPage() {
       await router.invalidate();
     } catch (e) {
       say(`Sync failed: ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function syncDetails() {
+    setBusy(true);
+    setLog([]);
+    try {
+      let offset = 0;
+      let series = 0;
+      let filled = 0;
+      for (let guard = 0; guard < 100; guard++) {
+        const r = await syncBookDetailsFn({ data: { offset } });
+        if (!r.live) {
+          say("No Hardcover token here, so nothing was fetched");
+          break;
+        }
+        series += r.withSeries;
+        filled += r.filled;
+        say(`${r.processed} of ${r.total} books · ${series} in a series`);
+        offset = r.processed;
+        if (r.done) {
+          say(
+            `Done: ${series} of ${r.total} in a series; ${filled} descriptions added`,
+          );
+          break;
+        }
+      }
+    } catch (e) {
+      say(`Details sync failed: ${e instanceof Error ? e.message : String(e)}`);
     } finally {
       setBusy(false);
     }
@@ -162,6 +194,23 @@ function AdminPage() {
           className="btn-primary w-full rounded-2xl px-5 text-sm"
         >
           {busy ? "Working…" : "Sync sets"}
+        </button>
+      </section>
+
+      <section className="panel space-y-3 rounded-3xl p-5">
+        <h2 className="display text-lg font-bold text-[var(--text)]">
+          Book details
+        </h2>
+        <p className="text-sm text-[var(--text-dim)]">
+          Fetches series and missing descriptions from Hardcover for the puzzle
+          pool and the starter sets (board context). Writes only those columns.
+        </p>
+        <button
+          disabled={busy}
+          onClick={() => void syncDetails()}
+          className="btn-primary w-full rounded-2xl px-5 text-sm"
+        >
+          {busy ? "Working…" : "Sync book details"}
         </button>
       </section>
 

@@ -26,6 +26,11 @@ interface Saved {
   hints: boolean;
   play: PlayView | null;
   reveal: RevealView | null;
+  /**
+   * Rating modes: the selection in progress (book ids), so a reload or a
+   * return visit resumes mid-swap. Absent = derive from the last guess.
+   */
+  draft?: Array<number>;
 }
 
 const EMPTY: Saved = { moves: [], hints: false, play: null, reveal: null };
@@ -140,7 +145,20 @@ export function useDailyGame(view: DailyView, demo?: DemoParams) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hydrated, status, saved.reveal, view.signedIn]);
 
-  async function play(move: Move): Promise<PlayView | null> {
+  /** Always from the latest state: callers may run after an await. */
+  const update = useCallback(
+    (patch: Partial<Saved>) => persist({ ...savedRef.current, ...patch }),
+    [persist],
+  );
+
+  /**
+   * Send one more move. `draftAfter` sets the selection that follows it
+   * (saved with the move, atomically).
+   */
+  async function play(
+    move: Move,
+    draftAfter?: (result: PlayView) => Array<number>,
+  ): Promise<PlayView | null> {
     if (pending || status !== "playing") return null;
     setPending(true);
     setError(null);
@@ -149,7 +167,9 @@ export function useDailyGame(view: DailyView, demo?: DemoParams) {
       const result = await playDailyFn({
         data: { moves, hints: saved.hints, demo },
       });
-      persist({ ...saved, moves, play: result });
+      const next: Saved = { ...savedRef.current, moves, play: result };
+      if (draftAfter) next.draft = draftAfter(result);
+      persist(next);
       return result;
     } catch {
       setError("That didn't go through. Try again.");
@@ -168,7 +188,9 @@ export function useDailyGame(view: DailyView, demo?: DemoParams) {
     hints: saved.hints,
     play: saved.play,
     reveal: saved.reveal,
-    setHints: (hints: boolean) => persist({ ...saved, hints }),
+    draft: saved.draft,
+    setDraft: (draft: Array<number>) => update({ draft }),
+    setHints: (hints: boolean) => update({ hints }),
     move: play,
     reset: () => persist(EMPTY),
   };
