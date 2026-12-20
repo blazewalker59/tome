@@ -11,7 +11,7 @@
 
 /** Reception, popularity and marketing: never shown on the board. */
 const RECEPTION =
-  /★|\b[0-5]\.\d{1,2}\b|\b\d(?:\.\d)?\s*(?:stars?|\/\s*5|out of (?:5|five))\b|\b(?:rat(?:ed|ing|ings)|reviews?|reviewers?|readers?|goodreads|amazon|copies|millions?|best-?sell\w*|bestseller\w*|nyt|new york times|#\s?1|number one|award\w*|prize\w*|winner|acclaim\w*|critic\w*|praise\w*|masterpiece|phenomenon|sensation|greatest|magnificent|debut|of our time|instant classic|now a (?:major )?(?:motion picture|film|movie|netflix|hbo|tv)\w*|edition|introduction by|foreword|translated|anniversary)\b/i;
+  /★|\b[0-5]\.\d{1,2}\b|\b\d(?:\.\d)?\s*(?:stars?|\/\s*5|out of (?:5|five))\b|\b(?:rat(?:ed|ing|ings)|reviews?|reviewers?|readers?|goodreads|amazon|copies|millions?|best-?sell\w*|bestseller\w*|nyt|new york times|#\s?1|number one|award\w*|prize\w*|winner|acclaim\w*|critic\w*|praise\w*|masterpiece|phenomenon|sensation|greatest|magnificent|debut|of our time|instant classic|now an? (?:[\w-]+ ){0,4}(?:series|film|movie|motion picture|show|adaptation)|edition|introduction by|foreword|translated|anniversary|available|pre-?order|on sale)\b/i;
 
 /** A praise quote: “…” —Source, or “…” (Source). */
 const PRAISE_QUOTE =
@@ -36,11 +36,18 @@ export function cleanText(raw: string): string {
   );
 }
 
+/**
+ * A sentence break: terminal punctuation, space, capital. Not after an
+ * initial ("James S. A. Corey") or a title ("Mr. Darcy", "Dr. Jekyll").
+ */
+const SENTENCE_BREAK =
+  /(?<=[.!?…]["”’)]?)(?<!(?:^|[\s.(])[A-Z]\.)(?<!\b(?:Mr|Mrs|Ms|Dr|St|Jr|Sr|Mt|Ft|Gen|Capt|Lt|Col|Prof|Rev|vs|No)\.)\s+(?=["“‘(]?[A-Z0-9])/;
+
 /** Sentences, paragraph breaks included as boundaries. */
 export function sentences(text: string): Array<string> {
   return cleanText(text)
     .split("\n")
-    .flatMap((p) => p.split(/(?<=[.!?…]["”’)]?)\s+(?=["“‘(]?[A-Z0-9])/))
+    .flatMap((p) => p.split(SENTENCE_BREAK))
     .map((s) => s.trim())
     .filter(Boolean);
 }

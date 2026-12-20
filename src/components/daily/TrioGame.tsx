@@ -100,7 +100,17 @@ export function TrioGame({
       ),
     [game.draft, results, board.books],
   );
-  const setSelected = game.setDraft;
+  // Taps read the newest selection, even two in one frame.
+  const latest = useRef(selected);
+  latest.current = selected;
+  const setDraft = game.setDraft;
+  const setSelected = useCallback(
+    (next: Array<number>) => {
+      latest.current = next;
+      setDraft(next);
+    },
+    [setDraft],
+  );
   const over = game.status !== "playing";
   const byId = useMemo(
     () => new Map(board.books.map((b) => [b.id, b])),
@@ -141,15 +151,16 @@ export function TrioGame({
     (id: number) => {
       if (over || game.pending) return;
       setNudge(false);
-      if (selected.includes(id)) setSelected(selected.filter((x) => x !== id));
-      else if (selected.length < 3) setSelected([...selected, id]);
+      const now = latest.current;
+      if (now.includes(id)) setSelected(now.filter((x) => x !== id));
+      else if (now.length < 3) setSelected([...now, id]);
       else {
         // Full: say how to swap instead of silently ignoring the tap.
         setNudge(true);
         setShake((n) => n + 1);
       }
     },
-    [over, game.pending, selected, setSelected],
+    [over, game.pending, setSelected],
   );
 
   async function submit() {
@@ -540,7 +551,8 @@ function useLongPress(onLongPress: () => void, ms = 450) {
 
 /** "Fantasy · Adventurous · Dark" */
 function typeLine(book: BoardBook): string {
-  return joinMeta(formatGenre(book.genre), ...book.moods.slice(0, 2));
+  // Genre + the top mood: fits one line on a 390px phone.
+  return joinMeta(formatGenre(book.genre), book.moods[0]);
 }
 
 function Tile({
@@ -795,9 +807,9 @@ function Tray({
   const message =
     error ??
     (nudge
-      ? "Trio full: tap a pick to swap it"
+      ? "Full: tap a pick to swap"
       : alreadyGuessed
-        ? "Tried already: swap a book"
+        ? "Tried: swap one to guess"
         : selected.length === 3
           ? "Lock it in?"
           : `Pick ${3 - selected.length} more`);
@@ -839,7 +851,7 @@ function Tray({
         </div>
         <div className="min-w-0 flex-1 px-1">
           <p
-            className={`truncate text-xs ${error ? "text-[var(--danger)]" : nudge || alreadyGuessed ? "text-[var(--gold)]" : "text-[var(--text-dim)]"}`}
+            className={`line-clamp-2 text-xs leading-tight ${error ? "text-[var(--danger)]" : nudge || alreadyGuessed ? "text-[var(--gold)]" : "text-[var(--text-dim)]"}`}
             aria-live="polite"
           >
             {message}

@@ -6,6 +6,7 @@ import {
   cleanText,
   hookFrom,
   isReception,
+  sentences,
 } from "@/lib/catalog/blurb";
 import { formatSeries, pickSeries } from "@/lib/catalog/series";
 
@@ -47,6 +48,9 @@ describe("hook and about", () => {
       "Over a million readers can't be wrong.",
       "A Goodreads Choice favourite.",
       "★★★★★ Unforgettable.",
+      "Now a Prime Original series.",
+      "This story will be available in the complete collection.",
+      "Now a major motion picture starring everyone.",
       "3.9/5 on review sites.",
     ])
       expect(isReception(s), s).toBe(true);
@@ -61,6 +65,25 @@ describe("hook and about", () => {
     expect(hook.endsWith("…")).toBe(true);
     expect(hook).not.toMatch(/\s…$/);
     expect(long.startsWith(hook.slice(0, -1))).toBe(true);
+  });
+
+  it("doesn't break sentences at initials or titles", () => {
+    expect(
+      hookFrom(
+        "A novella set in the hard-scrabble world of James S. A. Corey's Expanse. More follows.",
+        200,
+      ),
+    ).toBe(
+      "A novella set in the hard-scrabble world of James S. A. Corey's Expanse.",
+    );
+    expect(
+      sentences(
+        "Mr. Utterson meets Dr. Jekyll at St. Paul's. Then night falls.",
+      ),
+    ).toEqual([
+      "Mr. Utterson meets Dr. Jekyll at St. Paul's.",
+      "Then night falls.",
+    ]);
   });
 
   it("prefers narration over an opening line of dialogue", () => {
