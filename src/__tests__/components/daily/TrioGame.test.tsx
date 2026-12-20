@@ -116,7 +116,7 @@ describe("selection carry-over", () => {
     await userEvent.click(guessButton());
     await screen.findByText("2 of 3 right");
     expect(selectedIds().sort()).toEqual([1, 2, 7]);
-    expect(screen.getByText("Tried already: swap a book")).toBeTruthy();
+    expect(screen.getByText("Tried: swap one to guess")).toBeTruthy();
     expect(guessButton()).toHaveProperty("disabled", true);
 
     await userEvent.click(tile(7)); // deselect
@@ -144,11 +144,20 @@ describe("selection carry-over", () => {
     expect(selectedIds().sort()).toEqual([1, 3]);
   });
 
+  it("two taps in one frame both count", async () => {
+    await mount();
+    tile(1).click();
+    tile(2).click();
+    tile(3).click();
+    await screen.findByText("Lock it in?");
+    expect(selectedIds().sort()).toEqual([1, 2, 3]);
+  });
+
   it("a full trio says how to swap; Clear empties it", async () => {
     await mount();
     await pick(4, 5, 6, 7);
     expect(selectedIds().sort()).toEqual([4, 5, 6]);
-    expect(screen.getByText("Trio full: tap a pick to swap it")).toBeTruthy();
+    expect(screen.getByText("Full: tap a pick to swap")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Clear" }));
     expect(screen.queryAllByRole("button", { pressed: true })).toHaveLength(0);
   });
