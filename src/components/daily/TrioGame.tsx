@@ -562,12 +562,15 @@ function HintChip({
 function MiniCover({
   book,
   mark,
+  width = "w-9",
 }: {
   book: BoardBook | undefined;
   mark?: boolean;
+  /** Tailwind width class; the cover keeps a 2:3 shape. */
+  width?: string;
 }) {
   return (
-    <span className="relative block w-9 shrink-0">
+    <span className={`relative block ${width} shrink-0`}>
       <CoverImage
         src={book?.coverUrl ?? ""}
         alt=""
@@ -664,6 +667,7 @@ function GuessChip({
           >
             <MiniCover
               book={byId.get(id)}
+              width="w-6"
               mark={hints && result.inAnswer ? result.inAnswer[i] : undefined}
             />
           </button>
