@@ -208,6 +208,16 @@ export const MIN_EDITION_READERS = 10;
  * Decide the fix. `coverLanguage` is the language of the edition the
  * current cover came from, when Hardcover says (null: unknown source).
  */
+/**
+ * Covers a person checked and found to be a foreign edition that Hardcover
+ * mislabels (no rule can tell): these take the most-read English edition's
+ * cover on the next details sync. Add an id with a note when you spot one.
+ */
+export const REVIEWED_FOREIGN_COVERS: ReadonlySet<number> = new Set([
+  77208, // Tao Te Ching: Türkiye İş Bankası (Hasan Âli Yücel) edition
+  428714, // Faust: Doğubatı Turkish edition
+]);
+
 /** Where the current cover came from, when Hardcover says. */
 export interface CoverEdition {
   language: string | null;
@@ -223,10 +233,12 @@ export const ORPHAN_MAX_READERS = 2;
 export const POPULAR_EDITION = 50;
 
 export function curate(
-  book: { title: string; coverUrl: string | null },
+  book: { id?: number; title: string; coverUrl: string | null },
   english: EnglishEdition | null,
   cover: CoverEdition | null,
 ): Curated {
+  const reviewed =
+    book.id !== undefined && REVIEWED_FOREIGN_COVERS.has(book.id);
   const coverLanguage = cover?.language ?? null;
   const out: Curated = { reasons: [] };
   // Hardcover's language tags are often wrong ("El Libro del Cementerio"
@@ -276,6 +288,7 @@ export function curate(
     english.coverUrl &&
     english.coverUrl !== book.coverUrl &&
     (coverIsForeign ||
+      reviewed ||
       !book.coverUrl ||
       coverIsObscure ||
       (sloppy && coverIsUnknown))
@@ -284,11 +297,13 @@ export function curate(
     out.reasons.push(
       coverIsForeign
         ? `${coverLanguage} edition cover → English edition cover`
-        : coverIsObscure
-          ? `untagged ${cover.usersCount}-reader edition cover → English edition cover`
-          : !book.coverUrl
-            ? "missing cover → English edition cover"
-            : "odd edition cover → English edition cover",
+        : reviewed
+          ? "reviewed foreign cover → English edition cover"
+          : coverIsObscure
+            ? `untagged ${cover.usersCount}-reader edition cover → English edition cover`
+            : !book.coverUrl
+              ? "missing cover → English edition cover"
+              : "odd edition cover → English edition cover",
     );
   }
   if (out.title === book.title) delete out.title;

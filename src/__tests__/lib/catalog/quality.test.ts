@@ -217,6 +217,22 @@ describe("curate: the English edition fixes the record", () => {
     ).toEqual({ reasons: [] });
   });
 
+  it("a reviewed foreign cover takes the English edition's", () => {
+    const fix = curate(
+      {
+        id: 428714,
+        title: "Faust",
+        coverUrl: "https://assets.hardcover.app/edition/28119835/tr.jpeg",
+      },
+      EN("Faust", 300),
+      { language: "English", usersCount: 40 }, // mislabeled
+    );
+    expect(fix.coverUrl).toBe("https://assets.hardcover.app/edition/9/en.jpg");
+    expect(fix.reasons).toEqual([
+      "reviewed foreign cover → English edition cover",
+    ]);
+  });
+
   it("title-cases sloppy records and swaps their unknown-source cover", () => {
     const fix = curate(
       {
