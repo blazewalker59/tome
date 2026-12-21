@@ -53,6 +53,8 @@ describe("detectors", () => {
       expect(looksForeignTitle(t), t).toBe(true);
     for (const t of [
       "The Last Devil to Die",
+      "Fear and Loathing in Las Vegas",
+      "NOS4A2",
       "Die Trying",
       "Shōgun",
       "La Belle Sauvage",

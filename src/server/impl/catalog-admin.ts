@@ -20,11 +20,9 @@ import { finalizeCatalog, upsertBooks } from "@/lib/catalog/store";
 import { modeForDate, tomeToday } from "@/lib/puzzle/schedule";
 import { RESEED_PAGES, catalogPage, sourceKind } from "@/server/catalog-source";
 import {
-  cleanEditionTitle,
   coverEditionId,
   curate,
   hasNonLatin,
-  looksEnglishTitle,
   looksForeignTitle,
   qualityFlags,
 } from "@/lib/catalog/quality";
@@ -218,10 +216,12 @@ export async function syncBookDetails(
         });
       // A foreign-titled record with no usable English edition can't be
       // shown in English: it leaves the puzzle pool (sets are curated).
+      // Only when Hardcover has no English edition at all: a foreign
+      // title that IS the English title ("Les Misérables") stays.
       const unfixable =
         !fix.title &&
-        (hasNonLatin(b.title) || looksForeignTitle(b.title)) &&
-        !(english && looksEnglishTitle(cleanEditionTitle(english.title)));
+        english === null &&
+        (hasNonLatin(b.title) || looksForeignTitle(b.title));
       if (unfixable && b.inPool) {
         dropped.push(`#${b.id} ${b.title}`);
         if (!dryRun)
