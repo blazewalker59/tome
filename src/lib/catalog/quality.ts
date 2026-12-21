@@ -214,8 +214,12 @@ export interface CoverEdition {
   usersCount: number;
 }
 
-/** A cover edition this much less read than the English one is an oddity. */
-export const OBSCURE_SHARE = 0.05;
+/**
+ * An orphan cover: an edition with no language tag and almost no readers
+ * (a Turkish Faust nobody tagged), next to a popular English edition. A
+ * merely less-read English edition is a legitimate cover and stays.
+ */
+export const ORPHAN_MAX_READERS = 2;
 export const POPULAR_EDITION = 50;
 
 export function curate(
@@ -261,13 +265,12 @@ export function curate(
     coverLanguage !== null && coverLanguage.toLowerCase() !== "english";
   const coverIsUnknown =
     coverLanguage === null && coverEditionId(book.coverUrl) === null;
-  // An untagged/mislabeled edition hardly anyone reads (a Turkish Faust
-  // tagged as nothing) next to a popular English edition of the same work.
   const coverIsObscure =
     cover !== null &&
+    cover.language === null &&
+    cover.usersCount <= ORPHAN_MAX_READERS &&
     english !== null &&
-    english.usersCount >= POPULAR_EDITION &&
-    cover.usersCount < english.usersCount * OBSCURE_SHARE;
+    english.usersCount >= POPULAR_EDITION;
   if (
     sameWork &&
     english.coverUrl &&
@@ -282,7 +285,7 @@ export function curate(
       coverIsForeign
         ? `${coverLanguage} edition cover → English edition cover`
         : coverIsObscure
-          ? `little-read edition cover (${cover.usersCount} readers) → English edition cover`
+          ? `untagged ${cover.usersCount}-reader edition cover → English edition cover`
           : !book.coverUrl
             ? "missing cover → English edition cover"
             : "odd edition cover → English edition cover",
