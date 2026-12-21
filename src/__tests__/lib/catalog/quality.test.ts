@@ -120,7 +120,7 @@ describe("curate: the English edition fixes the record", () => {
         coverUrl: "https://assets.hardcover.app/edition/77/tr.jpg",
       },
       EN("Tao Te Ching"),
-      "Turkish",
+      { language: "Turkish", usersCount: 2 },
     );
     expect(fix.title).toBe("Tao Te Ching");
     expect(fix.coverUrl).toBe("https://assets.hardcover.app/edition/9/en.jpg");
@@ -141,7 +141,7 @@ describe("curate: the English edition fixes the record", () => {
         coverUrl: "https://assets.hardcover.app/edition/1/uk.jpg",
       },
       EN("Harry Potter and the Sorcerer's Stone"),
-      "English",
+      { language: "English", usersCount: 900 },
     );
     expect(hp).toEqual({ reasons: [] });
   });
@@ -162,7 +162,7 @@ describe("curate: the English edition fixes the record", () => {
           coverUrl: "https://assets.hardcover.app/edition/5/es.jpg",
         },
         EN(bad),
-        "Spanish",
+        { language: "Spanish", usersCount: 3 },
       );
       expect(fix, bad).toEqual({ reasons: [] });
     }
@@ -187,9 +187,27 @@ describe("curate: the English edition fixes the record", () => {
           coverUrl: "https://assets.hardcover.app/edition/30394702/de.jpeg",
         },
         EN("A Scanner Darkly"),
-        "German",
+        { language: "German", usersCount: 4 },
       ).coverUrl,
     ).toBe("https://assets.hardcover.app/edition/9/en.jpg");
+  });
+
+  it("swaps a little-read untagged edition's cover, not a popular one's", () => {
+    const faust = {
+      title: "Faust",
+      coverUrl: "https://assets.hardcover.app/edition/77/tr.jpg",
+    };
+    expect(
+      curate(faust, EN("Faust", 400), { language: null, usersCount: 3 })
+        .coverUrl,
+    ).toBe("https://assets.hardcover.app/edition/9/en.jpg");
+    expect(
+      curate(faust, EN("Faust", 400), { language: null, usersCount: 120 }),
+    ).toEqual({ reasons: [] });
+    // Too few English readers to judge by.
+    expect(
+      curate(faust, EN("Faust", 30), { language: null, usersCount: 0 }),
+    ).toEqual({ reasons: [] });
   });
 
   it("title-cases sloppy records and swaps their unknown-source cover", () => {

@@ -208,11 +208,22 @@ export const MIN_EDITION_READERS = 10;
  * Decide the fix. `coverLanguage` is the language of the edition the
  * current cover came from, when Hardcover says (null: unknown source).
  */
+/** Where the current cover came from, when Hardcover says. */
+export interface CoverEdition {
+  language: string | null;
+  usersCount: number;
+}
+
+/** A cover edition this much less read than the English one is an oddity. */
+export const OBSCURE_SHARE = 0.05;
+export const POPULAR_EDITION = 50;
+
 export function curate(
   book: { title: string; coverUrl: string | null },
   english: EnglishEdition | null,
-  coverLanguage: string | null,
+  cover: CoverEdition | null,
 ): Curated {
+  const coverLanguage = cover?.language ?? null;
   const out: Curated = { reasons: [] };
   // Hardcover's language tags are often wrong ("El Libro del Cementerio"
   // tagged English), so the edition must also LOOK like a clean English
@@ -250,19 +261,31 @@ export function curate(
     coverLanguage !== null && coverLanguage.toLowerCase() !== "english";
   const coverIsUnknown =
     coverLanguage === null && coverEditionId(book.coverUrl) === null;
+  // An untagged/mislabeled edition hardly anyone reads (a Turkish Faust
+  // tagged as nothing) next to a popular English edition of the same work.
+  const coverIsObscure =
+    cover !== null &&
+    english !== null &&
+    english.usersCount >= POPULAR_EDITION &&
+    cover.usersCount < english.usersCount * OBSCURE_SHARE;
   if (
     sameWork &&
     english.coverUrl &&
     english.coverUrl !== book.coverUrl &&
-    (coverIsForeign || !book.coverUrl || (sloppy && coverIsUnknown))
+    (coverIsForeign ||
+      !book.coverUrl ||
+      coverIsObscure ||
+      (sloppy && coverIsUnknown))
   ) {
     out.coverUrl = english.coverUrl;
     out.reasons.push(
       coverIsForeign
         ? `${coverLanguage} edition cover → English edition cover`
-        : !book.coverUrl
-          ? "missing cover → English edition cover"
-          : "odd edition cover → English edition cover",
+        : coverIsObscure
+          ? `little-read edition cover (${cover.usersCount} readers) → English edition cover`
+          : !book.coverUrl
+            ? "missing cover → English edition cover"
+            : "odd edition cover → English edition cover",
     );
   }
   if (out.title === book.title) delete out.title;
