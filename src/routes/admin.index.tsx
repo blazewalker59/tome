@@ -94,7 +94,7 @@ function AdminPage() {
           if (c.newTitle) titles++;
           if (c.newCoverUrl) covers++;
           changes.push(
-            `#${c.id} ${c.title}${c.newTitle ? ` → ${c.newTitle}` : ""}${c.newCoverUrl ? ` · cover ${c.coverUrl ?? "none"} → ${c.newCoverUrl}` : ""} (${c.reasons.join("; ")})`,
+            `#${c.id} ${c.title}${c.newTitle ? ` → ${c.newTitle}` : ""}${c.newCoverUrl ? ` · cover ${c.coverUrl ?? "none"} → ${c.newCoverUrl}` : ""} (${c.reasons.join("; ")}; from ${c.edition})`,
           );
         }
         say(`${r.processed} of ${r.total} books`);

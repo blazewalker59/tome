@@ -116,6 +116,8 @@ export interface CurationChange {
   newTitle?: string;
   coverUrl: string | null;
   newCoverUrl?: string;
+  /** The English edition the change came from (for review). */
+  edition: string;
   reasons: Array<string>;
 }
 
@@ -194,6 +196,7 @@ export async function syncBookDetails(
           coverUrl: b.coverUrl,
           ...(fix.title ? { newTitle: fix.title } : {}),
           ...(fix.coverUrl ? { newCoverUrl: fix.coverUrl } : {}),
+          edition: english ? `#${english.id} "${english.title}"` : "none",
           reasons: fix.reasons,
         });
       if (dryRun) continue;

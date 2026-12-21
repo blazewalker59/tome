@@ -154,6 +154,48 @@ export function coverEditionId(url: string | null): number | null {
   return m ? Number(m[1]) : null;
 }
 
+/** Function words that only appear in non-English titles. */
+const FOREIGN_WORDS = new Set(
+  "el los las del der das und les des une um uma minha todos il och het een du aux por para con mit zum dem ein eine nos nas dos ultimul".split(
+    " ",
+  ),
+);
+const ENGLISH_WORDS = new Set(
+  "the of and in to for on with at from by is my your his her our their you me we be not".split(
+    " ",
+  ),
+);
+/** Listing junk, not a title: "Untitled", "… Collection Set", "… by X (1990) Mass Market Paperback". */
+const JUNK_TITLE =
+  /\b(untitled|collection|box(ed)? set|set of|paperback|hardcover|mass market|edition|omnibus)\b|\bby [A-Z]|\(\d{4}\)/i;
+
+function titleWords(t: string): Array<string> {
+  return t
+    .toLowerCase()
+    .split(/[^\p{L}']+/u)
+    .filter(Boolean);
+}
+
+/** A translated/foreign title in Latin script ("A última festa"). */
+export function looksForeignTitle(title: string): boolean {
+  const w = titleWords(title);
+  if (w.some((x) => FOREIGN_WORDS.has(x))) return true;
+  const accented = w.some((x) => /[^a-z']/.test(x));
+  const english = w.some((x) => ENGLISH_WORDS.has(x));
+  return accented && !english && w.length >= 2;
+}
+
+/** A clean English title to put on a card (plain letters, no listing junk). */
+export function looksEnglishTitle(title: string): boolean {
+  return (
+    title.trim().length > 0 &&
+    !hasNonLatin(title) &&
+    !/[^\x20-\x7E’‘“”–—…]/.test(title) &&
+    !looksForeignTitle(title) &&
+    !JUNK_TITLE.test(title)
+  );
+}
+
 /** Popular enough that its title/cover is the book as readers know it. */
 export const MIN_EDITION_READERS = 10;
 
@@ -167,43 +209,47 @@ export function curate(
   coverLanguage: string | null,
 ): Curated {
   const out: Curated = { reasons: [] };
-  const trusted = english && english.usersCount >= MIN_EDITION_READERS;
+  // Hardcover's language tags are often wrong ("El Libro del Cementerio"
+  // tagged English), so the edition must also LOOK like a clean English
+  // title before we take anything from it.
   const enTitle = english ? cleanEditionTitle(english.title) : null;
+  const usable =
+    english !== null &&
+    english.usersCount >= MIN_EDITION_READERS &&
+    enTitle !== null &&
+    looksEnglishTitle(enTitle);
 
-  let foreign = false;
+  let sloppy = false;
   if (hasNonLatin(book.title)) {
-    foreign = true;
-    if (enTitle && !hasNonLatin(enTitle)) {
+    sloppy = true;
+    if (usable) {
       out.title = enTitle;
       out.reasons.push("non-Latin title → English edition title");
     }
-  } else if (
-    trusted &&
-    enTitle &&
-    !hasNonLatin(enTitle) &&
-    !sharesWords(book.title, enTitle)
-  ) {
-    foreign = true;
-    out.title = enTitle;
-    out.reasons.push("translated title → English edition title");
+  } else if (looksForeignTitle(book.title)) {
+    sloppy = true;
+    if (usable && !sharesWords(book.title, enTitle)) {
+      out.title = enTitle;
+      out.reasons.push("translated title → English edition title");
+    }
   }
   const base = out.title ?? book.title;
   if (isSentenceCase(base)) {
     out.title = titleCase(base);
     out.reasons.push("title case");
-    foreign = true; // sloppy record: trust its cover less too
+    sloppy = true;
   }
 
+  const sameWork = usable && sharesWords(out.title ?? book.title, enTitle);
   const coverIsForeign =
     coverLanguage !== null && coverLanguage.toLowerCase() !== "english";
   const coverIsUnknown =
     coverLanguage === null && coverEditionId(book.coverUrl) === null;
   if (
-    english?.coverUrl &&
+    sameWork &&
+    english.coverUrl &&
     english.coverUrl !== book.coverUrl &&
-    (coverIsForeign ||
-      !book.coverUrl ||
-      (foreign && (coverIsUnknown || trusted)))
+    (coverIsForeign || !book.coverUrl || (sloppy && coverIsUnknown))
   ) {
     out.coverUrl = english.coverUrl;
     out.reasons.push(

@@ -6,6 +6,8 @@ import {
   hasNonLatin,
   isSentenceCase,
   looksEnglish,
+  looksEnglishTitle,
+  looksForeignTitle,
   qualityFlags,
   sharesWords,
   titleCase,
@@ -44,6 +46,22 @@ describe("detectors", () => {
         "When the last lighthouse keeper on the island vanishes, his daughter goes looking for him in the storm.",
       ),
     ).toBe(true);
+  });
+
+  it("foreign vs English titles", () => {
+    for (const t of ["A última festa", "Les Misérables", "Der Fürst des Zorns"])
+      expect(looksForeignTitle(t), t).toBe(true);
+    for (const t of [
+      "The Last Devil to Die",
+      "Die Trying",
+      "Shōgun",
+      "La Belle Sauvage",
+      "IT",
+    ])
+      expect(looksForeignTitle(t), t).toBe(false);
+    expect(looksEnglishTitle("The Hunting Party")).toBe(true);
+    expect(looksEnglishTitle("Untitled")).toBe(false);
+    expect(looksEnglishTitle("Shōgun")).toBe(false); // keep the book's own
   });
 
   it("title case keeps minor words and deliberate capitals", () => {
@@ -124,6 +142,52 @@ describe("curate: the English edition fixes the record", () => {
       "English",
     );
     expect(hp).toEqual({ reasons: [] });
+  });
+
+  it("never trusts a mislabeled or junk 'English' edition", () => {
+    for (const bad of [
+      "El Libro Del Cementerio",
+      "Colmillo Blanco",
+      "Der Fürst des Zorns",
+      "Untitled",
+      "Legacy of Orïsha Collection Set",
+      "Le Parfum (Le Livre de Poche) by Suskind, Patrick (1990) Mass Market Paperback",
+      "Na Minha Família Todos Mataram Alguém",
+    ]) {
+      const fix = curate(
+        {
+          title: "The Graveyard Book",
+          coverUrl: "https://assets.hardcover.app/edition/5/es.jpg",
+        },
+        EN(bad),
+        "Spanish",
+      );
+      expect(fix, bad).toEqual({ reasons: [] });
+    }
+    // An English title with no shared words is a regional title, not a fix.
+    expect(
+      curate(
+        {
+          title: "The Visitor",
+          coverUrl: "https://assets.hardcover.app/external_data/1/x.jpg",
+        },
+        EN("Running Blind"),
+        null,
+      ),
+    ).toEqual({ reasons: [] });
+  });
+
+  it("a foreign cover is swapped only for the same work's English edition", () => {
+    expect(
+      curate(
+        {
+          title: "A Scanner Darkly",
+          coverUrl: "https://assets.hardcover.app/edition/30394702/de.jpeg",
+        },
+        EN("A Scanner Darkly"),
+        "German",
+      ).coverUrl,
+    ).toBe("https://assets.hardcover.app/edition/9/en.jpg");
   });
 
   it("title-cases sloppy records and swaps their unknown-source cover", () => {
