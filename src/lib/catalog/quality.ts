@@ -176,13 +176,18 @@ function titleWords(t: string): Array<string> {
     .filter(Boolean);
 }
 
-/** A translated/foreign title in Latin script ("A última festa"). */
+/**
+ * A translated/foreign title in Latin script ("A última festa", "Der Fürst
+ * des Zorns"): no English words at all, at least two real words, and an
+ * accent or a foreign function word. "Fear and Loathing in Las Vegas",
+ * "NOS4A2" and "Die Trying" are English.
+ */
 export function looksForeignTitle(title: string): boolean {
-  const w = titleWords(title);
-  if (w.some((x) => FOREIGN_WORDS.has(x))) return true;
-  const accented = w.some((x) => /[^a-z']/.test(x));
-  const english = w.some((x) => ENGLISH_WORDS.has(x));
-  return accented && !english && w.length >= 2;
+  const w = titleWords(title).filter((x) => x.length >= 2);
+  if (w.length < 2 || w.some((x) => ENGLISH_WORDS.has(x))) return false;
+  return (
+    w.some((x) => FOREIGN_WORDS.has(x)) || w.some((x) => /[^a-z']/.test(x))
+  );
 }
 
 /** A clean English title to put on a card (plain letters, no listing junk). */
