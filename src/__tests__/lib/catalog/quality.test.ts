@@ -233,6 +233,19 @@ describe("curate: the English edition fixes the record", () => {
     ]);
   });
 
+  it("a pinned cover wins even when the 'English' edition carries the foreign image", () => {
+    const tr = "https://assets.hardcover.app/external_data/4551218/tr.jpeg";
+    const fix = curate(
+      { id: 77208, title: "Tao Te Ching", coverUrl: tr },
+      { id: 19097653, title: "Tao Te Ching", usersCount: 374, coverUrl: tr },
+      null,
+    );
+    expect(fix.coverUrl).toMatch(/edition\/30402779\//);
+    expect(fix.reasons).toEqual([
+      "reviewed foreign cover → pinned English cover",
+    ]);
+  });
+
   it("title-cases sloppy records and swaps their unknown-source cover", () => {
     const fix = curate(
       {

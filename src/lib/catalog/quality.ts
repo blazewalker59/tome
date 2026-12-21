@@ -210,13 +210,20 @@ export const MIN_EDITION_READERS = 10;
  */
 /**
  * Covers a person checked and found to be a foreign edition that Hardcover
- * mislabels (no rule can tell): these take the most-read English edition's
- * cover on the next details sync. Add an id with a note when you spot one.
+ * mislabels (no rule can tell). The value is a pinned English cover, or
+ * null for "use the most-read English edition's". Applied by the details
+ * sync. Add an id with a note when you spot one.
  */
-export const REVIEWED_FOREIGN_COVERS: ReadonlySet<number> = new Set([
-  77208, // Tao Te Ching: Türkiye İş Bankası (Hasan Âli Yücel) edition
-  428714, // Faust: Doğubatı Turkish edition
-]);
+export const REVIEWED_FOREIGN_COVERS: ReadonlyMap<number, string | null> =
+  new Map([
+    // Tao Te Ching: Turkish İş Bankası cover, attached even to the most-read
+    // "English" edition; pinned to Penguin Classics (D. C. Lau).
+    [
+      77208,
+      "https://assets.hardcover.app/edition/30402779/b393d3b1-dd3d-4a4b-9f09-6d9ed082f9e4.jpg",
+    ],
+    [428714, null], // Faust: Doğubatı Turkish edition
+  ]);
 
 /** Where the current cover came from, when Hardcover says. */
 export interface CoverEdition {
@@ -239,6 +246,10 @@ export function curate(
 ): Curated {
   const reviewed =
     book.id !== undefined && REVIEWED_FOREIGN_COVERS.has(book.id);
+  const pinned =
+    book.id !== undefined
+      ? (REVIEWED_FOREIGN_COVERS.get(book.id) ?? null)
+      : null;
   const coverLanguage = cover?.language ?? null;
   const out: Curated = { reasons: [] };
   // Hardcover's language tags are often wrong ("El Libro del Cementerio"
@@ -305,6 +316,13 @@ export function curate(
               ? "missing cover → English edition cover"
               : "odd edition cover → English edition cover",
     );
+  }
+  if (pinned && pinned !== book.coverUrl) {
+    out.coverUrl = pinned;
+    out.reasons = [
+      ...out.reasons.filter((r) => !r.includes("cover")),
+      "reviewed foreign cover → pinned English cover",
+    ];
   }
   if (out.title === book.title) delete out.title;
   return out;
