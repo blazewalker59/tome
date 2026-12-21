@@ -78,8 +78,8 @@ export interface BoardBook {
   about: string | null;
 }
 
-/** Build board tiles, preferring the live catalog's context (descriptions
- * and series are synced after a puzzle is stored). */
+/** Build board tiles, preferring the live catalog's display data (titles,
+ * covers, descriptions and series are curated after a puzzle is stored). */
 export async function boardBooks(
   db: Database,
   board: ReadonlyArray<PuzzleBook>,
@@ -89,6 +89,9 @@ export async function boardBooks(
     ? await db
         .select({
           id: books.id,
+          title: books.title,
+          authors: books.authors,
+          coverUrl: books.coverUrl,
           description: books.description,
           pages: books.pages,
           moods: books.moods,
@@ -105,9 +108,11 @@ export async function boardBooks(
     const description = r?.description ?? b.description;
     return {
       id: b.id,
-      title: b.title,
-      authors: b.authors,
-      coverUrl: b.coverUrl,
+      // Display fields from the live catalog: curated titles/covers (see
+      // quality.ts) reach boards stored before the fix. Ratings never do.
+      title: r?.title ?? b.title,
+      authors: r?.authors?.length ? r.authors : b.authors,
+      coverUrl: r?.coverUrl ?? b.coverUrl,
       genre: b.genre,
       year: r?.year ?? b.year,
       pages: r?.pages ?? b.pages,

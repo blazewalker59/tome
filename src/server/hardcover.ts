@@ -315,6 +315,111 @@ export async function fetchSeriesRows(
   );
 }
 
+/** A book's most-read English edition that has a cover. */
+export interface HardcoverEditionRow {
+  id: number;
+  book_id: number;
+  title: string | null;
+  users_count: number | null;
+  cached_image?: { url?: string | null } | string | null;
+  image?: { url?: string | null } | null;
+}
+
+/**
+ * Most-read English edition with a cover, one per book (`distinct_on`, so
+ * a book with hundreds of editions can't crowd the others out of a batch).
+ * Variants: the language filter through the relation, else by id (1 is
+ * English on Hardcover); the cover as `cached_image`, else `image.url`.
+ */
+let editionVariant: number | null = null;
+
+export async function fetchEnglishEditions(
+  ids: ReadonlyArray<number>,
+): Promise<Array<HardcoverEditionRow>> {
+  const variants = [
+    {
+      lang: 'language: { language: { _eq: "English" } }',
+      cover: "image_id: { _is_null: false }",
+      fields: "cached_image",
+    },
+    {
+      lang: "language_id: { _eq: 1 }",
+      cover: "image_id: { _is_null: false }",
+      fields: "cached_image",
+    },
+    {
+      lang: 'language: { language: { _eq: "English" } }',
+      cover: "",
+      fields: "image { url }",
+    },
+  ];
+  return firstWorking(
+    editionVariant,
+    variants.length,
+    async (i) => {
+      const v = variants[i]!;
+      const data = await hardcoverRequest<{
+        editions?: Array<HardcoverEditionRow>;
+      }>(
+        "EnglishEditions",
+        /* GraphQL */ `
+          query EnglishEditions($ids: [Int!]!) {
+            editions(
+              where: { book_id: { _in: $ids }, ${v.lang}, ${v.cover} }
+              distinct_on: book_id
+              order_by: [{ book_id: asc }, { users_count: desc }]
+            ) {
+              id
+              book_id
+              title
+              users_count
+              ${v.fields}
+            }
+          }
+        `,
+        { ids },
+      );
+      return data.editions ?? [];
+    },
+    (i) => (editionVariant = i),
+  );
+}
+
+export function editionCover(e: HardcoverEditionRow): string | null {
+  const c = e.cached_image ?? e.image ?? null;
+  const url = typeof c === "string" ? c : c?.url;
+  return url?.trim() || null;
+}
+
+/** The language of specific editions (where current covers came from). */
+export async function fetchEditionLanguages(
+  ids: ReadonlyArray<number>,
+): Promise<Map<number, string | null>> {
+  if (ids.length === 0) return new Map();
+  const data = await hardcoverRequest<{
+    editions?: Array<{
+      id: number;
+      language?: { language?: string | null } | null;
+    }>;
+  }>(
+    "EditionLanguages",
+    /* GraphQL */ `
+      query EditionLanguages($ids: [Int!]!) {
+        editions(where: { id: { _in: $ids } }) {
+          id
+          language {
+            language
+          }
+        }
+      }
+    `,
+    { ids },
+  );
+  return new Map(
+    (data.editions ?? []).map((e) => [e.id, e.language?.language ?? null]),
+  );
+}
+
 /** Descriptions for books that have none stored yet. */
 export async function fetchDescriptions(
   ids: ReadonlyArray<number>,

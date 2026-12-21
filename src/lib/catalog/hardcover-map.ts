@@ -15,6 +15,8 @@
  * `src/server/hardcover.ts`). Every field is optional because Hardcover's
  * data is community-maintained and sparse; the mapper copes with absence.
  */
+import { hasNonLatin } from "@/lib/catalog/quality";
+
 export interface HardcoverBookRaw {
   id: number;
   slug?: string | null;
@@ -291,7 +293,9 @@ export function isPoolEligible(row: BookRow): boolean {
     row.rating !== null &&
     row.authors.length > 0 &&
     row.ratingsCount >= POOL_MIN_RATINGS &&
-    !OMNIBUS.test(row.title)
+    !OMNIBUS.test(row.title) &&
+    // Boards and title puzzles need a title players can read.
+    !hasNonLatin(row.title)
   );
 }
 
