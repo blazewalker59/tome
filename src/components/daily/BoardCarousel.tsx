@@ -60,7 +60,8 @@ export function BoardCarousel(props: CarouselProps) {
   }, []);
 
   const cardH = Math.max(300, Math.round(size.h - 6));
-  const cardW = Math.round(Math.min(size.w * 0.78, cardH * 0.66, 340));
+  // ~74% of the width: neighbours visibly peek on a phone.
+  const cardW = Math.round(Math.min(size.w * 0.74, cardH * 0.64, 340));
   const step = cardW + GAP;
   const x = useMotionValue(-index * step);
   const dragging = useRef(false);
@@ -229,7 +230,7 @@ function Slide({
     book.pages ? `${book.pages} pp` : null,
     book.series ? formatSeries(book.series) : null,
   );
-  const type = joinMeta(formatGenre(book.genre), ...book.moods.slice(0, 2));
+  const type = joinMeta(formatGenre(book.genre), book.moods[0]);
   const text = book.about ?? book.hook;
 
   return (
