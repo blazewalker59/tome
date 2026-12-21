@@ -8,7 +8,7 @@
  * too (a card needs its book row) but never enter the pool.
  */
 
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import type { Database } from "@/db/client";
 import type { BookRow } from "@/lib/catalog/hardcover-map";
 import type { PuzzleBook } from "@/lib/puzzle/types";
@@ -33,10 +33,11 @@ export async function upsertBooks(
         target: books.id,
         set: {
           slug: row.slug,
-          title: row.title,
+          // Curated titles/covers (English edition, see quality.ts) stick.
+          title: sql`CASE WHEN ${books.curatedAt} IS NULL THEN ${row.title} ELSE ${books.title} END`,
           authors: row.authors,
           authorsText: row.authorsText,
-          coverUrl: row.coverUrl,
+          coverUrl: sql`CASE WHEN ${books.curatedAt} IS NULL THEN ${row.coverUrl} ELSE ${books.coverUrl} END`,
           description: row.description,
           pages: row.pages,
           releaseYear: row.releaseYear,

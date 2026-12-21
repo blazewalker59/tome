@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Check, Info, Lightbulb, X } from "lucide-react";
+import { Check, ChevronLeft, Lightbulb, X } from "lucide-react";
 import type { BoardBook, DailyView, DemoParams } from "@/server/daily";
 import type { TrioResult } from "@/lib/puzzle/play";
 import type { TrioMode } from "@/lib/puzzle/types";
 import { CoverImage } from "@/components/CoverImage";
 import { Sheet } from "@/components/Sheet";
 import { DailyEnd } from "@/components/daily/DailyEnd";
-import { Masthead } from "@/components/daily/Masthead";
+import { Masthead, prettyDate } from "@/components/daily/Masthead";
+import { BoardCarousel, Scrubber } from "@/components/daily/BoardCarousel";
 import { useDailyGame } from "@/components/daily/useDailyGame";
 import { useImmersive } from "@/lib/ui/immersive";
 import { bandFor, formatCents, trioShareText } from "@/lib/puzzle/play";
@@ -71,19 +72,19 @@ export function TrioGame({
   view,
   demo,
   onBack,
-  startAtEnd = false,
 }: {
   view: DailyView;
   demo?: DemoParams;
   /** Shown while playing: back to the intro card. */
   onBack?: () => void;
-  /** Opened on an already-finished game: scroll to the result. */
+  /** Kept for the route's API; the finished game opens on its result. */
   startAtEnd?: boolean;
 }) {
   const board = view.trio!;
   const mode = view.mode as TrioMode;
   const game = useDailyGame(view, demo);
-  useImmersive(game.hydrated && game.status === "playing");
+  const playing = game.status === "playing";
+  useImmersive(game.hydrated && playing);
   const [shake, setShake] = useState(0);
   const [nudge, setNudge] = useState(false);
   const [info, setInfo] = useState<number | null>(null);
@@ -111,25 +112,39 @@ export function TrioGame({
     },
     [setDraft],
   );
-  const over = game.status !== "playing";
+  const over = !playing;
   const byId = useMemo(
     () => new Map(board.books.map((b) => [b.id, b])),
     [board.books],
   );
-  const endRef = useRef<HTMLDivElement>(null);
-  const wasPlaying = useRef<boolean | null>(null);
+  const [index, setIndex] = useState(0);
 
+  // Open on the first carried-over pick, if any.
+  const placed = useRef(false);
   useEffect(() => {
-    if (!game.hydrated) return;
-    if (wasPlaying.current === null) wasPlaying.current = !over || startAtEnd;
-    if (over && wasPlaying.current) {
-      endRef.current?.scrollIntoView({
-        behavior: reduceMotion ? "auto" : "smooth",
-        block: "start",
-      });
-    }
-    wasPlaying.current = !over;
-  }, [over, game.hydrated, reduceMotion, startAtEnd]);
+    if (!game.hydrated || placed.current) return;
+    placed.current = true;
+    const first = board.books.findIndex((b) => b.id === selected[0]);
+    if (first > 0) setIndex(first);
+  }, [game.hydrated, board.books, selected]);
+
+  // The finished game is a normal page: start it at the top.
+  const wasPlaying = useRef(playing);
+  useEffect(() => {
+    if (wasPlaying.current && over) window.scrollTo({ top: 0 });
+    wasPlaying.current = playing;
+  }, [over, playing]);
+
+  // While playing, the board owns the screen: no page scroll behind it.
+  useEffect(() => {
+    if (over) return;
+    const root = document.documentElement;
+    const prev = root.style.overflow;
+    root.style.overflow = "hidden";
+    return () => {
+      root.style.overflow = prev;
+    };
+  }, [over]);
 
   const knowledge = useMemo(() => {
     const known = new Map<number, boolean>();
@@ -140,6 +155,11 @@ export function TrioGame({
     for (const id of ruledOut(results)) known.set(id, false);
     return known;
   }, [results, game.hints]);
+
+  const picks = useMemo(
+    () => new Map(selected.map((id, i) => [id, i])),
+    [selected],
+  );
 
   const alreadyGuessed = useMemo(() => {
     if (selected.length !== 3) return false;
@@ -163,6 +183,14 @@ export function TrioGame({
     [over, game.pending, setSelected],
   );
 
+  const jumpTo = useCallback(
+    (id: number) => {
+      const i = board.books.findIndex((b) => b.id === id);
+      if (i >= 0) setIndex(i);
+    },
+    [board.books],
+  );
+
   async function submit() {
     if (selected.length !== 3 || alreadyGuessed) return;
     setNudge(false);
@@ -179,54 +207,46 @@ export function TrioGame({
     results,
     hints: game.hints,
   });
+  const pips = Array.from({ length: board.maxGuesses }, (_, i) =>
+    results[i] ? pipTone(results[i]) : "bg-[var(--track-bg)]",
+  );
+  const focused = board.books[index];
 
-  return (
-    <div
-      className={`space-y-5 ${over ? "pb-6" : "pb-[calc(9rem+env(safe-area-inset-bottom))]"}`}
-    >
-      <Masthead
-        view={view}
-        onBack={game.status === "playing" ? onBack : undefined}
-        instruction={instruction(mode, board.targetCents)}
-        bigTarget={mode === "exact" ? board.targetCents : null}
-        pips={Array.from({ length: board.maxGuesses }, (_, i) =>
-          results[i] ? pipTone(results[i]) : "bg-[var(--track-bg)]",
-        )}
-        status={
-          game.status === "playing"
-            ? `${board.maxGuesses - results.length} of ${board.maxGuesses} guesses left`
-            : game.status === "won"
-              ? "Solved"
-              : "Out of guesses"
-        }
-        accessory={
-          <HintChip
-            hints={game.hints}
-            locked={results.length > 0}
-            onChange={(h) => game.setHints(h)}
-          />
-        }
-      />
+  const sheet = (
+    <BookSheet
+      book={info === null ? undefined : byId.get(info)}
+      selectedIndex={info === null ? -1 : selected.indexOf(info)}
+      full={selected.length >= 3}
+      over={over}
+      known={info === null ? undefined : knowledge.get(info)}
+      onToggle={() => {
+        if (info !== null) toggle(info);
+        setInfo(null);
+      }}
+      onClose={() => setInfo(null)}
+    />
+  );
 
-      {results.length > 0 && (
-        <ol className="space-y-2" aria-label="Your guesses">
-          <AnimatePresence initial={false}>
+  if (over) {
+    return (
+      <div className="space-y-5 pb-6">
+        <Masthead
+          view={view}
+          instruction={instruction(mode, board.targetCents)}
+          bigTarget={mode === "exact" ? board.targetCents : null}
+          pips={pips}
+          status={game.status === "won" ? "Solved" : "Out of guesses"}
+          accessory={<HintChip hints={game.hints} locked onChange={() => {}} />}
+        />
+        {results.length > 0 && (
+          <ol className="space-y-2" aria-label="Your guesses">
             {results.map((r, i) => (
-              <motion.li
-                key={r.ids.join("|")}
-                initial={reduceMotion ? false : { opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.28 }}
-              >
+              <li key={r.ids.join("|")}>
                 <GuessRow index={i} result={r} byId={byId} hints={game.hints} />
-              </motion.li>
+              </li>
             ))}
-          </AnimatePresence>
-        </ol>
-      )}
-
-      <div ref={endRef} className="scroll-mt-24" />
-      {over && (
+          </ol>
+        )}
         <DailyEnd
           view={view}
           demo={demo}
@@ -250,43 +270,98 @@ export function TrioGame({
             />
           )}
         </DailyEnd>
+        {game.reveal?.trio && (
+          <RankedBoard
+            books={board.books}
+            reveal={game.reveal.trio}
+            guessed={new Set(results.flatMap((r) => r.ids))}
+            onInfo={setInfo}
+          />
+        )}
+        {game.error && (
+          <p className="text-center text-sm text-[var(--danger)]">
+            {game.error}
+          </p>
+        )}
+        {sheet}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className="fixed inset-x-0 bottom-0 z-30 flex flex-col bg-[var(--bg)] px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2"
+      style={{ top: "var(--header-h, 64px)" }}
+    >
+      <PlayHeader
+        view={view}
+        mode={mode}
+        targetCents={board.targetCents}
+        pips={pips}
+        left={board.maxGuesses - results.length}
+        hints={
+          <HintChip
+            hints={game.hints}
+            locked={results.length > 0}
+            onChange={(h) => game.setHints(h)}
+          />
+        }
+        onBack={onBack}
+      />
+      {results.length > 0 && (
+        <ol
+          aria-label="Your guesses"
+          className="-mx-3 mt-2 flex shrink-0 gap-2 overflow-x-auto px-3 pb-1 [scrollbar-width:none]"
+        >
+          <AnimatePresence initial={false}>
+            {results.map((r, i) => (
+              <motion.li
+                key={r.ids.join("|")}
+                className="shrink-0"
+                initial={reduceMotion ? false : { opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+              >
+                <GuessChip
+                  index={i}
+                  result={r}
+                  byId={byId}
+                  hints={game.hints}
+                  onJump={jumpTo}
+                />
+              </motion.li>
+            ))}
+          </AnimatePresence>
+        </ol>
       )}
-
-      <section aria-label="Board">
-        <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 lg:gap-3">
-          {board.books.map((book, i) => (
-            <li key={book.id} className="flex">
-              <Tile
-                book={book}
-                order={i}
-                selectedIndex={selected.indexOf(book.id)}
-                known={knowledge.get(book.id)}
-                rating={game.reveal?.trio?.ratings[book.id]}
-                inAnswer={
-                  game.reveal?.trio?.answerIds.includes(book.id) ?? false
-                }
-                revealed={Boolean(game.reveal?.trio)}
-                disabled={over}
-                onToggle={() => toggle(book.id)}
-                onInfo={() => setInfo(book.id)}
-              />
-            </li>
-          ))}
-        </ul>
-        <p className="mt-6 text-center font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--text-faint)]">
-          Ratings are Hardcover community averages, to two decimals ·{" "}
-          <a
-            href="https://hardcover.app"
-            target="_blank"
-            rel="noreferrer"
-            className="text-[var(--text-dim)]"
-          >
-            hardcover.app
-          </a>
-        </p>
+      <section aria-label="Board" className="relative mt-2 min-h-0 flex-1">
+        {game.hydrated && (
+          <BoardCarousel
+            books={board.books}
+            index={index}
+            onIndex={setIndex}
+            picks={picks}
+            known={knowledge}
+            disabled={over || game.pending}
+            onToggle={toggle}
+            onInfo={setInfo}
+          />
+        )}
       </section>
-
-      {!over && game.hydrated && (
+      <p className="sr-only" aria-live="polite">
+        {focused
+          ? `Book ${index + 1} of ${board.books.length}: ${focused.title} by ${focused.authors[0] ?? "unknown"}${picks.has(focused.id) ? `, pick ${picks.get(focused.id)! + 1}` : ""}`
+          : ""}
+      </p>
+      <div className="mt-1 shrink-0">
+        <Scrubber
+          books={board.books}
+          index={index}
+          picks={picks}
+          known={knowledge}
+          onJump={setIndex}
+        />
+      </div>
+      {game.hydrated && (
         <Tray
           selected={selected.map((id) => byId.get(id)!)}
           pending={game.pending}
@@ -295,7 +370,7 @@ export function TrioGame({
           error={game.error}
           guessesLeft={board.maxGuesses - results.length}
           shake={shake}
-          onRemove={toggle}
+          onJump={jumpTo}
           onClear={() => {
             setNudge(false);
             setSelected([]);
@@ -303,22 +378,77 @@ export function TrioGame({
           onSubmit={submit}
         />
       )}
-      <BookSheet
-        book={info === null ? undefined : byId.get(info)}
-        selectedIndex={info === null ? -1 : selected.indexOf(info)}
-        full={selected.length >= 3}
-        over={over}
-        known={info === null ? undefined : knowledge.get(info)}
-        onToggle={() => {
-          if (info !== null) toggle(info);
-          setInfo(null);
-        }}
-        onClose={() => setInfo(null)}
-      />
-      {over && game.error && (
-        <p className="text-center text-sm text-[var(--danger)]">{game.error}</p>
-      )}
+      {sheet}
     </div>
+  );
+}
+
+/** The play screen's top: compact, so the deck gets the room. */
+function PlayHeader({
+  view,
+  mode,
+  targetCents,
+  pips,
+  left,
+  hints,
+  onBack,
+}: {
+  view: DailyView;
+  mode: TrioMode;
+  targetCents: number | null;
+  pips: Array<string>;
+  left: number;
+  hints: React.ReactNode;
+  onBack?: () => void;
+}) {
+  return (
+    <header className="shrink-0">
+      <div className="flex items-center gap-2">
+        {onBack ? (
+          <button
+            type="button"
+            onClick={onBack}
+            aria-label="Back to today's intro"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[var(--line)] bg-[var(--panel)] text-[var(--text-dim)]"
+          >
+            <ChevronLeft aria-hidden className="h-4 w-4" />
+          </button>
+        ) : (
+          <span className="w-9" />
+        )}
+        <div className="min-w-0 flex-1 text-center">
+          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--text-dim)]">
+            {view.demo ? (
+              <span className="text-[var(--pink)]">Demo · </span>
+            ) : null}
+            No. {view.number} · {prettyDate(view.date)}
+          </p>
+          <h1 className="display text-holo text-[1.6rem] font-black leading-none">
+            {view.label}
+          </h1>
+        </div>
+        <span className="flex w-9 justify-end" />
+      </div>
+      <p className="mx-auto mt-1.5 max-w-[24rem] text-center text-[14px] leading-snug text-[var(--text)]">
+        {instruction(mode, targetCents)}
+        {mode === "exact" && targetCents !== null && (
+          <span className="display ml-1.5 text-lg font-black text-[var(--accent)]">
+            ★{formatCents(targetCents)}
+          </span>
+        )}
+      </p>
+      <div className="mt-1.5 flex items-center justify-center gap-2.5">
+        <span className="flex gap-1" aria-hidden>
+          {pips.map((tone, i) => (
+            <span key={i} className={`h-1.5 w-5 rounded-full ${tone}`} />
+          ))}
+        </span>
+        <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--text-dim)]">
+          {left} of {pips.length} left
+        </span>
+        {hints}
+      </div>
+    </header>
   );
 }
 
@@ -470,19 +600,7 @@ function GuessRow({
   byId: Map<number, BoardBook>;
   hints: boolean;
 }) {
-  let verdict: string;
-  let band: keyof typeof BAND_STYLE;
-  if (result.solved) {
-    verdict = "Got it";
-    band = "exact";
-  } else if (result.correct !== null) {
-    verdict = `${result.correct} of 3 right`;
-    band =
-      result.correct === 2 ? "close" : result.correct === 1 ? "near" : "far";
-  } else {
-    band = bandFor(result.deltaCents ?? 99);
-    verdict = `${result.direction === "high" ? "Too high ↓" : "Too low ↑"} ${formatCents(Math.abs(result.deltaCents ?? 0))}`;
-  }
+  const { verdict, band } = verdictOf(result);
   return (
     <div className="panel flex items-center gap-3 rounded-2xl px-3 py-2.5">
       <span className="w-4 font-mono text-xs text-[var(--text-faint)]">
@@ -511,174 +629,141 @@ function GuessRow({
   );
 }
 
-/** Long-press (touch or mouse) without firing the tap that follows. */
-function useLongPress(onLongPress: () => void, ms = 450) {
-  const timer = useRef<number | null>(null);
-  const fired = useRef(false);
-  const start = useRef<{ x: number; y: number } | null>(null);
-  const cancel = () => {
-    if (timer.current !== null) window.clearTimeout(timer.current);
-    timer.current = null;
-  };
+/** A past guess, compact for the play screen; tap a cover to find it. */
+function GuessChip({
+  index,
+  result,
+  byId,
+  hints,
+  onJump,
+}: {
+  index: number;
+  result: TrioResult;
+  byId: Map<number, BoardBook>;
+  hints: boolean;
+  onJump: (id: number) => void;
+}) {
+  const { verdict, band } = verdictOf(result);
+  return (
+    <div className="flex items-center gap-2 rounded-2xl border border-[var(--line)] bg-[var(--panel)] py-1 pl-2 pr-2.5">
+      <span className="font-mono text-[10px] text-[var(--text-faint)]">
+        {index + 1}
+      </span>
+      <span className="flex gap-1">
+        {result.ids.map((id, i) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => onJump(id)}
+            aria-label={`Show ${byId.get(id)?.title ?? "book"}`}
+            className="block w-6"
+          >
+            <MiniCover
+              book={byId.get(id)}
+              mark={hints && result.inAnswer ? result.inAnswer[i] : undefined}
+            />
+          </button>
+        ))}
+      </span>
+      <span className="text-right leading-tight">
+        <span className="block font-mono text-[13px] font-bold text-[var(--text)]">
+          {formatCents(result.avgCents)}
+        </span>
+        <span
+          className={`mt-0.5 inline-block rounded-full border px-1.5 font-mono text-[9px] uppercase tracking-[0.08em] ${BAND_STYLE[band]}`}
+        >
+          {verdict}
+        </span>
+      </span>
+    </div>
+  );
+}
+
+function verdictOf(result: TrioResult): {
+  verdict: string;
+  band: keyof typeof BAND_STYLE;
+} {
+  if (result.solved) return { verdict: "Got it", band: "exact" };
+  if (result.correct !== null)
+    return {
+      verdict: `${result.correct} of 3 right`,
+      band:
+        result.correct === 2 ? "close" : result.correct === 1 ? "near" : "far",
+    };
+  const band = bandFor(result.deltaCents ?? 99);
   return {
-    /** True once if the last press was a long press (swallow its click). */
-    consume: () => {
-      const f = fired.current;
-      fired.current = false;
-      return f;
-    },
-    handlers: {
-      onPointerDown: (e: React.PointerEvent) => {
-        fired.current = false;
-        start.current = { x: e.clientX, y: e.clientY };
-        cancel();
-        timer.current = window.setTimeout(() => {
-          fired.current = true;
-          onLongPress();
-        }, ms);
-      },
-      onPointerMove: (e: React.PointerEvent) => {
-        const s = start.current;
-        if (s && Math.hypot(e.clientX - s.x, e.clientY - s.y) > 10) cancel();
-      },
-      onPointerUp: cancel,
-      onPointerCancel: cancel,
-      onPointerLeave: cancel,
-      onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
-    },
+    verdict: `${result.direction === "high" ? "Too high ↓" : "Too low ↑"} ${formatCents(Math.abs(result.deltaCents ?? 0))}`,
+    band,
   };
 }
 
-/** "Fantasy · Adventurous · Dark" */
-function typeLine(book: BoardBook): string {
-  // Genre + the top mood: fits one line on a 390px phone.
-  return joinMeta(formatGenre(book.genre), book.moods[0]);
-}
-
-function Tile({
-  book,
-  order,
-  selectedIndex,
-  known,
-  rating,
-  inAnswer,
-  revealed,
-  disabled,
-  onToggle,
+/** After the game: all fifteen, by rating, the answer lit up. */
+function RankedBoard({
+  books,
+  reveal,
+  guessed,
   onInfo,
 }: {
-  book: BoardBook;
-  order: number;
-  selectedIndex: number;
-  known: boolean | undefined;
-  rating: number | undefined;
-  inAnswer: boolean;
-  revealed: boolean;
-  disabled: boolean;
-  onToggle: () => void;
-  onInfo: () => void;
+  books: ReadonlyArray<BoardBook>;
+  reveal: { answerIds: ReadonlyArray<number>; ratings: Record<number, number> };
+  guessed: Set<number>;
+  onInfo: (id: number) => void;
 }) {
-  const reduceMotion = useReducedMotion();
-  const selected = selectedIndex >= 0;
-  const press = useLongPress(onInfo);
-  const frame = revealed
-    ? inAnswer
-      ? "border-[var(--accent)] shadow-[0_0_28px_-6px_rgba(198,255,61,0.55)]"
-      : "border-[var(--line)] opacity-55"
-    : selected
-      ? "border-[var(--accent)] shadow-[0_0_0_1px_var(--accent),0_10px_30px_-12px_rgba(198,255,61,0.55)]"
-      : known === false
-        ? "border-[var(--line)] opacity-45"
-        : "border-[var(--line)]";
-  const meta = joinMeta(book.year, book.pages ? `${book.pages} pp` : null);
+  const ranked = [...books].sort(
+    (a, b) => (reveal.ratings[b.id] ?? 0) - (reveal.ratings[a.id] ?? 0),
+  );
   return (
-    <div
-      className={`relative flex w-full flex-col overflow-hidden rounded-2xl border bg-[var(--panel)] transition ${frame}`}
-    >
-      <button
-        type="button"
-        onClick={() => !press.consume() && onToggle()}
-        {...(disabled ? {} : press.handlers)}
-        disabled={disabled}
-        aria-pressed={selected}
-        aria-label={`${book.title} by ${book.authors[0] ?? "unknown"}${rating !== undefined ? `, rated ${formatCents(rating)}` : ""}`}
-        className="flex w-full flex-1 select-none flex-col text-left [-webkit-touch-callout:none] disabled:cursor-default"
-      >
-        <span className="relative block w-full bg-[var(--panel-2)]">
-          <CoverImage
-            src={book.coverUrl ?? ""}
-            alt=""
-            loading="lazy"
-            draggable={false}
-            className="aspect-[4/5] w-full object-cover object-top"
-            fallback={
-              <span className="grid aspect-[4/5] w-full place-items-center p-3 text-center text-sm font-bold text-[var(--text-dim)]">
-                {book.title}
-              </span>
-            }
-          />
-          <span className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-[linear-gradient(to_top,rgba(8,8,14,0.85),transparent)]" />
-          {meta && (
-            <span className="absolute bottom-1.5 left-2 font-mono text-[10px] font-semibold tracking-[0.04em] text-white/90">
-              {meta}
-            </span>
-          )}
-          {selected && !revealed && (
-            <span className="absolute left-1.5 top-1.5 grid h-7 w-7 place-items-center rounded-full bg-[var(--accent)] font-mono text-sm font-bold text-[var(--on-accent)] shadow">
-              {selectedIndex + 1}
-            </span>
-          )}
-          {known === true && !revealed && !selected && (
-            <span className="absolute left-1.5 top-1.5 inline-flex items-center gap-0.5 rounded-full bg-[var(--good)] px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase text-[var(--bg)]">
-              <Check aria-hidden className="h-2.5 w-2.5" /> In
-            </span>
-          )}
-          {rating !== undefined && (
-            <motion.span
-              initial={reduceMotion ? false : { opacity: 0, scale: 0.6, y: 8 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              transition={{
-                delay: reduceMotion ? 0 : 0.06 * order,
-                type: "spring",
-                stiffness: 420,
-                damping: 22,
-              }}
-              className={`absolute bottom-1.5 right-1.5 rounded-lg px-1.5 py-0.5 font-mono text-sm font-bold ${inAnswer ? "bg-[var(--accent)] text-[var(--on-accent)]" : "bg-[rgba(10,10,18,0.85)] text-[var(--text)]"}`}
-            >
-              ★{formatCents(rating)}
-            </motion.span>
-          )}
-        </span>
-        <span className="flex flex-1 flex-col px-2.5 pb-2.5 pt-2">
-          <span className="line-clamp-2 text-[13px] font-semibold leading-tight text-[var(--text)]">
-            {book.title}
-          </span>
-          <span className="mt-0.5 truncate text-[11px] text-[var(--text-dim)]">
-            {book.authors[0]}
-          </span>
-          {typeLine(book) && (
-            <span className="mt-1.5 truncate font-mono text-[9.5px] uppercase tracking-[0.08em] text-[var(--accent)]">
-              {typeLine(book)}
-            </span>
-          )}
-          {book.hook && (
-            <span className="mt-1 line-clamp-3 text-[11.5px] leading-snug text-[var(--text-dim)]">
-              {book.hook}
-            </span>
-          )}
-        </span>
-      </button>
-      <button
-        type="button"
-        onClick={onInfo}
-        aria-label={`About ${book.title}`}
-        className="absolute right-1 top-1 grid h-9 w-9 place-items-center rounded-full"
-      >
-        <span className="grid h-7 w-7 place-items-center rounded-full bg-[rgba(8,8,14,0.7)] text-white/90 ring-1 ring-white/15 backdrop-blur">
-          <Info aria-hidden className="h-4 w-4" />
-        </span>
-      </button>
-    </div>
+    <section aria-label="The board, ranked" className="panel rounded-3xl p-3">
+      <h2 className="px-1 pb-2 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--text-dim)]">
+        The board, ranked
+      </h2>
+      <ol className="space-y-1">
+        {ranked.map((b, i) => {
+          const answer = reveal.answerIds.includes(b.id);
+          return (
+            <li key={b.id}>
+              <button
+                type="button"
+                onClick={() => onInfo(b.id)}
+                className={`flex w-full items-center gap-3 rounded-2xl px-2 py-1.5 text-left ${answer ? "bg-[var(--good-soft)] ring-1 ring-[var(--accent)]" : ""}`}
+              >
+                <span className="w-5 text-right font-mono text-[11px] text-[var(--text-faint)]">
+                  {i + 1}
+                </span>
+                <span className="w-8 shrink-0">
+                  <MiniCover book={b} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[13px] font-semibold text-[var(--text)]">
+                    {b.title}
+                  </span>
+                  <span className="block truncate text-[11px] text-[var(--text-dim)]">
+                    {b.authors[0]}
+                    {guessed.has(b.id) ? " · you tried it" : ""}
+                  </span>
+                </span>
+                <span
+                  className={`font-mono text-sm font-bold ${answer ? "text-[var(--accent)]" : "text-[var(--text)]"}`}
+                >
+                  ★{formatCents(reveal.ratings[b.id] ?? 0)}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="mt-3 text-center font-mono text-[10px] uppercase tracking-[0.12em] text-[var(--text-faint)]">
+        Hardcover community averages ·{" "}
+        <a
+          href="https://hardcover.app"
+          target="_blank"
+          rel="noreferrer"
+          className="text-[var(--text-dim)]"
+        >
+          hardcover.app
+        </a>
+      </p>
+    </section>
   );
 }
 
@@ -787,7 +872,7 @@ function Tray({
   error,
   guessesLeft,
   shake,
-  onRemove,
+  onJump,
   onClear,
   onSubmit,
 }: {
@@ -798,7 +883,7 @@ function Tray({
   error: string | null;
   guessesLeft: number;
   shake: number;
-  onRemove: (id: number) => void;
+  onJump: (id: number) => void;
   onClear: () => void;
   onSubmit: () => void;
 }) {
@@ -814,14 +899,14 @@ function Tray({
           ? "Lock it in?"
           : `Pick ${3 - selected.length} more`);
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:bottom-4">
+    <div className="mt-1 shrink-0">
       <motion.div
         key={shake}
         animate={
           reduceMotion || shake === 0 ? undefined : { x: [0, -8, 8, -5, 5, 0] }
         }
         transition={{ duration: 0.36 }}
-        className="pointer-events-auto mx-auto flex max-w-md items-center gap-2 rounded-[22px] border border-[var(--line-strong)] bg-[rgba(20,20,31,0.96)] p-2 shadow-[0_18px_40px_-12px_rgba(0,0,0,0.9)] backdrop-blur-xl"
+        className="mx-auto flex max-w-md items-center gap-2 rounded-[22px] border border-[var(--line-strong)] bg-[rgba(20,20,31,0.96)] p-2 shadow-[0_18px_40px_-12px_rgba(0,0,0,0.9)] backdrop-blur-xl"
       >
         <div className="flex gap-1.5 pl-1">
           {[0, 1, 2].map((i) => {
@@ -830,13 +915,13 @@ function Tray({
               <button
                 key={book.id}
                 type="button"
-                onClick={() => onRemove(book.id)}
-                aria-label={`Remove ${book.title}`}
+                onClick={() => onJump(book.id)}
+                aria-label={`Show pick ${i + 1}: ${book.title}`}
                 className="relative block w-9"
               >
                 <MiniCover book={book} />
-                <span className="absolute -right-1 -top-1 grid h-4 w-4 place-items-center rounded-full bg-[var(--panel-2)] text-[var(--text-dim)] ring-1 ring-[var(--line-strong)]">
-                  <X aria-hidden className="h-2.5 w-2.5" />
+                <span className="absolute -left-1 -top-1 grid h-4 w-4 place-items-center rounded-full bg-[var(--accent)] font-mono text-[9px] font-black text-[var(--on-accent)]">
+                  {i + 1}
                 </span>
               </button>
             ) : (

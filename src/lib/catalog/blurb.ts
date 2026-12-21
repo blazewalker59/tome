@@ -9,6 +9,8 @@
  * answer, and they're not what a player needs to know what a book is.
  */
 
+import { hasNonLatin, looksEnglish } from "@/lib/catalog/quality";
+
 /** Reception, popularity and marketing: never shown on the board. */
 const RECEPTION =
   /★|\b[0-5]\.\d{1,2}\b|\b\d(?:\.\d)?\s*(?:stars?|\/\s*5|out of (?:5|five))\b|\b(?:rat(?:ed|ing|ings)|reviews?|reviewers?|readers?|goodreads|amazon|copies|millions?|best-?sell\w*|bestseller\w*|nyt|new york times|#\s?1|number one|award\w*|prize\w*|winner|acclaim\w*|critic\w*|praise\w*|masterpiece|phenomenon|sensation|greatest|magnificent|debut|of our time|instant classic|now an? (?:[\w-]+ ){0,4}(?:series|film|movie|motion picture|show|adaptation)|edition|introduction by|foreword|translated|anniversary|available|pre-?order|on sale)\b/i;
@@ -29,6 +31,12 @@ export function cleanText(raw: string): string {
       .replace(/<[^>]+>/g, " ")
       .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1") // markdown links/images
       .replace(/https?:\/\/\S+/g, "")
+      // Wikipedia-style asides: another script ("(Russian: Игрокъ)") or a
+      // pronunciation ("(/ˈkjuːdʒoʊ/)").
+      .replace(
+        /\s*\((?:[^()]*[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}()][^()]*|\s*\/[^()/]+\/[^()]*)\)/gu,
+        "",
+      )
       .replace(/[*_#`>]+/g, "")
       .replace(/\s*\n\s*/g, "\n")
       .replace(/[ \t\u00a0]+/g, " ")
@@ -58,9 +66,14 @@ export function isReception(sentence: string): boolean {
 
 /** Story sentences only. */
 function storySentences(description: string | null | undefined) {
-  if (!description) return [];
+  // A German or Portuguese blurb tells an English reader nothing.
+  if (!description || !looksEnglish(description)) return [];
   return sentences(description).filter(
-    (s) => !isReception(s) && /[a-z]/.test(s) && /[.!?…]["”’)]?$/.test(s),
+    (s) =>
+      !isReception(s) &&
+      !hasNonLatin(s) &&
+      /[a-z]/.test(s) &&
+      /[.!?…]["”’)]?$/.test(s),
   );
 }
 

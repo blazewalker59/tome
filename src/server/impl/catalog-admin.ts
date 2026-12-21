@@ -12,16 +12,21 @@
 import { asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type { Database } from "@/db/client";
 import type { BookRow } from "@/lib/catalog/hardcover-map";
+import type { EnglishEdition, QualityFlag } from "@/lib/catalog/quality";
 import { books, dailyPuzzles, setBooks } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth/session";
 import { toBookRow } from "@/lib/catalog/hardcover-map";
 import { finalizeCatalog, upsertBooks } from "@/lib/catalog/store";
 import { modeForDate, tomeToday } from "@/lib/puzzle/schedule";
 import { RESEED_PAGES, catalogPage, sourceKind } from "@/server/catalog-source";
+import { coverEditionId, curate, qualityFlags } from "@/lib/catalog/quality";
 import { pickSeries } from "@/lib/catalog/series";
 import {
   PAGE_SIZE,
+  editionCover,
   fetchDescriptions,
+  fetchEditionLanguages,
+  fetchEnglishEditions,
   fetchSeriesRows,
   hasHardcoverToken,
   liveVariants,
@@ -102,15 +107,32 @@ export async function finalize(db: Database) {
 }
 
 /** Books per "Sync book details" call (the admin page loops). */
-export const DETAILS_PAGE = 200;
+export const DETAILS_PAGE = 100;
 const DETAILS_BATCH = 25;
 
+export interface CurationChange {
+  id: number;
+  title: string;
+  newTitle?: string;
+  coverUrl: string | null;
+  newCoverUrl?: string;
+  reasons: Array<string>;
+}
+
 /**
- * Fill in board context for every book a player can meet (the puzzle pool
- * and the starter sets): series name/position, and a description where
- * one is missing. Writes only those columns. Page-at-a-time by offset.
+ * Board context and catalog quality for every book a player can meet (the
+ * puzzle pool and the starter sets), one page per call:
+ *   - series name/position, and a description where one is missing
+ *   - the most-read English edition: its title replaces a translated or
+ *     original-script title, its cover replaces a foreign edition's
+ *     (decisions in src/lib/catalog/quality.ts)
+ * `dryRun` fetches and decides but writes nothing (review the changes).
  */
-export async function syncBookDetails(db: Database, offset: number) {
+export async function syncBookDetails(
+  db: Database,
+  offset: number,
+  dryRun = false,
+) {
   await requireAdmin();
   const scope = or(
     eq(books.inPool, true),
@@ -121,17 +143,16 @@ export async function syncBookDetails(db: Database, offset: number) {
     .from(books)
     .where(scope);
   const total = count?.n ?? 0;
+  const empty = { total, processed: 0, withSeries: 0, filled: 0, changes: [] };
   if (!(await hasHardcoverToken()))
-    return {
-      live: false,
-      total,
-      processed: 0,
-      withSeries: 0,
-      filled: 0,
-      done: true,
-    };
+    return { ...empty, live: false, done: true, dryRun };
   const page = await db
-    .select({ id: books.id, description: books.description })
+    .select({
+      id: books.id,
+      title: books.title,
+      coverUrl: books.coverUrl,
+      description: books.description,
+    })
     .from(books)
     .where(scope)
     .orderBy(asc(books.id))
@@ -139,46 +160,138 @@ export async function syncBookDetails(db: Database, offset: number) {
     .offset(offset);
   let withSeries = 0;
   let filled = 0;
+  const changes: Array<CurationChange> = [];
+  const now = new Date();
   for (let i = 0; i < page.length; i += DETAILS_BATCH) {
     const chunk = page.slice(i, i + DETAILS_BATCH);
     const ids = chunk.map((b) => b.id);
-    const rows = await fetchSeriesRows(ids);
-    const missing = chunk
-      .filter((b) => !b.description?.trim())
-      .map((b) => b.id);
-    const descriptions = await fetchDescriptions(missing);
-    const updates = ids.map((id) => {
-      const series = pickSeries(rows.filter((r) => r.book_id === id));
-      if (series) withSeries++;
-      return db
-        .update(books)
-        .set({
-          seriesName: series?.name ?? null,
-          seriesPosition: series?.position ?? null,
-        })
-        .where(eq(books.id, id));
-    });
-    for (const d of descriptions) {
-      if (!d.description?.trim()) continue;
-      filled++;
+    const editions = await fetchEnglishEditions(ids);
+    const coverEditions = chunk
+      .map((b) => coverEditionId(b.coverUrl))
+      .filter((x): x is number => x !== null);
+    const languages = await fetchEditionLanguages(coverEditions);
+    const updates = [];
+    for (const b of chunk) {
+      const e = editions.find((x) => x.book_id === b.id);
+      const english: EnglishEdition | null = e
+        ? {
+            id: e.id,
+            title: e.title ?? "",
+            usersCount: e.users_count ?? 0,
+            coverUrl: editionCover(e),
+          }
+        : null;
+      const coverEd = coverEditionId(b.coverUrl);
+      const fix = curate(
+        b,
+        english,
+        coverEd === null ? null : (languages.get(coverEd) ?? null),
+      );
+      if (fix.title || fix.coverUrl)
+        changes.push({
+          id: b.id,
+          title: b.title,
+          coverUrl: b.coverUrl,
+          ...(fix.title ? { newTitle: fix.title } : {}),
+          ...(fix.coverUrl ? { newCoverUrl: fix.coverUrl } : {}),
+          reasons: fix.reasons,
+        });
+      if (dryRun) continue;
       updates.push(
         db
           .update(books)
-          .set({ description: d.description.trim() })
-          .where(sql`${books.id} = ${d.id} AND ${isNull(books.description)}`),
+          .set({
+            englishEditionId: english?.id ?? null,
+            detailsSyncedAt: now,
+            ...(fix.title ? { title: fix.title } : {}),
+            ...(fix.coverUrl ? { coverUrl: fix.coverUrl } : {}),
+            ...(fix.title || fix.coverUrl ? { curatedAt: now } : {}),
+          })
+          .where(eq(books.id, b.id)),
       );
     }
-    await db.batch(updates as [(typeof updates)[0], ...typeof updates]);
+    if (!dryRun) {
+      const rows = await fetchSeriesRows(ids);
+      for (const id of ids) {
+        const series = pickSeries(rows.filter((r) => r.book_id === id));
+        if (series) withSeries++;
+        updates.push(
+          db
+            .update(books)
+            .set({
+              seriesName: series?.name ?? null,
+              seriesPosition: series?.position ?? null,
+            })
+            .where(eq(books.id, id)),
+        );
+      }
+      const missing = chunk
+        .filter((b) => !b.description?.trim())
+        .map((b) => b.id);
+      for (const d of await fetchDescriptions(missing)) {
+        if (!d.description?.trim()) continue;
+        filled++;
+        updates.push(
+          db
+            .update(books)
+            .set({ description: d.description.trim() })
+            .where(sql`${books.id} = ${d.id} AND ${isNull(books.description)}`),
+        );
+      }
+      if (updates.length > 0)
+        await db.batch(updates as [(typeof updates)[0], ...typeof updates]);
+    }
   }
   const processed = offset + page.length;
   return {
     live: true,
+    dryRun,
     total,
     processed,
     withSeries,
     filled,
+    changes,
     done: page.length < DETAILS_PAGE || processed >= total,
   };
+}
+
+/** Quality flags across the pool and the sets (admin report). */
+export async function qualityReport(db: Database) {
+  await requireAdmin();
+  const rows = await db
+    .select({
+      id: books.id,
+      title: books.title,
+      description: books.description,
+      coverUrl: books.coverUrl,
+      inPool: books.inPool,
+      synced: books.detailsSyncedAt,
+      english: books.englishEditionId,
+    })
+    .from(books)
+    .where(
+      or(
+        eq(books.inPool, true),
+        inArray(books.id, db.select({ id: setBooks.bookId }).from(setBooks)),
+      ),
+    );
+  const counts: Partial<Record<QualityFlag, number>> = {};
+  const flagged: Array<{
+    id: number;
+    title: string;
+    flags: Array<QualityFlag>;
+  }> = [];
+  for (const r of rows) {
+    const flags = qualityFlags({
+      title: r.title,
+      description: r.description,
+      coverUrl: r.coverUrl,
+      foreignEdition: r.synced !== null && r.english === null,
+    });
+    for (const f of flags) counts[f] = (counts[f] ?? 0) + 1;
+    if (flags.length) flagged.push({ id: r.id, title: r.title, flags });
+  }
+  return { checked: rows.length, counts, flagged };
 }
 
 /** Raw handlers, exported so the access test can call every one. */
@@ -188,4 +301,5 @@ export const catalogAdminHandlers = {
   reseedPage: (db: Database) => reseedPage(db, 0),
   finalize: (db: Database) => finalize(db),
   syncBookDetails: (db: Database) => syncBookDetails(db, 0),
+  qualityReport: (db: Database) => qualityReport(db),
 };

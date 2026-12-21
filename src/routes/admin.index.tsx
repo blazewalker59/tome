@@ -13,6 +13,7 @@ import {
   catalogStatsFn,
   finalizeCatalogFn,
   probeHardcoverFn,
+  qualityReportFn,
   reseedPageFn,
   syncBookDetailsFn,
 } from "@/server/catalog-admin";
@@ -71,32 +72,64 @@ function AdminPage() {
     }
   }
 
-  async function syncDetails() {
+  async function syncDetails(dryRun: boolean) {
     setBusy(true);
     setLog([]);
     try {
       let offset = 0;
       let series = 0;
       let filled = 0;
+      const changes: Array<string> = [];
+      let titles = 0;
+      let covers = 0;
       for (let guard = 0; guard < 100; guard++) {
-        const r = await syncBookDetailsFn({ data: { offset } });
+        const r = await syncBookDetailsFn({ data: { offset, dryRun } });
         if (!r.live) {
           say("No Hardcover token here, so nothing was fetched");
           break;
         }
         series += r.withSeries;
         filled += r.filled;
-        say(`${r.processed} of ${r.total} books · ${series} in a series`);
-        offset = r.processed;
-        if (r.done) {
-          say(
-            `Done: ${series} of ${r.total} in a series; ${filled} descriptions added`,
+        for (const c of r.changes) {
+          if (c.newTitle) titles++;
+          if (c.newCoverUrl) covers++;
+          changes.push(
+            `#${c.id} ${c.title}${c.newTitle ? ` → ${c.newTitle}` : ""}${c.newCoverUrl ? ` · cover ${c.coverUrl ?? "none"} → ${c.newCoverUrl}` : ""} (${c.reasons.join("; ")})`,
           );
-          break;
         }
+        say(`${r.processed} of ${r.total} books`);
+        offset = r.processed;
+        if (r.done) break;
       }
+      say(
+        `${dryRun ? "Dry run (nothing written)" : "Done"}: ${titles} titles, ${covers} covers${dryRun ? " would change" : " fixed"}${dryRun ? "" : `; ${series} in a series; ${filled} descriptions added`}`,
+      );
+      for (const c of changes) say(c);
     } catch (e) {
       say(`Details sync failed: ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function runQuality() {
+    setBusy(true);
+    setLog([]);
+    try {
+      const r = await qualityReportFn();
+      say(
+        `Checked ${r.checked} books · ${r.flagged.length} flagged · ${
+          Object.entries(r.counts)
+            .map(([k, v]) => `${k} ${v}`)
+            .join(", ") || "all clean"
+        }`,
+      );
+      for (const f of r.flagged)
+        say(`#${f.id} ${f.title}: ${f.flags.join(", ")}`);
+    } catch (e) {
+      say(
+        `Quality check failed: ${e instanceof Error ? e.message : String(e)}`,
+      );
     } finally {
       setBusy(false);
     }
@@ -202,16 +235,34 @@ function AdminPage() {
           Book details
         </h2>
         <p className="text-sm text-[var(--text-dim)]">
-          Fetches series and missing descriptions from Hardcover for the puzzle
-          pool and the starter sets (board context). Writes only those columns.
+          For the puzzle pool and the starter sets: series, missing
+          descriptions, and English editions (a translated or original-script
+          title, or a foreign edition's cover, is replaced by the most-read
+          English edition's). Dry run lists the changes without writing.
         </p>
-        <button
-          disabled={busy}
-          onClick={() => void syncDetails()}
-          className="btn-primary w-full rounded-2xl px-5 text-sm"
-        >
-          {busy ? "Working…" : "Sync book details"}
-        </button>
+        <div className="grid grid-cols-3 gap-2">
+          <button
+            disabled={busy}
+            onClick={() => void runQuality()}
+            className="btn-secondary rounded-2xl px-3 text-sm"
+          >
+            Check
+          </button>
+          <button
+            disabled={busy}
+            onClick={() => void syncDetails(true)}
+            className="btn-secondary rounded-2xl px-3 text-sm"
+          >
+            Dry run
+          </button>
+          <button
+            disabled={busy}
+            onClick={() => void syncDetails(false)}
+            className="btn-primary rounded-2xl px-3 text-sm"
+          >
+            {busy ? "Working…" : "Sync"}
+          </button>
+        </div>
       </section>
 
       <section className="panel space-y-3 rounded-3xl p-5">

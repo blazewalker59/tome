@@ -5,6 +5,7 @@ import { getDb } from "@/db/client";
 import {
   finalize,
   probe,
+  qualityReport,
   reseedPage,
   stats,
   syncBookDetails,
@@ -39,14 +40,19 @@ export const finalizeCatalogFn = createServerFn({ method: "POST" }).handler(
 
 export const syncBookDetailsFn = createServerFn({ method: "POST" })
   .validator((raw: unknown) => {
-    const offset = Number((raw as { offset?: unknown } | undefined)?.offset);
+    const r = raw as { offset?: unknown; dryRun?: unknown } | undefined;
+    const offset = Number(r?.offset);
     if (!Number.isInteger(offset) || offset < 0 || offset > 100_000) {
       throw new Error("offset must be a non-negative integer");
     }
-    return { offset };
+    return { offset, dryRun: r?.dryRun === true };
   })
   .handler(
     withErrorLogging("syncBookDetailsFn", async ({ data }) =>
-      syncBookDetails(await getDb(), data.offset),
+      syncBookDetails(await getDb(), data.offset, data.dryRun),
     ),
   );
+
+export const qualityReportFn = createServerFn({ method: "POST" }).handler(
+  withErrorLogging("qualityReportFn", async () => qualityReport(await getDb())),
+);

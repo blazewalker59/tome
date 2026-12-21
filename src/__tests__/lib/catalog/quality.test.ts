@@ -1,0 +1,210 @@
+import { describe, expect, it } from "vitest";
+import {
+  cleanEditionTitle,
+  coverEditionId,
+  curate,
+  hasNonLatin,
+  isSentenceCase,
+  looksEnglish,
+  qualityFlags,
+  sharesWords,
+  titleCase,
+} from "@/lib/catalog/quality";
+import { aboutFrom, hookFrom } from "@/lib/catalog/blurb";
+import { isPoolEligible } from "@/lib/catalog/hardcover-map";
+
+const EN = (title: string, usersCount = 500, id = 9) => ({
+  id,
+  title,
+  usersCount,
+  coverUrl: `https://assets.hardcover.app/edition/${id}/en.jpg`,
+});
+
+describe("detectors", () => {
+  it("script, case and language", () => {
+    expect(hasNonLatin("道德經 (Dao De Jing)")).toBe(true);
+    expect(hasNonLatin("Les Misérables — Shōgun’s “Æon”")).toBe(false);
+    expect(isSentenceCase("The prologue to the Canterbury tales")).toBe(true);
+    expect(isSentenceCase("Atomic habits: An Easy Way")).toBe(true);
+    for (const ok of [
+      "Much Ado about Nothing",
+      "The Wind through the Keyhole",
+      "Tess of the d'Urbervilles",
+      "Les Misérables",
+      "1984",
+    ])
+      expect(isSentenceCase(ok), ok).toBe(false);
+    expect(
+      looksEnglish(
+        "Der Mittlere Westen der USA, tiefste amerikanische Provinz. Die frühen Jahre. Der menschenscheue Craig wächst auf.",
+      ),
+    ).toBe(false);
+    expect(
+      looksEnglish(
+        "When the last lighthouse keeper on the island vanishes, his daughter goes looking for him in the storm.",
+      ),
+    ).toBe(true);
+  });
+
+  it("title case keeps minor words and deliberate capitals", () => {
+    expect(titleCase("The prologue to the Canterbury tales")).toBe(
+      "The Prologue to the Canterbury Tales",
+    );
+    expect(titleCase("atomic habits: an easy way to build them")).toBe(
+      "Atomic Habits: An Easy Way to Build Them",
+    );
+    expect(titleCase("the life of McCarthy")).toBe("The Life of McCarthy");
+  });
+
+  it("edition titles lose series suffixes; cover URLs name their edition", () => {
+    expect(
+      cleanEditionTitle("The Way of Kings (The Stormlight Archive, #1)"),
+    ).toBe("The Way of Kings");
+    expect(
+      coverEditionId("https://assets.hardcover.app/edition/8235270/x.jpeg"),
+    ).toBe(8235270);
+    expect(
+      coverEditionId("https://assets.hardcover.app/editions/31/x.jpg"),
+    ).toBe(31);
+    expect(
+      coverEditionId("https://assets.hardcover.app/external_data/5/x.jpeg"),
+    ).toBeNull();
+  });
+
+  it("flags non-Latin titles/descriptions, odd case, foreign editions", () => {
+    expect(
+      qualityFlags({
+        title: "道德經 (Dao De Jing / Tao Te Ching)",
+        description:
+          "The Dao De Jing (traditional Chinese: 道德經) is a classic text of Taoism and one of the foundational texts.",
+        coverUrl: "x",
+        foreignEdition: true,
+      }),
+    ).toEqual(["non-latin-title", "non-latin-description", "foreign-edition"]);
+    expect(
+      qualityFlags({
+        title: "Into the Water",
+        description:
+          "Julia, ich bin’s. Du musst mich anrufen. Bitte, Julia. Es ist wichtig. In den letzten Tagen vor ihrem Tod rief Nel ihre Schwester an.",
+        coverUrl: null,
+      }),
+    ).toEqual(["non-english-description", "no-cover"]);
+  });
+});
+
+describe("curate: the English edition fixes the record", () => {
+  it("replaces an original-script title and its foreign cover", () => {
+    const fix = curate(
+      {
+        title: "道德經 (Dao De Jing / Tao Te Ching)",
+        coverUrl: "https://assets.hardcover.app/edition/77/tr.jpg",
+      },
+      EN("Tao Te Ching"),
+      "Turkish",
+    );
+    expect(fix.title).toBe("Tao Te Ching");
+    expect(fix.coverUrl).toBe("https://assets.hardcover.app/edition/9/en.jpg");
+  });
+
+  it("replaces a translated title (no shared words) but not a regional English one", () => {
+    expect(
+      curate(
+        { title: "A última festa", coverUrl: null },
+        EN("The Hunting Party"),
+        null,
+      ).title,
+    ).toBe("The Hunting Party");
+    // UK vs US title: same book, both English, share words → keep.
+    const hp = curate(
+      {
+        title: "Harry Potter and the Philosopher's Stone",
+        coverUrl: "https://assets.hardcover.app/edition/1/uk.jpg",
+      },
+      EN("Harry Potter and the Sorcerer's Stone"),
+      "English",
+    );
+    expect(hp).toEqual({ reasons: [] });
+  });
+
+  it("title-cases sloppy records and swaps their unknown-source cover", () => {
+    const fix = curate(
+      {
+        title: "The prologue to the Canterbury tales",
+        coverUrl: "https://assets.hardcover.app/external_data/1/pamphlet.jpg",
+      },
+      EN("The Canterbury Tales"),
+      null,
+    );
+    expect(fix.title).toBe("The Prologue to the Canterbury Tales");
+    expect(fix.coverUrl).toBe("https://assets.hardcover.app/edition/9/en.jpg");
+  });
+
+  it("leaves a clean English record alone, and ignores obscure editions", () => {
+    expect(
+      curate(
+        {
+          title: "Dune",
+          coverUrl: "https://assets.hardcover.app/external_data/2/dune.jpg",
+        },
+        EN("Dune"),
+        null,
+      ),
+    ).toEqual({ reasons: [] });
+    // A 3-reader English edition isn't trusted to rename a book.
+    expect(
+      curate(
+        { title: "Quelque Chose", coverUrl: "x" },
+        EN("Something Else", 3),
+        null,
+      ).title,
+    ).toBeUndefined();
+  });
+});
+
+describe("what players see", () => {
+  it("descriptions: no foreign-script asides, no foreign-language blurbs", () => {
+    expect(
+      hookFrom(
+        "The Gambler (Russian: Игрокъ, romanized: Igrok) is a short novel by Fyodor Dostoevsky about a young tutor.",
+      ),
+    ).toBe(
+      "The Gambler is a short novel by Fyodor Dostoevsky about a young tutor.",
+    );
+    expect(
+      hookFrom(
+        "Cujo (/ˈkjuːdʒoʊ/) is a 1981 horror novel by Stephen King about a rabid dog.",
+      ),
+    ).toBe("Cujo is a 1981 horror novel by Stephen King about a rabid dog.");
+    expect(
+      aboutFrom(
+        "Der Mittlere Westen der USA, tiefste amerikanische Provinz. Die frühen Jahre. Der menschenscheue Craig wächst in der Enge auf.",
+      ),
+    ).toBeNull();
+  });
+
+  it("a non-Latin title never enters the puzzle pool", () => {
+    const row = {
+      id: 1,
+      slug: null,
+      title: "道德經",
+      authors: ["Laozi"],
+      authorsText: "laozi",
+      coverUrl: "x",
+      description: null,
+      pages: null,
+      releaseYear: null,
+      genre: "classics",
+      moods: [],
+      rating: 4,
+      ratingsCount: 999,
+      readersCount: 999,
+    };
+    expect(isPoolEligible(row)).toBe(false);
+    expect(isPoolEligible({ ...row, title: "Tao Te Ching" })).toBe(true);
+  });
+
+  it("shared-words check ignores accents and minor words", () => {
+    expect(sharesWords("Les Misérables", "Les Miserables")).toBe(true);
+    expect(sharesWords("A última festa", "The Hunting Party")).toBe(false);
+  });
+});

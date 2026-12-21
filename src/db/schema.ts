@@ -230,6 +230,14 @@ export const books = sqliteTable(
      */
     seriesName: text("series_name"),
     seriesPosition: real("series_position"),
+    /** Most-read English edition, from "Sync book details" (null: none). */
+    englishEditionId: integer("english_edition_id"),
+    detailsSyncedAt: integer("details_synced_at", { mode: "timestamp" }),
+    /**
+     * Set when that sync replaced the title or cover with the English
+     * edition's (see src/lib/catalog/quality.ts); a reseed keeps them.
+     */
+    curatedAt: integer("curated_at", { mode: "timestamp" }),
     inPool: integer("in_pool", { mode: "boolean" }).notNull().default(false),
     fetchedAt: integer("fetched_at", { mode: "timestamp" })
       .notNull()
