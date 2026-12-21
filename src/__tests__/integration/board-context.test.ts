@@ -118,3 +118,48 @@ describe("word boards", () => {
     }
   });
 });
+
+describe("catalog curation in the pool", () => {
+  it("a foreign-titled record with no English edition stays out of the pool", async () => {
+    const db = await seedCatalog();
+    const [poolBook] = await db
+      .select()
+      .from(books)
+      .where(eq(books.inPool, true))
+      .limit(1);
+    await db
+      .update(books)
+      .set({
+        title: "A Longa Viagem a um Pequeno Planeta Hostil",
+        detailsSyncedAt: new Date(),
+        englishEditionId: null,
+      })
+      .where(eq(books.id, poolBook!.id));
+    await finalizeCatalog(db);
+    const [after] = await db
+      .select()
+      .from(books)
+      .where(eq(books.id, poolBook!.id));
+    expect(after!.inPool).toBe(false);
+  });
+
+  it("a curated title and cover survive a reseed upsert", async () => {
+    const db = await seedCatalog();
+    const raw = (catalog.books as Array<HardcoverBookRaw>)[0]!;
+    const row = toBookRow(raw)!;
+    await db
+      .update(books)
+      .set({
+        title: "Curated Title",
+        coverUrl: "https://x.test/en.jpg",
+        curatedAt: new Date(),
+      })
+      .where(eq(books.id, row.id));
+    await upsertBooks(db, [row]);
+    const [after] = await db.select().from(books).where(eq(books.id, row.id));
+    expect(after).toMatchObject({
+      title: "Curated Title",
+      coverUrl: "https://x.test/en.jpg",
+    });
+  });
+});
