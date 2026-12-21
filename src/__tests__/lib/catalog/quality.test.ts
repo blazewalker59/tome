@@ -192,7 +192,7 @@ describe("curate: the English edition fixes the record", () => {
     ).toBe("https://assets.hardcover.app/edition/9/en.jpg");
   });
 
-  it("swaps a little-read untagged edition's cover, not a popular one's", () => {
+  it("swaps an orphan (untagged, ~unread) edition's cover, nothing milder", () => {
     const faust = {
       title: "Faust",
       coverUrl: "https://assets.hardcover.app/edition/77/tr.jpg",
@@ -203,6 +203,13 @@ describe("curate: the English edition fixes the record", () => {
     ).toBe("https://assets.hardcover.app/edition/9/en.jpg");
     expect(
       curate(faust, EN("Faust", 400), { language: null, usersCount: 120 }),
+    ).toEqual({ reasons: [] });
+    // A less-read but English (or simply tagged) edition is a real cover.
+    expect(
+      curate(faust, EN("Faust", 4000), { language: "English", usersCount: 1 }),
+    ).toEqual({ reasons: [] });
+    expect(
+      curate(faust, EN("Faust", 4000), { language: null, usersCount: 9 }),
     ).toEqual({ reasons: [] });
     // Too few English readers to judge by.
     expect(
