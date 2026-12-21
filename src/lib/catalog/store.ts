@@ -14,6 +14,7 @@ import type { BookRow } from "@/lib/catalog/hardcover-map";
 import type { PuzzleBook } from "@/lib/puzzle/types";
 import { books } from "@/db/schema";
 import { selectPool } from "@/lib/catalog/hardcover-map";
+import { looksForeignTitle } from "@/lib/catalog/quality";
 import { toPuzzleBook } from "@/lib/catalog/pool";
 
 /** Upsert metadata. Pool membership is left to `finalize`. */
@@ -81,7 +82,21 @@ export async function finalizeCatalog(db: Database): Promise<{
     ratingsCount: b.ratingsCount,
     readersCount: b.readersCount,
   }));
-  const poolIds = selectPool(rows);
+  // Records the details sync found no English edition for, with a foreign
+  // title, stay out (see quality.ts): boards must read in English.
+  const foreign = new Set(
+    all
+      .filter(
+        (b) =>
+          b.detailsSyncedAt !== null &&
+          b.englishEditionId === null &&
+          looksForeignTitle(b.title),
+      )
+      .map((b) => b.id),
+  );
+  const poolIds = new Set(
+    [...selectPool(rows)].filter((id) => !foreign.has(id)),
+  );
   const poolRows = rows.filter((r) => poolIds.has(r.id));
   const updates = rows.map((r) =>
     db

@@ -80,6 +80,7 @@ function AdminPage() {
       let series = 0;
       let filled = 0;
       const changes: Array<string> = [];
+      const dropped: Array<string> = [];
       let titles = 0;
       let covers = 0;
       for (let guard = 0; guard < 100; guard++) {
@@ -97,6 +98,7 @@ function AdminPage() {
             `#${c.id} ${c.title}${c.newTitle ? ` → ${c.newTitle}` : ""}${c.newCoverUrl ? ` · cover ${c.coverUrl ?? "none"} → ${c.newCoverUrl}` : ""} (${c.reasons.join("; ")}; from ${c.edition})`,
           );
         }
+        for (const d of r.dropped) dropped.push(d);
         say(`${r.processed} of ${r.total} books`);
         offset = r.processed;
         if (r.done) break;
@@ -104,6 +106,10 @@ function AdminPage() {
       say(
         `${dryRun ? "Dry run (nothing written)" : "Done"}: ${titles} titles, ${covers} covers${dryRun ? " would change" : " fixed"}${dryRun ? "" : `; ${series} in a series; ${filled} descriptions added`}`,
       );
+      if (dropped.length)
+        say(
+          `${dryRun ? "Would leave" : "Left"} the puzzle pool (no English edition): ${dropped.join("; ")}`,
+        );
       for (const c of changes) say(c);
     } catch (e) {
       say(`Details sync failed: ${e instanceof Error ? e.message : String(e)}`);

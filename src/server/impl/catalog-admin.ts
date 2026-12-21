@@ -19,7 +19,15 @@ import { toBookRow } from "@/lib/catalog/hardcover-map";
 import { finalizeCatalog, upsertBooks } from "@/lib/catalog/store";
 import { modeForDate, tomeToday } from "@/lib/puzzle/schedule";
 import { RESEED_PAGES, catalogPage, sourceKind } from "@/server/catalog-source";
-import { coverEditionId, curate, qualityFlags } from "@/lib/catalog/quality";
+import {
+  cleanEditionTitle,
+  coverEditionId,
+  curate,
+  hasNonLatin,
+  looksEnglishTitle,
+  looksForeignTitle,
+  qualityFlags,
+} from "@/lib/catalog/quality";
 import { pickSeries } from "@/lib/catalog/series";
 import {
   PAGE_SIZE,
@@ -145,7 +153,14 @@ export async function syncBookDetails(
     .from(books)
     .where(scope);
   const total = count?.n ?? 0;
-  const empty = { total, processed: 0, withSeries: 0, filled: 0, changes: [] };
+  const empty = {
+    total,
+    processed: 0,
+    withSeries: 0,
+    filled: 0,
+    changes: [],
+    dropped: [],
+  };
   if (!(await hasHardcoverToken()))
     return { ...empty, live: false, done: true, dryRun };
   const page = await db
@@ -154,6 +169,7 @@ export async function syncBookDetails(
       title: books.title,
       coverUrl: books.coverUrl,
       description: books.description,
+      inPool: books.inPool,
     })
     .from(books)
     .where(scope)
@@ -163,6 +179,7 @@ export async function syncBookDetails(
   let withSeries = 0;
   let filled = 0;
   const changes: Array<CurationChange> = [];
+  const dropped: Array<string> = [];
   const now = new Date();
   for (let i = 0; i < page.length; i += DETAILS_BATCH) {
     const chunk = page.slice(i, i + DETAILS_BATCH);
@@ -199,6 +216,19 @@ export async function syncBookDetails(
           edition: english ? `#${english.id} "${english.title}"` : "none",
           reasons: fix.reasons,
         });
+      // A foreign-titled record with no usable English edition can't be
+      // shown in English: it leaves the puzzle pool (sets are curated).
+      const unfixable =
+        !fix.title &&
+        (hasNonLatin(b.title) || looksForeignTitle(b.title)) &&
+        !(english && looksEnglishTitle(cleanEditionTitle(english.title)));
+      if (unfixable && b.inPool) {
+        dropped.push(`#${b.id} ${b.title}`);
+        if (!dryRun)
+          updates.push(
+            db.update(books).set({ inPool: false }).where(eq(books.id, b.id)),
+          );
+      }
       if (dryRun) continue;
       updates.push(
         db
@@ -254,6 +284,7 @@ export async function syncBookDetails(
     withSeries,
     filled,
     changes,
+    dropped,
     done: page.length < DETAILS_PAGE || processed >= total,
   };
 }
