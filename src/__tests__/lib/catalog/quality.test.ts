@@ -198,7 +198,7 @@ describe("curate: the English edition fixes the record", () => {
       coverUrl: "https://assets.hardcover.app/edition/77/tr.jpg",
     };
     expect(
-      curate(faust, EN("Faust", 400), { language: null, usersCount: 3 })
+      curate(faust, EN("Faust", 400), { language: null, usersCount: 2 })
         .coverUrl,
     ).toBe("https://assets.hardcover.app/edition/9/en.jpg");
     expect(
