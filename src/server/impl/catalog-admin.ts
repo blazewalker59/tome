@@ -31,7 +31,7 @@ import {
   PAGE_SIZE,
   editionCover,
   fetchDescriptions,
-  fetchEditionLanguages,
+  fetchEditionInfo,
   fetchEnglishEditions,
   fetchSeriesRows,
   hasHardcoverToken,
@@ -186,7 +186,7 @@ export async function syncBookDetails(
     const coverEditions = chunk
       .map((b) => coverEditionId(b.coverUrl))
       .filter((x): x is number => x !== null);
-    const languages = await fetchEditionLanguages(coverEditions);
+    const coverInfo = await fetchEditionInfo(coverEditions);
     const updates = [];
     for (const b of chunk) {
       const e = editions.find((x) => x.book_id === b.id);
@@ -202,7 +202,7 @@ export async function syncBookDetails(
       const fix = curate(
         b,
         english,
-        coverEd === null ? null : (languages.get(coverEd) ?? null),
+        coverEd === null ? null : (coverInfo.get(coverEd) ?? null),
       );
       if (fix.title || fix.coverUrl)
         changes.push({

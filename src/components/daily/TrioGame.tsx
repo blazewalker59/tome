@@ -333,7 +333,11 @@ export function TrioGame({
           </AnimatePresence>
         </ol>
       )}
-      <section aria-label="Board" className="relative mt-2 min-h-0 flex-1">
+      {/* Full-bleed: neighbours peek from the screen edges, not the padding. */}
+      <section
+        aria-label="Board"
+        className="relative -mx-3 mt-2 min-h-0 flex-1"
+      >
         {game.hydrated && (
           <BoardCarousel
             books={board.books}

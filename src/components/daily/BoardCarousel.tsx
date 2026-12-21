@@ -108,7 +108,7 @@ export function BoardCarousel(props: CarouselProps) {
         } else return;
         e.preventDefault();
       }}
-      className="relative h-full w-full touch-pan-y select-none overflow-hidden outline-none [perspective:1100px] focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+      className="relative h-full w-full touch-pan-y select-none overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
     >
       <motion.div
         className="absolute inset-y-0"
@@ -251,7 +251,8 @@ function Slide({
         z,
         opacity,
         zIndex: 50 - distance,
-        transformStyle: "preserve-3d",
+        // Per-card perspective: the moving track would flatten a shared one.
+        transformPerspective: 900,
       }}
       onClick={onTap}
       className="cursor-pointer"

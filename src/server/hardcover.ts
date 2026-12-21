@@ -391,22 +391,29 @@ export function editionCover(e: HardcoverEditionRow): string | null {
   return url?.trim() || null;
 }
 
-/** The language of specific editions (where current covers came from). */
-export async function fetchEditionLanguages(
+/** Language and readership of specific editions (where covers came from). */
+export interface EditionInfo {
+  language: string | null;
+  usersCount: number;
+}
+
+export async function fetchEditionInfo(
   ids: ReadonlyArray<number>,
-): Promise<Map<number, string | null>> {
+): Promise<Map<number, EditionInfo>> {
   if (ids.length === 0) return new Map();
   const data = await hardcoverRequest<{
     editions?: Array<{
       id: number;
+      users_count?: number | null;
       language?: { language?: string | null } | null;
     }>;
   }>(
-    "EditionLanguages",
+    "EditionInfo",
     /* GraphQL */ `
-      query EditionLanguages($ids: [Int!]!) {
+      query EditionInfo($ids: [Int!]!) {
         editions(where: { id: { _in: $ids } }) {
           id
+          users_count
           language {
             language
           }
@@ -416,7 +423,13 @@ export async function fetchEditionLanguages(
     { ids },
   );
   return new Map(
-    (data.editions ?? []).map((e) => [e.id, e.language?.language ?? null]),
+    (data.editions ?? []).map((e) => [
+      e.id,
+      {
+        language: e.language?.language ?? null,
+        usersCount: e.users_count ?? 0,
+      },
+    ]),
   );
 }
 
